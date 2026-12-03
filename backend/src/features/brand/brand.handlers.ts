@@ -1,4 +1,8 @@
 import { Readable } from 'node:stream';
+import {
+  CreateImageValidationStream,
+  ExtractStreamValidationErrorCode,
+} from '../../utils/image-stream.js';
 import { TransformStream } from 'node:stream/web';
 import type { NextFunction, Request, Response } from 'express';
 import { Prisma } from '../../generated/prisma/client.js';
@@ -313,19 +317,11 @@ export async function UploadBrandLogo(
       return;
     }
 
-    let bytesReceived = 0;
-    const sizeLimiter = new TransformStream<Uint8Array, Uint8Array>({
-      transform(chunk, controller) {
-        bytesReceived += chunk.byteLength;
-        if (bytesReceived > BRAND_LIMITS.MAX_LOGO_SIZE_BYTES) {
-          controller.error(new Error('FILE_SIZE_EXCEEDED'));
-        } else {
-          controller.enqueue(chunk);
-        }
-      },
-    });
-
-    const webStream = Readable.toWeb(req).pipeThrough(sizeLimiter);
+    const streamValidator = CreateImageValidationStream(
+      BRAND_LIMITS.MAX_LOGO_SIZE_BYTES,
+      fileExtension,
+    );
+    const webStream = Readable.toWeb(req).pipeThrough(streamValidator);
     const storagePath = `brands/${brand.id}/logo-${Date.now()}.${fileExtension}`;
     const targetUrl = `${supabaseUrl.replace(/\/+$/, '')}/storage/v1/object/${bucket}/${storagePath}`;
 
@@ -357,8 +353,13 @@ export async function UploadBrandLogo(
 
     SendSuccess(res, { url: publicUrl }, BRAND_MESSAGES.LOGO_UPLOAD_SUCCESS);
   } catch (error) {
-    if (error instanceof Error && error.message === 'FILE_SIZE_EXCEEDED') {
+    const validationCode = ExtractStreamValidationErrorCode(error);
+    if (validationCode === 'FILE_SIZE_EXCEEDED') {
       SendError(res, BRAND_MESSAGES.FILE_SIZE_EXCEEDED, 400);
+      return;
+    }
+    if (validationCode === 'INVALID_IMAGE_SIGNATURE') {
+      SendError(res, BRAND_MESSAGES.INVALID_IMAGE_SIGNATURE, 400);
       return;
     }
     next(error);
@@ -431,19 +432,11 @@ export async function UploadBrandPayoutProof(
       return;
     }
 
-    let bytesReceived = 0;
-    const sizeLimiter = new TransformStream<Uint8Array, Uint8Array>({
-      transform(chunk, controller) {
-        bytesReceived += chunk.byteLength;
-        if (bytesReceived > BRAND_LIMITS.MAX_PROOF_SIZE_BYTES) {
-          controller.error(new Error('FILE_SIZE_EXCEEDED'));
-        } else {
-          controller.enqueue(chunk);
-        }
-      },
-    });
-
-    const webStream = Readable.toWeb(req).pipeThrough(sizeLimiter);
+    const streamValidator = CreateImageValidationStream(
+      BRAND_LIMITS.MAX_PROOF_SIZE_BYTES,
+      fileExtension,
+    );
+    const webStream = Readable.toWeb(req).pipeThrough(streamValidator);
     const storagePath = `brands/${brand.id}/payout-proof-${Date.now()}.${fileExtension}`;
     const targetUrl = `${supabaseUrl.replace(/\/+$/, '')}/storage/v1/object/${bucket}/${storagePath}`;
 
@@ -470,8 +463,13 @@ export async function UploadBrandPayoutProof(
 
     SendSuccess(res, { url: publicUrl }, BRAND_MESSAGES.PAYOUT_PROOF_UPLOAD_SUCCESS);
   } catch (error) {
-    if (error instanceof Error && error.message === 'FILE_SIZE_EXCEEDED') {
+    const validationCode = ExtractStreamValidationErrorCode(error);
+    if (validationCode === 'FILE_SIZE_EXCEEDED') {
       SendError(res, BRAND_MESSAGES.FILE_SIZE_EXCEEDED, 400);
+      return;
+    }
+    if (validationCode === 'INVALID_IMAGE_SIGNATURE') {
+      SendError(res, BRAND_MESSAGES.INVALID_IMAGE_SIGNATURE, 400);
       return;
     }
     next(error);

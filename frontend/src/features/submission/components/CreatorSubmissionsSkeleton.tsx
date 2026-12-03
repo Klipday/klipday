@@ -1,9 +1,6 @@
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-
-interface CreatorSubmissionsSkeletonProps {
-  className?: string;
-}
+import type { CreatorSubmissionsSkeletonProps } from '../types';
 
 /**
  * Dedicated skeleton placeholder for Creator Submissions workspace list rows.

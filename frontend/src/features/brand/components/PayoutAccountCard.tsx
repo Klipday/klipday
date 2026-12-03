@@ -16,7 +16,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { cn, SanitizeHttpUrl } from '@/lib/utils';
 import type { PayoutAccountCardProps } from '../types';
 
 /**
@@ -126,9 +126,9 @@ export function PayoutAccountCard({
           ) : null}
 
           {/* Link to view uploaded proof */}
-          {account.proofUrl ? (
+          {SanitizeHttpUrl(account.proofUrl) ? (
             <a
-              href={account.proofUrl}
+              href={SanitizeHttpUrl(account.proofUrl)!}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors underline underline-offset-4">

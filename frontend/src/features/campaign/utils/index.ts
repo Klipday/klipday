@@ -3,6 +3,7 @@ export { GetInitialBrief, HandleAddItem, HandleRemoveItem } from './campaign-bri
 export { GetInitialMaterials } from './campaign-materials';
 export {
   CalculateCampaignProjections,
+  CalculateExactRewardRupiah,
   FormatDateForInput,
   FormatNumber,
   FormatNumberForInput,

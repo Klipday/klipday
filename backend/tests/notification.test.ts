@@ -344,7 +344,7 @@ describe('Notification Feature & Dispatcher', () => {
         accountId: mockAccountId,
       } as never);
 
-      jest.spyOn(prisma.account, 'findUnique').mockResolvedValue({
+      jest.spyOn(prisma.account, 'findFirst').mockResolvedValue({
         id: mockAccountId,
         email: 'user@example.com',
         status: Status.ACTIVE,

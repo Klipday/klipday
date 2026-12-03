@@ -556,6 +556,9 @@ model Submission {
   // reviewNote is the feedback from the brand for revision or rejection, and is optional.
   reviewNote String? @map("review_note")
 
+  // revisionCount tracks how many revision rounds a brand has requested (capped at 2 per product spec).
+  revisionCount Int @default(0) @map("revision_count")
+
   // verifiedViews is the number of verified views for the submission, and is required. It is stored as an integer with a default value of 0.
   verifiedViews Int @default(0) @map("verified_views")
 

@@ -6,6 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { SanitizeHttpUrl } from '@/lib/utils';
 import type { AdminWithdrawalKycDialogProps } from '../types';
 
 /**
@@ -24,7 +25,7 @@ export function AdminWithdrawalKycDialog({
   }
 
   const payoutAccount = withdrawal.payoutAccount;
-  const proofUrl = payoutAccount?.proofUrl;
+  const proofUrl = SanitizeHttpUrl(payoutAccount?.proofUrl);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

@@ -3,6 +3,7 @@ import { Prisma } from '../../generated/prisma/client.js';
 import { CampaignStatus, Platform, Role, Status, SubmissionStatus } from '../../generated/prisma/enums.js';
 import { prisma } from '../../utils/prisma.js';
 import { SendError, SendSuccess } from '../../utils/api-response.js';
+import { CalculateTargetReward } from '../admin/admin.helper.js';
 import {
   GetInstagramVideoDetails,
   GetTikTokVideoDetails,
@@ -18,11 +19,10 @@ import {
 } from '../../services/notification/notification.dispatcher.js';
 import {
   ALL_STATUS_FILTER,
-  BUDGET_DECIMAL_PLACES,
-  CPM_VIEW_DIVISOR,
   DEFAULT_LIMIT,
   DEFAULT_PAGE,
   MAX_CONCURRENT_PENDING_REVIEW_PER_CAMPAIGN,
+  MAX_REVISION_ROUNDS,
   SUBMISSION_MESSAGES,
   SUBMISSION_PLATFORM_DISPLAY_NAMES,
   SUBMISSION_SORT,
@@ -261,7 +261,7 @@ export async function JoinCampaign(req: Request, res: Response, next: NextFuncti
 
     const cpm = campaign.cpm ? Number(campaign.cpm) : 0;
     const minViews = campaign.minViews ?? 0;
-    const minimumBudgetExists = Number(((minViews / CPM_VIEW_DIVISOR) * cpm).toFixed(BUDGET_DECIMAL_PLACES));
+    const minimumBudgetExists = CalculateTargetReward(minViews, minViews, 0, cpm);
     const currentBudget = campaign.budget ? Number(campaign.budget) : 0;
 
     if (currentBudget < minimumBudgetExists) {
@@ -548,6 +548,7 @@ export async function SaveDraftSubmission(req: Request, res: Response, next: Nex
         creatorId: creator.id,
         status: Status.ACTIVE,
       },
+      orderBy: [{ createdAt: 'desc' as const }],
       include: {
         campaign: {
           select: {
@@ -1606,6 +1607,7 @@ export async function RequestSubmissionRevision(req: Request, res: Response, nex
       select: {
         id: true,
         submissionStatus: true,
+        revisionCount: true,
         campaign: {
           select: {
             id: true,
@@ -1642,6 +1644,13 @@ export async function RequestSubmissionRevision(req: Request, res: Response, nex
       return;
     }
 
+    const currentRevisionCount = submissionTarget.revisionCount ?? 0;
+    const isStartingNewRevisionRound = submissionTarget.submissionStatus === SubmissionStatus.PENDING_REVIEW;
+    if (isStartingNewRevisionRound && currentRevisionCount >= MAX_REVISION_ROUNDS) {
+      SendError(res, SUBMISSION_MESSAGES.MAX_REVISIONS_EXCEEDED, 400);
+      return;
+    }
+
     const validation = RequestRevisionSchema.safeParse(req.body);
     if (!validation.success) {
       const firstError = validation.error.issues[0]?.message ?? SUBMISSION_MESSAGES.INVALID_PAYLOAD;
@@ -1663,6 +1672,7 @@ export async function RequestSubmissionRevision(req: Request, res: Response, nex
       data: {
         submissionStatus: SubmissionStatus.REVISION_REQUESTED,
         reviewNote: note,
+        ...(isStartingNewRevisionRound ? { revisionCount: { increment: 1 } } : {}),
       },
     };
     const revisionClaim = await prisma.submission.updateMany(conditionalRevisionQuery);

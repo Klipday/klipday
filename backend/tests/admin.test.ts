@@ -27,20 +27,25 @@ import {
   WITHDRAWAL_ROLE_FILTER,
 } from '../src/features/admin/admin.constants.js';
 import {
+  DisqualifySettlementSubmission,
+  FinalizeCampaignSettlement,
   GetAdminDashboardSummary,
   GetAdminKycRequests,
   GetAdminModerationCampaigns,
   GetAdminTopUpRequests,
   GetAdminWithdrawals,
   ModerateCampaign,
+  RecalculateCampaignSettlementFifo,
   ReviewBrandTopUpRequest,
   ReviewKycRequest,
   ReviewWithdrawalRequest,
   ToggleCampaignFeaturedStatus,
+  UpdateSettlementSubmissionViews,
 } from '../src/features/admin/admin.handlers.js';
 import {
   BuildKycPhoneSearchVariants,
   CheckHolderNameMismatch,
+  GenerateSettlementTransactionRefCode,
 } from '../src/features/admin/admin.helper.js';
 import {
   AdminKycQuerySchema,
@@ -175,12 +180,12 @@ describe('Admin Campaign Moderation Module', () => {
     });
 
     describe('AdminModerateCampaignSchema', () => {
-      it('accepts APPROVE without adminNote', () => {
+      it('accepts APPROVE without adminNote and defaults refundConfirmedManualPayment to false', () => {
         const parsed = AdminModerateCampaignSchema.parse({
           action: MODERATION_ACTION.APPROVE,
         });
         expect(parsed.action).toBe(MODERATION_ACTION.APPROVE);
-        expect(parsed.refundConfirmedManualPayment).toBe(true);
+        expect(parsed.refundConfirmedManualPayment).toBe(false);
       });
 
       it('rejects REVISION when adminNote is empty', () => {
@@ -3514,6 +3519,218 @@ describe('Admin Campaign Moderation Module', () => {
         expect(CheckHolderNameMismatch('', 'Budi Santoso')).toBe(false);
         expect(CheckHolderNameMismatch('Budi Santoso', '')).toBe(false);
       });
+    });
+  });
+
+  describe('Admin Settlement Distribution & Concurrency Locks', () => {
+    beforeEach(() => {
+      jest.clearAllMocks();
+    });
+
+    it('generates collision-resistant hex settlement reference codes', () => {
+      const code = GenerateSettlementTransactionRefCode(2);
+      expect(code).toMatch(/^TXN-[A-Z0-9]+-[A-F0-9]{6}-2$/);
+    });
+
+    it('rejects UpdateSettlementSubmissionViews with 400 when submission is not APPROVED', async () => {
+      const findFirstMock = jest.spyOn(prisma.submission, 'findFirst').mockResolvedValue({
+        id: 'sub-pending',
+        campaignId: 'camp-1',
+        submissionStatus: SubmissionStatus.PENDING_REVIEW,
+        campaign: {
+          id: 'camp-1',
+          campaignStatus: CampaignStatus.ACTIVE,
+          budget: new Prisma.Decimal(100_000),
+          cpm: new Prisma.Decimal(1000),
+          minViews: 1000,
+          maxViews: 50000,
+        },
+      } as never);
+
+      const req = CreateMockRequest({
+        account: { sub: 'admin-acc', role: Role.ADMIN },
+        params: { id: 'sub-pending' },
+        body: { verifiedViews: 12000 },
+      });
+      const { res, statusMock, jsonMock } = CreateMockResponse();
+      const next = CreateMockNext();
+
+      await UpdateSettlementSubmissionViews(req, res, next);
+
+      expect(statusMock).toHaveBeenCalledWith(400);
+      expect(jsonMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: ADMIN_MESSAGES.SUBMISSION_NOT_ELIGIBLE_FOR_VIEWS_UPDATE,
+        }),
+      );
+      findFirstMock.mockRestore();
+    });
+
+    it('blocks DisqualifySettlementSubmission with 409 when campaign finishes concurrently inside transaction', async () => {
+      const subMock = {
+        id: 'sub-1',
+        campaignId: 'camp-1',
+        submissionStatus: SubmissionStatus.APPROVED,
+        campaign: {
+          id: 'camp-1',
+          campaignStatus: CampaignStatus.ACTIVE,
+          budget: new Prisma.Decimal(100_000),
+          cpm: new Prisma.Decimal(1000),
+          minViews: 1000,
+          maxViews: 0,
+        },
+      };
+      jest.spyOn(prisma.submission, 'findFirst').mockResolvedValue(subMock as never);
+
+      const txMock = {
+        $queryRaw: jest.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+        campaign: {
+          findFirst: jest.fn<() => Promise<unknown>>().mockResolvedValue({
+            id: 'camp-1',
+            title: 'Test',
+            campaignStatus: CampaignStatus.FINISHED,
+            budget: new Prisma.Decimal(100_000),
+            cpm: new Prisma.Decimal(1000),
+            minViews: 1000,
+            maxViews: 0,
+            brand: { accountId: 'brand-acc' },
+          }),
+        },
+        submission: {
+          updateMany: jest.fn(),
+        },
+      };
+      const txSpy = jest
+        .spyOn(prisma, '$transaction')
+        .mockImplementation(async (cb: (tx: never) => Promise<unknown>) => cb(txMock as never));
+
+      const req = CreateMockRequest({
+        account: { sub: 'admin-acc', role: Role.ADMIN },
+        params: { id: 'sub-1' },
+        body: { reviewNote: 'Video dihapus oleh kreator' },
+      });
+      const { res, statusMock, jsonMock } = CreateMockResponse();
+      const next = CreateMockNext();
+
+      await DisqualifySettlementSubmission(req, res, next);
+
+      expect(txMock.$queryRaw).toHaveBeenCalled();
+      expect(txMock.submission.updateMany).not.toHaveBeenCalled();
+      expect(statusMock).toHaveBeenCalledWith(409);
+      expect(jsonMock).toHaveBeenCalledWith(
+        expect.objectContaining({ message: ADMIN_MESSAGES.CAMPAIGN_ALREADY_SETTLED }),
+      );
+      txSpy.mockRestore();
+    });
+
+    it('blocks RecalculateCampaignSettlementFifo with 409 when campaign finishes concurrently inside transaction', async () => {
+      jest.spyOn(prisma.campaign, 'findFirst').mockResolvedValue({
+        id: 'camp-1',
+        campaignStatus: CampaignStatus.ACTIVE,
+        budget: new Prisma.Decimal(100_000),
+        cpm: new Prisma.Decimal(1000),
+        minViews: 1000,
+        maxViews: 0,
+      } as never);
+
+      const txMock = {
+        $queryRaw: jest.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+        campaign: {
+          findFirst: jest.fn<() => Promise<unknown>>().mockResolvedValue({
+            id: 'camp-1',
+            title: 'Test',
+            campaignStatus: CampaignStatus.FINISHED,
+            budget: new Prisma.Decimal(100_000),
+            cpm: new Prisma.Decimal(1000),
+            minViews: 1000,
+            maxViews: 0,
+            brand: { accountId: 'brand-acc' },
+          }),
+        },
+        submission: {
+          findMany: jest.fn(),
+        },
+      };
+      const txSpy = jest
+        .spyOn(prisma, '$transaction')
+        .mockImplementation(async (cb: (tx: never) => Promise<unknown>) => cb(txMock as never));
+
+      const req = CreateMockRequest({
+        account: { sub: 'admin-acc', role: Role.ADMIN },
+        params: { id: 'camp-1' },
+      });
+      const { res, statusMock, jsonMock } = CreateMockResponse();
+      const next = CreateMockNext();
+
+      await RecalculateCampaignSettlementFifo(req, res, next);
+
+      expect(txMock.$queryRaw).toHaveBeenCalled();
+      expect(txMock.submission.findMany).not.toHaveBeenCalled();
+      expect(statusMock).toHaveBeenCalledWith(409);
+      expect(jsonMock).toHaveBeenCalledWith(
+        expect.objectContaining({ message: ADMIN_MESSAGES.CAMPAIGN_ALREADY_SETTLED }),
+      );
+      txSpy.mockRestore();
+    });
+
+    it('prevents concurrent FinalizeCampaignSettlement double-refund via transactional FOR UPDATE + atomic ACTIVE claim (409)', async () => {
+      jest.spyOn(prisma.campaign, 'findFirst').mockResolvedValue({
+        id: 'camp-1',
+        title: 'Launch Campaign',
+        campaignStatus: CampaignStatus.ACTIVE,
+        budget: new Prisma.Decimal(1_000_000),
+        cpm: new Prisma.Decimal(10_000),
+        minViews: 1000,
+        maxViews: 0,
+        brand: { id: 'brand-1', accountId: 'brand-acc' },
+      } as never);
+
+      const walletUpdateMock = jest.fn();
+      const txMock = {
+        $queryRaw: jest.fn<() => Promise<unknown[]>>().mockResolvedValue([{ id: 'camp-1' }]),
+        campaign: {
+          findFirst: jest.fn<() => Promise<unknown>>().mockResolvedValue({
+            id: 'camp-1',
+            title: 'Launch Campaign',
+            campaignStatus: CampaignStatus.FINISHED,
+            budget: new Prisma.Decimal(1_000_000),
+            cpm: new Prisma.Decimal(10_000),
+            minViews: 1000,
+            maxViews: 0,
+            brand: { accountId: 'brand-acc' },
+          }),
+          updateMany: jest.fn<() => Promise<{ count: number }>>().mockResolvedValue({ count: 0 }),
+        },
+        wallet: {
+          update: walletUpdateMock,
+        },
+        submission: {
+          findMany: jest.fn(),
+        },
+      };
+
+      const txSpy = jest
+        .spyOn(prisma, '$transaction')
+        .mockImplementation(async (cb: (tx: never) => Promise<unknown>) => cb(txMock as never));
+
+      const req = CreateMockRequest({
+        account: { sub: 'admin-acc', role: Role.ADMIN },
+        params: { id: 'camp-1' },
+      });
+      const { res, statusMock, jsonMock } = CreateMockResponse();
+      const next = CreateMockNext();
+
+      await FinalizeCampaignSettlement(req, res, next);
+
+      expect(txMock.$queryRaw).toHaveBeenCalled();
+      expect(walletUpdateMock).not.toHaveBeenCalled();
+      expect(txMock.submission.findMany).not.toHaveBeenCalled();
+      expect(statusMock).toHaveBeenCalledWith(409);
+      expect(jsonMock).toHaveBeenCalledWith(
+        expect.objectContaining({ message: ADMIN_MESSAGES.CAMPAIGN_ALREADY_SETTLED }),
+      );
+
+      txSpy.mockRestore();
     });
   });
 });

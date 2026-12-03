@@ -188,19 +188,17 @@ export async function RequestVerificationCode(req: Request, res: Response, next:
       }
     }
 
-    // Check if this username is already verified in the system on this platform
+    // Check if this username is already registered in the system on this platform
     const findVerifiedAccountQuery = {
       where: {
         platform,
         username: cleanUsername,
-        isVerified: true,
-        status: Status.ACTIVE,
       },
     };
     const existingVerifiedAccount = await prisma.creatorSocialAccount.findFirst(findVerifiedAccountQuery);
 
     if (existingVerifiedAccount) {
-      // Anti-hijacking guard: prevent linking if already verified by another creator
+      // Anti-hijacking guard: prevent claiming or overwriting a handle bound to another creator's history
       if (existingVerifiedAccount.creatorId !== creator.id) {
         const conflictMsg =
           platform === Platform.TIKTOK
@@ -210,62 +208,67 @@ export async function RequestVerificationCode(req: Request, res: Response, next:
         return;
       }
 
-      // Idempotent guard: if this is already the creator's active account, do NOT reset verifiedAt cooldown
-      if (currentActiveAccount && currentActiveAccount.id === existingVerifiedAccount.id) {
-        const cooldown = CalculateAccountSwitchCooldown(existingVerifiedAccount.verifiedAt);
+      if (
+        existingVerifiedAccount.status === Status.ACTIVE &&
+        (existingVerifiedAccount.isVerified || existingVerifiedAccount.verifiedAt !== null)
+      ) {
+        // Idempotent guard: if this is already the creator's active account, do NOT reset verifiedAt cooldown
+        if (currentActiveAccount && currentActiveAccount.id === existingVerifiedAccount.id) {
+          const cooldown = CalculateAccountSwitchCooldown(existingVerifiedAccount.verifiedAt);
+          const responseData: RequestCodeResponseData = {
+            username: cleanUsername,
+            alreadyVerified: true,
+            account: {
+              ...existingVerifiedAccount,
+              canSwitchAccount: cooldown.canSwitchAccount,
+              nextSwitchAvailableAt: cooldown.nextSwitchAvailableAt,
+            },
+          };
+
+          SendSuccess(res, responseData, SOCIAL_ACCOUNT_MESSAGES.ACCOUNT_ALREADY_VERIFIED(existingVerifiedAccount.username));
+          return;
+        }
+
+        // Seamless reactivation: if this creator previously verified this handle, reactivate atomically
+        const deactivateOthersQuery = {
+          where: {
+            creatorId: creator.id,
+            platform,
+            id: { not: existingVerifiedAccount.id },
+            isVerified: true,
+          },
+          data: {
+            isVerified: false,
+          },
+        };
+
+        const reactivatePayload = {
+          where: { id: existingVerifiedAccount.id },
+          data: {
+            isVerified: true,
+            verifiedAt: new Date(),
+          },
+        };
+
+        const [_, updatedAccount] = await prisma.$transaction([
+          prisma.creatorSocialAccount.updateMany(deactivateOthersQuery),
+          prisma.creatorSocialAccount.update(reactivatePayload),
+        ]);
+
+        const newCooldown = CalculateAccountSwitchCooldown(updatedAccount.verifiedAt);
         const responseData: RequestCodeResponseData = {
           username: cleanUsername,
           alreadyVerified: true,
           account: {
-            ...existingVerifiedAccount,
-            canSwitchAccount: cooldown.canSwitchAccount,
-            nextSwitchAvailableAt: cooldown.nextSwitchAvailableAt,
+            ...updatedAccount,
+            canSwitchAccount: newCooldown.canSwitchAccount,
+            nextSwitchAvailableAt: newCooldown.nextSwitchAvailableAt,
           },
         };
 
         SendSuccess(res, responseData, SOCIAL_ACCOUNT_MESSAGES.ACCOUNT_ALREADY_VERIFIED(existingVerifiedAccount.username));
         return;
       }
-
-      // Seamless reactivation: if this creator previously verified this handle, reactivate atomically
-      const deactivateOthersQuery = {
-        where: {
-          creatorId: creator.id,
-          platform,
-          id: { not: existingVerifiedAccount.id },
-          isVerified: true,
-        },
-        data: {
-          isVerified: false,
-        },
-      };
-
-      const reactivatePayload = {
-        where: { id: existingVerifiedAccount.id },
-        data: {
-          isVerified: true,
-          verifiedAt: new Date(),
-        },
-      };
-
-      const [_, updatedAccount] = await prisma.$transaction([
-        prisma.creatorSocialAccount.updateMany(deactivateOthersQuery),
-        prisma.creatorSocialAccount.update(reactivatePayload),
-      ]);
-
-      const newCooldown = CalculateAccountSwitchCooldown(updatedAccount.verifiedAt);
-      const responseData: RequestCodeResponseData = {
-        username: cleanUsername,
-        alreadyVerified: true,
-        account: {
-          ...updatedAccount,
-          canSwitchAccount: newCooldown.canSwitchAccount,
-          nextSwitchAvailableAt: newCooldown.nextSwitchAvailableAt,
-        },
-      };
-
-      SendSuccess(res, responseData, SOCIAL_ACCOUNT_MESSAGES.ACCOUNT_ALREADY_VERIFIED(existingVerifiedAccount.username));
-      return;
     }
 
     // Look up any existing active verification challenge for this creator, platform, and handle
@@ -412,19 +415,26 @@ export async function VerifyTikTokBio(req: Request, res: Response, next: NextFun
       }
     }
 
-    // Unified check: Idempotency (if verified by this creator) & Anti-hijacking (if verified by someone else)
+    // Unified check: Idempotency (if verified by this creator) & Anti-hijacking (if claimed/owned by anyone else)
     const findExistingVerifiedQuery = {
       where: {
         platform,
         username: cleanUsername,
-        isVerified: true,
-        status: Status.ACTIVE,
       },
     };
     const existingVerifiedAccount = await prisma.creatorSocialAccount.findFirst(findExistingVerifiedQuery);
 
     if (existingVerifiedAccount) {
-      if (existingVerifiedAccount.creatorId === creator.id) {
+      if (existingVerifiedAccount.creatorId !== creator.id) {
+        const conflictMsg =
+          platform === Platform.TIKTOK
+            ? SOCIAL_ACCOUNT_MESSAGES.USERNAME_ALREADY_CONNECTED
+            : SOCIAL_ACCOUNT_MESSAGES.USERNAME_ALREADY_CONNECTED_PLATFORM(platformName);
+        SendError(res, conflictMsg, 409);
+        return;
+      }
+
+      if (existingVerifiedAccount.isVerified && existingVerifiedAccount.status === Status.ACTIVE) {
         const successMsg =
           platform === Platform.TIKTOK
             ? SOCIAL_ACCOUNT_MESSAGES.VERIFY_SUCCESS
@@ -432,12 +442,6 @@ export async function VerifyTikTokBio(req: Request, res: Response, next: NextFun
         SendSuccess(res, existingVerifiedAccount, successMsg);
         return;
       }
-      const conflictMsg =
-        platform === Platform.TIKTOK
-          ? SOCIAL_ACCOUNT_MESSAGES.USERNAME_ALREADY_CONNECTED
-          : SOCIAL_ACCOUNT_MESSAGES.USERNAME_ALREADY_CONNECTED_PLATFORM(platformName);
-      SendError(res, conflictMsg, 409);
-      return;
     }
 
     // Retrieve active challenge from social_verification_codes table
@@ -516,8 +520,7 @@ export async function VerifyTikTokBio(req: Request, res: Response, next: NextFun
       data: { isVerified: false },
     };
 
-    const accountPayload = {
-      creatorId: creator.id,
+    const updateAccountPayload = {
       isVerified: true,
       verifiedAt: new Date(),
       avatarUrl: resolvedAvatarUrl,
@@ -533,11 +536,12 @@ export async function VerifyTikTokBio(req: Request, res: Response, next: NextFun
           username: cleanUsername,
         },
       },
-      update: accountPayload,
+      update: updateAccountPayload,
       create: {
         platform,
         username: cleanUsername,
-        ...accountPayload,
+        creatorId: creator.id,
+        ...updateAccountPayload,
       },
     };
 
@@ -991,6 +995,7 @@ export async function ProxySocialMediaThumbnail(
 
     const upstream = await fetch(safeUrl, {
       method: 'GET',
+      redirect: 'error',
       signal: AbortSignal.timeout(MEDIA_PROXY_TIMEOUT_MS),
       headers: {
         Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',

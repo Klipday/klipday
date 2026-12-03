@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 import { CampaignStatus, Role, Status, SubmissionStatus } from '../../generated/prisma/enums.js';
 import { prisma } from '../../utils/prisma.js';
@@ -57,6 +58,33 @@ export function CalculateTargetReward(
   const roundedReward = Number(targetRewardBigInt);
 
   return Math.max(0, roundedReward);
+}
+
+/**
+ * Calculates the minimum campaign budget in whole Rupiah required to fund at least one submission
+ * reaching `minViews`, using exact BigInt Sen-scaled ceiling division to eliminate float rounding drift.
+ *
+ * @param minViews - Minimum views threshold configured for the campaign.
+ * @param cpm - Campaign cost per 1,000 views in Rupiah.
+ * @returns Minimum required Rupiah budget (rounded up to the nearest integer Rupiah).
+ */
+export function CalculateMinimumRequiredBudget(minViews: number, cpm: number): number {
+  if (!Number.isFinite(minViews) || !Number.isFinite(cpm)) {
+    return 0;
+  }
+
+  const safeMinViews = Math.max(0, Math.floor(minViews));
+  const cpmInSen = Math.round(Math.max(0, cpm) * SEN_PER_RUPIAH);
+
+  if (safeMinViews <= 0 || cpmInSen <= 0) {
+    return 0;
+  }
+
+  const totalSenBigInt = BigInt(safeMinViews) * BigInt(cpmInSen);
+  const roundedUpBigInt = (totalSenBigInt + CPM_SEN_DIVISOR - 1n) / CPM_SEN_DIVISOR;
+  const minBudget = Number(roundedUpBigInt);
+
+  return Math.max(0, minBudget);
 }
 
 /**
@@ -174,7 +202,7 @@ export function DetermineCampaignFreezeReason(
  */
 export function GenerateSettlementTransactionRefCode(sequenceIndex = 0): string {
   const timestamp = Date.now().toString(36).toUpperCase();
-  const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+  const randomSuffix = randomBytes(3).toString('hex').toUpperCase();
   const indexSuffix = sequenceIndex > 0 ? `-${sequenceIndex}` : '';
   const refCode = `TXN-${timestamp}-${randomSuffix}${indexSuffix}`;
   return refCode;

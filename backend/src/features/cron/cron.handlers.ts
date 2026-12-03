@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import {
   CampaignStatus,
@@ -169,6 +170,58 @@ export async function TriggerManualMetricsSync(
     };
 
     const syncResult = await ExecuteCampaignMetricsSync(syncOptions);
+
+    if (!syncResult.acquiredLock || !syncResult.run) {
+      SendError(res, CRON_MESSAGES.SYNC_ALREADY_RUNNING, 409);
+      return;
+    }
+
+    SendSuccess(res, syncResult.run, CRON_MESSAGES.MANUAL_SYNC_SUCCESS, 200);
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Handles `GET /admin/cron/scheduled-sync` and `POST /admin/cron/scheduled-sync`.
+ * Triggered automatically by Vercel Cron or external schedulers using constant-time Bearer token authentication.
+ *
+ * @param req - Express request carrying `Authorization: Bearer <CRON_SECRET>`.
+ * @param res - Express response object.
+ * @param next - Express next function.
+ * @returns Promise resolving when response is sent.
+ */
+export async function TriggerScheduledMetricsSync(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const configuredSecret = process.env.CRON_SECRET?.trim() ?? '';
+    if (!configuredSecret) {
+      SendError(res, CRON_MESSAGES.CRON_SECRET_MISSING, 503);
+      return;
+    }
+
+    const authHeader = req.headers.authorization ?? '';
+    const bearerPrefix = 'Bearer ';
+    if (!authHeader.startsWith(bearerPrefix)) {
+      SendError(res, CRON_MESSAGES.CRON_SECRET_INVALID, 401);
+      return;
+    }
+
+    const providedToken = authHeader.slice(bearerPrefix.length).trim();
+    const expectedDigest = createHash('sha256').update(configuredSecret).digest();
+    const providedDigest = createHash('sha256').update(providedToken).digest();
+
+    if (!timingSafeEqual(expectedDigest, providedDigest)) {
+      SendError(res, CRON_MESSAGES.CRON_SECRET_INVALID, 401);
+      return;
+    }
+
+    const syncResult = await ExecuteCampaignMetricsSync({
+      triggerSource: CronTriggerSource.SCHEDULED,
+    });
 
     if (!syncResult.acquiredLock || !syncResult.run) {
       SendError(res, CRON_MESSAGES.SYNC_ALREADY_RUNNING, 409);

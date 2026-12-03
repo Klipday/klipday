@@ -9,6 +9,7 @@ import {
   SubmissionStatus,
 } from '../src/generated/prisma/enums.js';
 import {
+  CalculateMinimumRequiredBudget,
   CalculateTargetReward,
   ComputeCampaignFifoAllocations,
 } from '../src/features/admin/admin.helper.js';
@@ -17,9 +18,11 @@ import {
   CRON_MESSAGES,
   DEFAULT_CRON_TIMEZONE,
   DEFAULT_METRICS_CRON_EXPRESSION,
+  LOCK_LEASE_DURATION_MS,
   SCRAPE_OUTCOME_KIND,
 } from '../src/features/cron/cron.constants.js';
 import {
+  ExecuteCampaignMetricsSync,
   GetCronSchedulerStatus,
   StartAutomatedCronScheduler,
   StopAutomatedCronScheduler,
@@ -27,6 +30,7 @@ import {
 import {
   GetCronStatus,
   TriggerManualMetricsSync,
+  TriggerScheduledMetricsSync,
 } from '../src/features/cron/cron.handlers.js';
 import {
   AssertCampaignAllocationInvariants,
@@ -268,6 +272,19 @@ describe('12-Hour Automated Metrics & Escrow Calculation Cron Engine', () => {
           linkedAccount,
         ),
       ).toBe(false);
+
+      // Fail-closed when linked social account snapshot is missing
+      expect(
+        VerifyScrapedVideoOwnership(
+          {
+            id: 'v-4',
+            url: 'https://tiktok.com/@anyone/video/4',
+            authorPlatformUserId: 'uid-00001',
+            authorUsername: 'anyone',
+          },
+          null,
+        ),
+      ).toBe(false);
     });
 
     it('processes items through bounded concurrency pool without dropping elements', async () => {
@@ -374,6 +391,34 @@ describe('12-Hour Automated Metrics & Escrow Calculation Cron Engine', () => {
 
       findFirstMock.mockRestore();
     });
+
+    it('rejects scheduled cron sync with 503 when CRON_SECRET is missing and 401 when bearer token mismatches', async () => {
+      const prevSecret = process.env.CRON_SECRET;
+      delete process.env.CRON_SECRET;
+
+      const reqMissing = CreateMockRequest({ headers: {} });
+      const { res: resMissing, statusMock: statusMissing, jsonMock: jsonMissing } = CreateMockResponse();
+      await TriggerScheduledMetricsSync(reqMissing, resMissing, CreateMockNext());
+      expect(statusMissing).toHaveBeenCalledWith(503);
+      expect(jsonMissing).toHaveBeenCalledWith(
+        expect.objectContaining({ message: CRON_MESSAGES.CRON_SECRET_MISSING }),
+      );
+
+      process.env.CRON_SECRET = 'super-secret-launch-token';
+      const reqBad = CreateMockRequest({ headers: { authorization: 'Bearer wrong-token' } });
+      const { res: resBad, statusMock: statusBad, jsonMock: jsonBad } = CreateMockResponse();
+      await TriggerScheduledMetricsSync(reqBad, resBad, CreateMockNext());
+      expect(statusBad).toHaveBeenCalledWith(401);
+      expect(jsonBad).toHaveBeenCalledWith(
+        expect.objectContaining({ message: CRON_MESSAGES.CRON_SECRET_INVALID }),
+      );
+
+      if (prevSecret === undefined) {
+        delete process.env.CRON_SECRET;
+      } else {
+        process.env.CRON_SECRET = prevSecret;
+      }
+    });
   });
 
   describe('6. Escrow Entry Gate Defense (JoinCampaign & FinalSubmitVideo)', () => {
@@ -473,6 +518,202 @@ describe('12-Hour Automated Metrics & Escrow Calculation Cron Engine', () => {
       findCreatorMock.mockRestore();
       findExistingSubMock.mockRestore();
       aggregateMock.mockRestore();
+    });
+  });
+
+  describe('7. Calculation Drift, Transient Freeze Protection & Stale Lock Recovery', () => {
+    beforeEach(() => {
+      jest.clearAllMocks();
+    });
+
+    it('calculates exact minimum required budget with BigInt ceil division and zero float drift', () => {
+      expect(CalculateMinimumRequiredBudget(570, 100)).toBe(57);
+      expect(CalculateMinimumRequiredBudget(1140, 1000)).toBe(1140);
+      expect(CalculateMinimumRequiredBudget(1500, 1001)).toBe(1502);
+      expect(CalculateTargetReward(1500, 1500, 0, 1001)).toBe(1501);
+    });
+
+    it('reports scheduler enabled when CRON_ENABLED=false but CRON_SECRET is configured for Vercel cron', () => {
+      const prevCronEnabled = process.env.CRON_ENABLED;
+      const prevSecret = process.env.CRON_SECRET;
+
+      process.env.CRON_ENABLED = 'false';
+      process.env.CRON_SECRET = 'vercel-cron-secret';
+
+      const status = GetCronSchedulerStatus();
+      expect(status.isEnabled).toBe(true);
+      expect(status.nextRunAt).toBeInstanceOf(Date);
+
+      delete process.env.CRON_SECRET;
+      const disabledStatus = GetCronSchedulerStatus();
+      expect(disabledStatus.isEnabled).toBe(false);
+      expect(disabledStatus.nextRunAt).toBeNull();
+
+      if (prevCronEnabled === undefined) {
+        delete process.env.CRON_ENABLED;
+      } else {
+        process.env.CRON_ENABLED = prevCronEnabled;
+      }
+      if (prevSecret === undefined) {
+        delete process.env.CRON_SECRET;
+      } else {
+        process.env.CRON_SECRET = prevSecret;
+      }
+    });
+
+    it('does not stamp finalSnapshotSyncedAt when expired campaign experiences TRANSIENT_ERROR, and recovers stale RUNNING runs', async () => {
+      const now = new Date('2026-12-03T12:00:00.000Z');
+      const pastEndDate = new Date('2026-12-02T12:00:00.000Z');
+
+      const reclaimMock = jest
+        .spyOn(prisma.cronJobLock, 'updateMany')
+        .mockResolvedValue({ count: 1 } as never);
+      const staleRunRecoverMock = jest
+        .spyOn(prisma.cronSyncRun, 'updateMany')
+        .mockResolvedValue({ count: 1 } as never);
+      const createRunMock = jest
+        .spyOn(prisma.cronSyncRun, 'create')
+        .mockResolvedValue({ id: 'run-transient-1' } as never);
+      const updateRunMock = jest.spyOn(prisma.cronSyncRun, 'update').mockResolvedValue({
+        id: 'run-transient-1',
+        triggerSource: CronTriggerSource.SCHEDULED,
+        triggeredByAccountId: null,
+        targetCampaignId: null,
+        cronStatus: CronSyncStatus.PARTIAL_FAILURE,
+        startedAt: now,
+        finishedAt: now,
+        durationMs: 10,
+        campaignsEvaluated: 1,
+        campaignsSynced: 1,
+        campaignsSkippedFrozen: 0,
+        submissionsScraped: 1,
+        submissionsUpdated: 0,
+        submissionsFailed: 1,
+        totalViewsDelta: 0,
+        totalAllocatedDelta: new Prisma.Decimal(0),
+        errorMessage: null,
+        createdAt: now,
+      } as never);
+
+      const expiredCampaignRecord = {
+        id: 'camp-expired-1',
+        title: 'Expired Promo',
+        cpm: new Prisma.Decimal(1000),
+        minViews: 1000,
+        maxViews: 0,
+        budget: new Prisma.Decimal(100_000),
+        endDate: pastEndDate,
+        lastMetricsSyncedAt: null,
+        finalSnapshotSyncedAt: null,
+        submissions: [
+          {
+            id: 'sub-expired-1',
+            platform: 'TIKTOK',
+            liveVideoUrl: 'https://www.tiktok.com/@creator/video/7400000000000000001',
+            verifiedViews: 1000,
+            earnings: new Prisma.Decimal(1000),
+            syncFailureStreak: 0,
+            lastSyncError: null,
+            socialAccount: {
+              id: 'soc-1',
+              platform: 'TIKTOK',
+              username: 'creator',
+              platformUserId: 'uid-1',
+              status: Status.ACTIVE,
+            },
+          },
+        ],
+      };
+
+      const findCampaignsMock = jest
+        .spyOn(prisma.campaign, 'findMany')
+        .mockResolvedValue([expiredCampaignRecord] as never);
+
+      // Force network failure so ScrapeSubmissionMetricsWithRetry returns TRANSIENT_ERROR
+      const fetchSpy = jest
+        .spyOn(globalThis, 'fetch')
+        .mockRejectedValue(new Error('Upstream 503 temporary network outage'));
+
+      const txCampaignUpdateMock = jest.fn<() => Promise<unknown>>().mockResolvedValue({});
+      const txSubUpdateMock = jest.fn<() => Promise<unknown>>().mockResolvedValue({});
+
+      const txMock = {
+        $queryRaw: jest.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+        campaign: {
+          findFirst: jest.fn<() => Promise<unknown>>().mockResolvedValue({
+            id: 'camp-expired-1',
+            campaignStatus: CampaignStatus.ACTIVE,
+            budget: new Prisma.Decimal(100_000),
+            minViews: 1000,
+            maxViews: 0,
+            cpm: new Prisma.Decimal(1000),
+            endDate: pastEndDate,
+            finalSnapshotSyncedAt: null,
+          }),
+          update: txCampaignUpdateMock,
+        },
+        submission: {
+          findMany: jest.fn<() => Promise<unknown[]>>().mockResolvedValue([
+            {
+              id: 'sub-expired-1',
+              verifiedViews: 1000,
+              earnings: new Prisma.Decimal(1000),
+              syncFailureStreak: 0,
+              lastSyncError: null,
+            },
+          ]),
+          update: txSubUpdateMock,
+        },
+      };
+
+      const txSpy = jest
+        .spyOn(prisma, '$transaction')
+        .mockImplementation(async (cb: (tx: never) => Promise<unknown>) => cb(txMock as never));
+
+      const syncResult = await ExecuteCampaignMetricsSync({
+        triggerSource: CronTriggerSource.SCHEDULED,
+        now,
+        scrapeConfigOverride: {
+          maxRetries: 0,
+          interRequestPacingMs: 0,
+        },
+      });
+
+      expect(syncResult.acquiredLock).toBe(true);
+      expect(syncResult.run?.cronStatus).toBe(CronSyncStatus.PARTIAL_FAILURE);
+      expect(syncResult.run?.submissionsFailed).toBe(1);
+
+      // Verify stale RUNNING run recovery used LOCK_LEASE_DURATION_MS cutoff
+      expect(staleRunRecoverMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            cronStatus: CronSyncStatus.RUNNING,
+            startedAt: {
+              lte: new Date(now.getTime() - LOCK_LEASE_DURATION_MS),
+            },
+          },
+          data: expect.objectContaining({
+            cronStatus: CronSyncStatus.FAILED,
+            errorMessage: CRON_MESSAGES.STALE_RUN_RECOVERED,
+          }),
+        }),
+      );
+
+      // CRITICAL: finalSnapshotSyncedAt MUST remain unstamped so next cron retries this expired campaign!
+      expect(txCampaignUpdateMock).toHaveBeenCalledWith({
+        where: { id: 'camp-expired-1' },
+        data: {
+          lastMetricsSyncedAt: now,
+        },
+      });
+
+      fetchSpy.mockRestore();
+      txSpy.mockRestore();
+      reclaimMock.mockRestore();
+      staleRunRecoverMock.mockRestore();
+      createRunMock.mockRestore();
+      updateRunMock.mockRestore();
+      findCampaignsMock.mockRestore();
     });
   });
 });

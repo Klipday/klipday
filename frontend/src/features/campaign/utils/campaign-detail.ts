@@ -3,6 +3,7 @@
  * Handles countdown calculation, date range formatting, earning calculations,
  * and clipboard copy operations for social media instructions.
  */
+import { CalculateExactRewardRupiah } from './campaign-reward';
 
 /**
  * Calculates remaining active days for a campaign based on its end date.
@@ -75,7 +76,8 @@ export function FormatDateRangeDisplay(startDate?: string | null, endDate?: stri
 }
 
 /**
- * Calculates maximum possible earning for a single clip given CPM and max view cap.
+ * Calculates maximum possible earning for a single clip given CPM and max view cap,
+ * matching backend whole-Rupiah BigInt truncation semantics.
  *
  * @param cpm - Campaign CPM (cost per 1,000 views).
  * @param maxViews - Maximum allowable view count per clip.
@@ -85,11 +87,11 @@ export function CalculateMaxEarningsPerClip(cpm?: number | string | null, maxVie
   const numericCpm = typeof cpm === 'string' ? parseFloat(cpm) : (cpm ?? 0);
   const numericMaxViews = maxViews ?? 0;
 
-  if (numericCpm <= 0 || numericMaxViews <= 0) {
+  if (!Number.isFinite(numericCpm) || !Number.isFinite(numericMaxViews)) {
     return 0;
   }
 
-  const maxEarnings = Math.round((numericMaxViews / 1000) * numericCpm);
+  const maxEarnings = CalculateExactRewardRupiah(numericMaxViews, numericCpm);
   return maxEarnings;
 }
 

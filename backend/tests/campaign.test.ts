@@ -964,7 +964,10 @@ describe('Campaign Feature Module', () => {
         expect(statusMock).toHaveBeenCalledWith(200);
         expect(jsonMock).toHaveBeenCalledWith({
           status: 'success',
-          data: [featuredOne, backfillOne],
+          data: [
+            EnrichCampaignEscrowMetrics(featuredOne, { hideBudgetAmounts: true }),
+            EnrichCampaignEscrowMetrics(backfillOne, { hideBudgetAmounts: true }),
+          ],
           message: CAMPAIGN_MESSAGES.FEATURED_RETRIEVED_SUCCESS,
         });
       });

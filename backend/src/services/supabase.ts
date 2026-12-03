@@ -1,10 +1,55 @@
+const MAX_REMOTE_IMAGE_BYTES = 5 * 1024 * 1024;
+const REMOTE_IMAGE_TIMEOUT_MS = 10_000;
+
+/**
+ * Downloads an external image with strict SSRF redirect denial, timeouts, Content-Type verification,
+ * and memory-bounded payload size ceiling.
+ *
+ * @param sourceUrl - External image URL to retrieve.
+ * @returns Validated buffer and sanitized image MIME type, or null if blocked/invalid.
+ */
+async function FetchExternalImageSafely(
+  sourceUrl: string,
+): Promise<{ buffer: ArrayBuffer; contentType: string; extension: string } | null> {
+  const response = await fetch(sourceUrl, {
+    redirect: 'error',
+    signal: AbortSignal.timeout(REMOTE_IMAGE_TIMEOUT_MS),
+    headers: {
+      Accept: 'image/*',
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+    },
+  });
+
+  if (!response.ok) {
+    return null;
+  }
+
+  const rawContentType = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() ?? '';
+  if (!rawContentType.startsWith('image/')) {
+    return null;
+  }
+
+  const declaredLength = Number(response.headers.get('content-length'));
+  if (!Number.isNaN(declaredLength) && declaredLength > MAX_REMOTE_IMAGE_BYTES) {
+    return null;
+  }
+
+  const buffer = await response.arrayBuffer();
+  if (buffer.byteLength === 0 || buffer.byteLength > MAX_REMOTE_IMAGE_BYTES) {
+    return null;
+  }
+
+  const extension = rawContentType.includes('png') ? 'png' : rawContentType.includes('webp') ? 'webp' : 'jpeg';
+  return { buffer, contentType: rawContentType, extension };
+}
+
 /**
  * Configuration helper for Supabase Storage.
  */
 function GetSupabaseStorageConfig() {
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'campaign_thumbnails';
+  const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'campaign-thumbnails';
 
   if (!supabaseUrl || !serviceRoleKey) {
     return null;
@@ -101,26 +146,20 @@ export async function PersistSocialAvatarToStorage(
   }
 
   try {
-    const downloadResponse = await fetch(avatarSourceUrl, {
-      headers: {
-        Accept: 'image/*',
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
-      },
-    });
-
-    if (!downloadResponse.ok) {
+    const fetchedImage = await FetchExternalImageSafely(avatarSourceUrl);
+    if (!fetchedImage) {
       return null;
     }
 
-    const imageBuffer = await downloadResponse.arrayBuffer();
-    const contentType = downloadResponse.headers.get('content-type')?.split(';')[0].trim() || 'image/jpeg';
-    const extension = contentType.includes('png') ? 'png' : contentType.includes('webp') ? 'webp' : 'jpeg';
-
     const cleanUsername = username.replace(/^@/, '').toLowerCase().trim();
     const cleanPlatform = platform.toLowerCase().trim();
-    const storagePath = `avatars/${creatorId}-${cleanPlatform}-${cleanUsername}.${extension}`;
+    const storagePath = `avatars/${creatorId}-${cleanPlatform}-${cleanUsername}.${fetchedImage.extension}`;
 
-    const uploadedUrl = await UploadToSupabaseStorage(storagePath, imageBuffer, contentType);
+    const uploadedUrl = await UploadToSupabaseStorage(
+      storagePath,
+      fetchedImage.buffer,
+      fetchedImage.contentType,
+    );
     return uploadedUrl;
   } catch (err) {
     console.warn('[Supabase Storage] Failed to persist social avatar:', err);
@@ -148,29 +187,22 @@ export async function PersistVideoThumbnailToStorage(thumbnailSourceUrl: string,
   }
 
   try {
-    const downloadResponse = await fetch(thumbnailSourceUrl, {
-      headers: {
-        Accept: 'image/*',
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
-      },
-      signal: AbortSignal.timeout(10000),
-    });
-
-    if (!downloadResponse.ok) {
+    const fetchedImage = await FetchExternalImageSafely(thumbnailSourceUrl);
+    if (!fetchedImage) {
       return null;
     }
-
-    const imageBuffer = await downloadResponse.arrayBuffer();
-    const contentType = downloadResponse.headers.get('content-type')?.split(';')[0].trim() || 'image/jpeg';
-    const extension = contentType.includes('png') ? 'png' : contentType.includes('webp') ? 'webp' : 'jpeg';
 
     const cleanIdentifier = identifier
       .replace(/[^a-zA-Z0-9_-]/g, '_')
       .toLowerCase()
       .trim();
-    const storagePath = `submissions/thumbnails/${cleanIdentifier}.${extension}`;
+    const storagePath = `submissions/thumbnails/${cleanIdentifier}.${fetchedImage.extension}`;
 
-    const uploadedUrl = await UploadToSupabaseStorage(storagePath, imageBuffer, contentType);
+    const uploadedUrl = await UploadToSupabaseStorage(
+      storagePath,
+      fetchedImage.buffer,
+      fetchedImage.contentType,
+    );
     return uploadedUrl;
   } catch (err) {
     console.warn('[Supabase Storage] Failed to persist video thumbnail:', err);

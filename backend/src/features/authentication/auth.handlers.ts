@@ -248,7 +248,7 @@ export async function VerifyEmail(
     });
 
     if (!account) {
-      SendError(res, AUTH_MESSAGES.ACCOUNT_NOT_FOUND, 404);
+      SendError(res, AUTH_MESSAGES.INVALID_OR_EXPIRED_CODE, 400);
       return;
     }
 
@@ -349,8 +349,9 @@ export async function ResendVerificationEmail(
       return;
     }
 
+    // Account enumeration defense: Return success even if already verified
     if (account.isEmailVerified) {
-      SendError(res, AUTH_MESSAGES.ACCOUNT_ALREADY_VERIFIED, 400);
+      SendSuccess(res, null, AUTH_MESSAGES.CODE_RESENT_SUCCESS);
       return;
     }
 

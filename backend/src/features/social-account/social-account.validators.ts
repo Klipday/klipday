@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Platform } from '../../generated/prisma/enums.js';
+import { CreateHttpUrlSchema } from '../../utils/url-validation.js';
 import { SOCIAL_ACCOUNT_MESSAGES } from './social-account.constants.js';
 
 const usernameSchema = z
@@ -18,11 +19,10 @@ export const VerifyBioSchema = z.object({
 });
 
 export const ValidateVideoUrlSchema = z.object({
-  videoUrl: z
-    .string({ error: SOCIAL_ACCOUNT_MESSAGES.VIDEO_URL_INVALID })
-    .trim()
-    .url(SOCIAL_ACCOUNT_MESSAGES.VIDEO_URL_INVALID)
-    .refine((url) => url.includes('tiktok.com/'), SOCIAL_ACCOUNT_MESSAGES.VIDEO_URL_MUST_BE_TIKTOK),
+  videoUrl: CreateHttpUrlSchema(SOCIAL_ACCOUNT_MESSAGES.VIDEO_URL_INVALID).refine(
+    (url) => url.includes('tiktok.com/'),
+    SOCIAL_ACCOUNT_MESSAGES.VIDEO_URL_MUST_BE_TIKTOK,
+  ),
 });
 
 /**
@@ -53,27 +53,19 @@ export function ParseSocialPlatformParam(rawPlatform?: string): Platform | null 
 export function BuildValidateVideoUrlSchema(platform: Platform) {
   if (platform === Platform.INSTAGRAM) {
     return z.object({
-      videoUrl: z
-        .string({ error: SOCIAL_ACCOUNT_MESSAGES.VIDEO_URL_INVALID })
-        .trim()
-        .url(SOCIAL_ACCOUNT_MESSAGES.VIDEO_URL_INVALID)
-        .refine(
-          (url) => /instagram\.com\/(?:[^/]+\/)?(reel|reels|p)\/[A-Za-z0-9_-]+/i.test(url),
-          SOCIAL_ACCOUNT_MESSAGES.VIDEO_URL_MUST_BE_INSTAGRAM,
-        ),
+      videoUrl: CreateHttpUrlSchema(SOCIAL_ACCOUNT_MESSAGES.VIDEO_URL_INVALID).refine(
+        (url) => /instagram\.com\/(?:[^/]+\/)?(reel|reels|p)\/[A-Za-z0-9_-]+/i.test(url),
+        SOCIAL_ACCOUNT_MESSAGES.VIDEO_URL_MUST_BE_INSTAGRAM,
+      ),
     });
   }
 
   if (platform === Platform.YOUTUBE) {
     return z.object({
-      videoUrl: z
-        .string({ error: SOCIAL_ACCOUNT_MESSAGES.VIDEO_URL_INVALID })
-        .trim()
-        .url(SOCIAL_ACCOUNT_MESSAGES.VIDEO_URL_INVALID)
-        .refine(
-          (url) => /youtube\.com\/shorts\/[A-Za-z0-9_-]{6,}/i.test(url),
-          SOCIAL_ACCOUNT_MESSAGES.VIDEO_URL_MUST_BE_YOUTUBE_SHORTS,
-        ),
+      videoUrl: CreateHttpUrlSchema(SOCIAL_ACCOUNT_MESSAGES.VIDEO_URL_INVALID).refine(
+        (url) => /youtube\.com\/shorts\/[A-Za-z0-9_-]{6,}/i.test(url),
+        SOCIAL_ACCOUNT_MESSAGES.VIDEO_URL_MUST_BE_YOUTUBE_SHORTS,
+      ),
     });
   }
 

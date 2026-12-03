@@ -35,8 +35,8 @@ export function HomeBenefits({ activeAudience, className = '' }: HomeBenefitsPro
   const [brandBudget, setBrandBudget] = useState<number>(2000000);
 
   // Live Calculated Values
-  const creatorEstimatedCuan = Math.round((sliderViews / 1000) * 12000);
-  const brandEstimatedViews = Math.round((brandBudget / 12000) * 1000);
+  const creatorEstimatedCuan = Math.floor((sliderViews * 12000) / 1000);
+  const brandEstimatedViews = Math.floor((brandBudget * 1000) / 12000);
 
   // Formatted display values
   const formattedCreatorCuan = creatorEstimatedCuan.toLocaleString('id-ID');

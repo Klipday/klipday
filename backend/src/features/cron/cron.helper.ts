@@ -192,7 +192,7 @@ export function VerifyScrapedVideoOwnership(
   socialAccount: SubmissionSocialAccountSnapshot | null,
 ): boolean {
   if (!socialAccount) {
-    return true;
+    return false;
   }
 
   const expectedUid = socialAccount.platformUserId?.trim() ?? '';

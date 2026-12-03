@@ -1,4 +1,5 @@
 import { CampaignStatus } from '../../generated/prisma/enums.js';
+import { CalculateMinimumRequiredBudget } from '../admin/admin.helper.js';
 import { CAMPAIGN_FIELD_LIMITS, CAMPAIGN_MESSAGES } from './campaign.constants.js';
 import {
   adminVerifyPaymentSchema,
@@ -77,9 +78,7 @@ export function ValidateCampaignRewardLogic(input: CampaignEditInput, existing?:
     return CAMPAIGN_MESSAGES.REWARD_BUDGET_LESS_THAN_CPM;
   }
 
-  const minRequiredPayout = Math.ceil(
-    (effectiveMinViews * effectiveCpm) / CAMPAIGN_FIELD_LIMITS.CPM_VIEW_DIVISOR,
-  );
+  const minRequiredPayout = CalculateMinimumRequiredBudget(effectiveMinViews, effectiveCpm);
 
   if (effectiveBudget < minRequiredPayout) {
     return CAMPAIGN_MESSAGES.REWARD_BUDGET_BELOW_MIN_PAYOUT;

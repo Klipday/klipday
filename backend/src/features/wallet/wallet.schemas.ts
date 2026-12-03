@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PayoutAccountType } from '../../generated/prisma/enums.js';
+import { CreateHttpUrlSchema } from '../../utils/url-validation.js';
 import { PROVIDER_ACCOUNT_RULES } from '../brand/brand.constants.js';
 import { IsSafeHttpsProofUrl } from '../brand/brand.schemas.js';
 import {
@@ -18,7 +19,7 @@ export const CreateTopUpSchema = z.object({
     .max(TOP_UP_LIMITS.MAX_AMOUNT, WALLET_MESSAGES.INVALID_AMOUNT_RANGE),
   senderBank: z.string().trim().min(2, WALLET_MESSAGES.SENDER_BANK_REQUIRED),
   senderAccountName: z.string().trim().min(2, WALLET_MESSAGES.SENDER_NAME_REQUIRED),
-  transferProofUrl: z.string().url('URL bukti transfer tidak valid').optional(),
+  transferProofUrl: CreateHttpUrlSchema('URL bukti transfer tidak valid').optional(),
 });
 
 export type CreateTopUpInput = z.infer<typeof CreateTopUpSchema>;
@@ -58,7 +59,7 @@ export const TransactionQuerySchema = z.object({
 export type TransactionQueryInput = z.infer<typeof TransactionQuerySchema>;
 
 export const SubmitTopUpProofSchema = z.object({
-  transferProofUrl: z.string().url('URL bukti transfer tidak valid').optional(),
+  transferProofUrl: CreateHttpUrlSchema('URL bukti transfer tidak valid').optional(),
 });
 
 export type SubmitTopUpProofInput = z.infer<typeof SubmitTopUpProofSchema>;

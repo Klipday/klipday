@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { SubmissionStatus } from '../../generated/prisma/enums.js';
+import { CreateHttpUrlSchema } from '../../utils/url-validation.js';
 import {
   ALL_STATUS_FILTER,
   MAX_CAPTION_LENGTH,
@@ -14,15 +15,13 @@ import { IsAllowedSocialVideoUrl, IsAllowedThumbnailUrl } from './submission.hel
 
 export const SaveDraftSubmissionSchema = z.object({
   submissionId: z.string().uuid().optional(),
-  liveVideoUrl: z
-    .string({ error: SUBMISSION_MESSAGES.VIDEO_URL_REQUIRED })
-    .url(SUBMISSION_MESSAGES.VIDEO_URL_INVALID)
-    .refine(IsAllowedSocialVideoUrl, {
-      message: SUBMISSION_MESSAGES.TIKTOK_URL_HOST_INVALID,
-    }),
-  thumbnailUrl: z
-    .string()
-    .url(SUBMISSION_MESSAGES.THUMBNAIL_URL_INVALID)
+  liveVideoUrl: CreateHttpUrlSchema(
+    SUBMISSION_MESSAGES.VIDEO_URL_INVALID,
+    SUBMISSION_MESSAGES.VIDEO_URL_REQUIRED,
+  ).refine(IsAllowedSocialVideoUrl, {
+    message: SUBMISSION_MESSAGES.TIKTOK_URL_HOST_INVALID,
+  }),
+  thumbnailUrl: CreateHttpUrlSchema(SUBMISSION_MESSAGES.THUMBNAIL_URL_INVALID)
     .refine(IsAllowedThumbnailUrl, {
       message: SUBMISSION_MESSAGES.THUMBNAIL_URL_HOST_INVALID,
     })
@@ -35,15 +34,13 @@ export const SaveDraftSubmissionSchema = z.object({
 
 export const FinalSubmitVideoSchema = z.object({
   submissionId: z.string().uuid().optional(),
-  liveVideoUrl: z
-    .string({ error: SUBMISSION_MESSAGES.TIKTOK_URL_REQUIRED })
-    .url(SUBMISSION_MESSAGES.TIKTOK_URL_INVALID)
-    .refine(IsAllowedSocialVideoUrl, {
-      message: SUBMISSION_MESSAGES.TIKTOK_URL_HOST_INVALID,
-    }),
-  thumbnailUrl: z
-    .string()
-    .url(SUBMISSION_MESSAGES.THUMBNAIL_URL_INVALID)
+  liveVideoUrl: CreateHttpUrlSchema(
+    SUBMISSION_MESSAGES.TIKTOK_URL_INVALID,
+    SUBMISSION_MESSAGES.TIKTOK_URL_REQUIRED,
+  ).refine(IsAllowedSocialVideoUrl, {
+    message: SUBMISSION_MESSAGES.TIKTOK_URL_HOST_INVALID,
+  }),
+  thumbnailUrl: CreateHttpUrlSchema(SUBMISSION_MESSAGES.THUMBNAIL_URL_INVALID)
     .refine(IsAllowedThumbnailUrl, {
       message: SUBMISSION_MESSAGES.THUMBNAIL_URL_HOST_INVALID,
     })

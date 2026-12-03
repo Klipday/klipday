@@ -6,7 +6,8 @@ export const DEFAULT_CRON_TIMEZONE = 'Asia/Jakarta';
 export const CRON_JOB_NAME = 'klipday-campaign-metrics-sync';
 
 export const METRICS_SYNC_LOCK_KEY = 'campaign_metrics_sync';
-export const LOCK_LEASE_DURATION_MS = 30 * 60 * 1000;
+export const LOCK_LEASE_DURATION_MS = 5 * 60 * 1000;
+export const LOCK_REFRESH_INTERVAL_ITEMS = 8;
 
 export const DEFAULT_SCRAPE_CONCURRENCY = 4;
 export const SCRAPE_REQUEST_TIMEOUT_MS = 15_000;
@@ -102,6 +103,10 @@ export const CRON_MESSAGES = {
     'Hanya kampanye berstatus aktif yang dapat disinkronkan tayangannya.',
   SYNC_ALREADY_RUNNING:
     'Proses sinkronisasi tayangan sedang berjalan. Mohon tunggu hingga proses saat ini selesai.',
+  STALE_RUN_RECOVERED:
+    'Sinkronisasi sebelumnya terhenti mendadak (timeout) dan dipulihkan otomatis.',
+  CRON_SECRET_MISSING: 'Konfigurasi CRON_SECRET belum diatur di server.',
+  CRON_SECRET_INVALID: 'Token otorisasi cron terjadwal tidak valid.',
   GET_CRON_STATUS_SUCCESS: 'Status penjadwalan sinkronisasi berhasil dimuat.',
   MANUAL_SYNC_SUCCESS: 'Sinkronisasi tayangan dan perhitungan reward berhasil dijalankan.',
 

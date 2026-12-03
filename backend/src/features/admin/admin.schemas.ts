@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CreateHttpUrlSchema } from '../../utils/url-validation.js';
 import {
   ADMIN_MESSAGES,
   DEFAULT_LIMIT,
@@ -112,7 +113,7 @@ export const AdminModerateCampaignSchema = z
       .trim()
       .max(MAX_REVIEW_NOTE_LENGTH, ADMIN_MESSAGES.REVIEW_NOTE_MAX_EXCEEDED)
       .optional(),
-    refundConfirmedManualPayment: z.boolean().optional().default(true),
+    refundConfirmedManualPayment: z.boolean().optional().default(false),
   })
   .refine(
     (data) => {
@@ -226,7 +227,7 @@ export const ReviewWithdrawalSchema = z
       .max(500, ADMIN_MESSAGES.WITHDRAWAL_ADMIN_NOTE_MAX)
       .optional(),
     transferProofUrl: z
-      .union([z.string().url('URL bukti transfer tidak valid'), z.literal('')])
+      .union([CreateHttpUrlSchema('URL bukti transfer tidak valid'), z.literal('')])
       .optional()
       .transform((val) => (val && val.trim().length > 0 ? val.trim() : undefined)),
   })
@@ -331,7 +332,7 @@ export const ToggleFeaturedCampaignSchema = z.object({
       return new Date(val);
     }),
   featuredBannerUrl: z
-    .union([z.string().url(ADMIN_MESSAGES.FEATURED_BANNER_URL_INVALID), z.literal('')])
+    .union([CreateHttpUrlSchema(ADMIN_MESSAGES.FEATURED_BANNER_URL_INVALID), z.literal('')])
     .nullable()
     .optional()
     .transform((val) => {

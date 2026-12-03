@@ -2364,6 +2364,30 @@ describe('Submission Feature Module', () => {
         });
       });
 
+      it('returns 400 when max revision rounds (2) have been reached', async () => {
+        const req = CreateMockRequest({
+          account: mockBrandAccount,
+          params: { id: pendingSubmission.id },
+          body: { reviewNote: 'Minta revisi ke-3 kali.' },
+        });
+        const { res, statusMock, jsonMock } = CreateMockResponse();
+        const next = CreateMockNext();
+
+        jest.spyOn(prisma.submission, 'findFirst').mockResolvedValue({
+          ...pendingSubmission,
+          revisionCount: 2,
+        } as never);
+
+        await RequestSubmissionRevision(req, res, next);
+
+        expect(statusMock).toHaveBeenCalledWith(400);
+        expect(jsonMock).toHaveBeenCalledWith({
+          status: 'error',
+          data: null,
+          message: SUBMISSION_MESSAGES.MAX_REVISIONS_EXCEEDED,
+        });
+      });
+
       it('returns 400 when submission is already REJECTED', async () => {
         const req = CreateMockRequest({
           account: mockBrandAccount,

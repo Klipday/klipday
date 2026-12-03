@@ -44,6 +44,7 @@ export const BrandProfileFormSchema = z.object({
     .string()
     .trim()
     .url(BRAND_MESSAGES.INVALID_WEBSITE_FORMAT)
+    .regex(/^https?:\/\//i, BRAND_MESSAGES.INVALID_WEBSITE_FORMAT)
     .or(z.literal(''))
     .nullable()
     .optional(),

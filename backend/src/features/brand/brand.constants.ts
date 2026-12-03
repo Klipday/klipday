@@ -142,6 +142,7 @@ export const BRAND_MESSAGES = {
   PAYOUT_ACCOUNT_MUST_BE_VERIFIED: 'Hanya akun penarikan yang sudah terverifikasi yang dapat dijadikan akun utama.',
   FILE_SIZE_EXCEEDED: 'Ukuran file melebihi batas maksimal 5 MB.',
   UNSUPPORTED_FILE_TYPE: 'Format file tidak didukung. Harap unggah gambar JPG, PNG, atau WEBP.',
+  INVALID_IMAGE_SIGNATURE: 'Isi berkas gambar tidak sesuai dengan format yang dipilih (JPG, PNG, atau WEBP).',
   CONTENT_LENGTH_REQUIRED: 'Header Content-Length diperlukan untuk unggahan berkas.',
   STORAGE_CONFIG_MISSING: 'Konfigurasi cloud storage Supabase belum diatur.',
   STORAGE_UPLOAD_FAILED: 'Gagal mengunggah berkas ke cloud storage.',

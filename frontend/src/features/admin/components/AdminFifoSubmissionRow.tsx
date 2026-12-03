@@ -1,6 +1,6 @@
 import { DangerTriangleIcon } from '@solar-icons/react/linear';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { cn, SanitizeHttpUrl } from '@/lib/utils';
 import type { AdminFifoSubmissionRowProps } from '../types';
 import {
   FormatRupiah,
@@ -73,11 +73,11 @@ export function AdminFifoSubmissionRow({
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span>Disubmit {FormatSubmissionTimestamp(submission.submittedAt ?? submission.createdAt)}</span>
-            {submission.liveVideoUrl && (
+            {SanitizeHttpUrl(submission.liveVideoUrl) && (
               <a
-                href={submission.liveVideoUrl}
+                href={SanitizeHttpUrl(submission.liveVideoUrl)!}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="text-muted-foreground hover:text-foreground underline underline-offset-4 transition-colors"
               >
                 Lihat Video TikTok ↗

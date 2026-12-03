@@ -1058,8 +1058,9 @@ export async function ExecuteVerifyCampaignPaymentInTx(
     const campaignAmount = rawAmount > 0 ? rawAmount : totalPayable;
     const uniqueCodeCredit = Math.max(0, totalPayable - campaignAmount);
 
-    const balanceBefore = Number(params.brandWallet.balance);
-    let balanceAfter = balanceBefore;
+    const preTxBalance = Number(params.brandWallet.balance);
+    let balanceBefore = preTxBalance;
+    let balanceAfter = preTxBalance;
 
     if (uniqueCodeCredit > 0) {
       const updatedWallet = await tx.wallet.update({
@@ -1067,7 +1068,8 @@ export async function ExecuteVerifyCampaignPaymentInTx(
         data: { balance: { increment: new Prisma.Decimal(uniqueCodeCredit) } },
         select: { balance: true },
       });
-      balanceAfter = Number(updatedWallet?.balance ?? balanceBefore + uniqueCodeCredit);
+      balanceAfter = Number(updatedWallet?.balance ?? preTxBalance + uniqueCodeCredit);
+      balanceBefore = balanceAfter - uniqueCodeCredit;
     }
 
     const refCode = GenerateWalletTransactionReferenceCode();

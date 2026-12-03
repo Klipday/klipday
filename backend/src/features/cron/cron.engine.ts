@@ -32,6 +32,7 @@ import {
   DEFAULT_SCRAPE_CONCURRENCY,
   INTER_REQUEST_PACING_MS,
   LOCK_LEASE_DURATION_MS,
+  LOCK_REFRESH_INTERVAL_ITEMS,
   MAX_SCRAPE_RETRIES,
   METRICS_SYNC_LOCK_KEY,
   RETRY_BASE_DELAY_MS,
@@ -241,7 +242,47 @@ async function RefreshCronJobLock(
     },
   };
 
-  await prisma.cronJobLock.updateMany(refreshQuery);
+  try {
+    if (typeof prisma.cronJobLock?.updateMany === 'function') {
+      await prisma.cronJobLock.updateMany(refreshQuery);
+    }
+  } catch (err) {
+    console.warn('[CronScheduler] Non-fatal CronJobLock lease refresh warning:', err);
+  }
+}
+
+/**
+ * Transitions orphaned `RUNNING` `CronSyncRun` telemetry rows older than `LOCK_LEASE_DURATION_MS`
+ * to `FAILED` once the distributed lease lock has been cleanly acquired or reclaimed.
+ *
+ * @param now - Reference timestamp of the newly acquired sync run.
+ * @returns Promise resolving once stale runs have been reconciled.
+ */
+async function RecoverStaleRunningCronRuns(now: Date): Promise<void> {
+  if (typeof prisma.cronSyncRun?.updateMany !== 'function') {
+    return;
+  }
+
+  const staleCutoff = new Date(now.getTime() - LOCK_LEASE_DURATION_MS);
+  const staleRecoveryQuery = {
+    where: {
+      cronStatus: CronSyncStatus.RUNNING,
+      startedAt: {
+        lte: staleCutoff,
+      },
+    },
+    data: {
+      cronStatus: CronSyncStatus.FAILED,
+      finishedAt: now,
+      errorMessage: CRON_MESSAGES.STALE_RUN_RECOVERED,
+    },
+  };
+
+  try {
+    await prisma.cronSyncRun.updateMany(staleRecoveryQuery);
+  } catch (err) {
+    console.warn('[CronScheduler] Failed to recover stale RUNNING CronSyncRun records:', err);
+  }
 }
 
 /**
@@ -464,6 +505,7 @@ async function CommitCampaignMetricsTransaction(
     let previousTotalAllocated = 0;
     let resolvedTotalViews = 0;
     let submissionsFailed = 0;
+    let hasTransientScrapeError = false;
 
     const preparedSubmissions: PreparedSubmissionDraft[] = liveSubmissions.map((sub) => {
       const safeExistingViews = ClampSafePgInt(sub.verifiedViews);
@@ -517,6 +559,9 @@ async function CommitCampaignMetricsTransaction(
       // Freeze & Flag (Option A): keep last verified views intact and surface failure diagnostics for Admin review
       resolvedTotalViews += safeExistingViews;
       submissionsFailed += 1;
+      if (outcome.kind === SCRAPE_OUTCOME_KIND.TRANSIENT_ERROR) {
+        hasTransientScrapeError = true;
+      }
       const incrementedStreak = ClampSafePgInt(sub.syncFailureStreak + 1);
       const diagnosticMessage = outcome.errorMessage ?? CRON_MESSAGES.SYNC_ERR_VIDEO_UNAVAILABLE;
 
@@ -604,7 +649,9 @@ async function CommitCampaignMetricsTransaction(
 
     const isExpiredAtCommit =
       liveCampaign.endDate !== null && liveCampaign.endDate.getTime() <= syncedAt.getTime();
+    // Never permanently freeze an expired campaign if a transient upstream error prevented capturing final views
     const shouldWriteFinalSnapshot =
+      !hasTransientScrapeError &&
       (shouldStampFinalSnapshot || isExpiredAtCommit) &&
       liveCampaign.finalSnapshotSyncedAt === null;
 
@@ -663,6 +710,8 @@ export async function ExecuteCampaignMetricsSync(
   let runId: string | null = null;
 
   try {
+    await RecoverStaleRunningCronRuns(startedAt);
+
     const createRunPayload = {
       data: {
         triggerSource: options.triggerSource,
@@ -750,11 +799,16 @@ export async function ExecuteCampaignMetricsSync(
         options.scrapeConfigOverride?.interRequestPacingMs ?? defaultPacingMs,
     };
 
+    let completedScrapes = 0;
     const scrapedOutcomes = await RunBoundedPool(
       scrapeTargets,
       DEFAULT_SCRAPE_CONCURRENCY,
       async (target) => {
         const outcome = await ScrapeSubmissionMetricsWithRetry(target, scrapeConfig);
+        completedScrapes += 1;
+        if (completedScrapes % LOCK_REFRESH_INTERVAL_ITEMS === 0) {
+          await RefreshCronJobLock(METRICS_SYNC_LOCK_KEY, workerToken, new Date());
+        }
         return outcome;
       },
     );
@@ -775,6 +829,7 @@ export async function ExecuteCampaignMetricsSync(
 
     for (const plan of eligiblePlans) {
       const commitNow = options.now ?? new Date();
+      await RefreshCronJobLock(METRICS_SYNC_LOCK_KEY, workerToken, new Date());
 
       try {
         const commitResult = await CommitCampaignMetricsTransaction(
@@ -916,7 +971,14 @@ export function StartAutomatedCronScheduler(): Cron | null {
     const syncOptions: ExecuteMetricsSyncOptions = {
       triggerSource: CronTriggerSource.SCHEDULED,
     };
-    await ExecuteCampaignMetricsSync(syncOptions);
+    const syncResult = await ExecuteCampaignMetricsSync(syncOptions);
+    if (!syncResult.acquiredLock) {
+      console.log('[CronScheduler] Scheduled metrics sync skipped because distributed lock is active.');
+    } else if (syncResult.run) {
+      console.log(
+        `[CronScheduler] Scheduled metrics sync finished (${syncResult.run.cronStatus}, campaigns: ${syncResult.run.campaignsSynced}/${syncResult.run.campaignsEvaluated}, updated: ${syncResult.run.submissionsUpdated}, failed: ${syncResult.run.submissionsFailed})`,
+      );
+    }
   });
 
   const nextScheduled = activeCronJob.nextRun();
@@ -949,7 +1011,9 @@ export function StopAutomatedCronScheduler(): void {
  * @returns Snapshot of scheduler configuration and runtime flags.
  */
 export function GetCronSchedulerStatus(): SchedulerRuntimeSnapshot {
-  const isEnabled = IsAutomatedCronEnabled();
+  const isInProcessEnabled = IsAutomatedCronEnabled();
+  const isExternalCronConfigured = Boolean(process.env.CRON_SECRET?.trim());
+  const isEnabled = isInProcessEnabled || isExternalCronConfigured;
   const cronExpression = ResolveCronExpression();
   const timezone = ResolveCronTimezone();
 
@@ -972,12 +1036,18 @@ export function GetCronSchedulerStatus(): SchedulerRuntimeSnapshot {
   }
 
   let computedNextRun: Date | null = null;
+  let computedPreviousRun: Date | null = null;
   if (isEnabled) {
+    let previewJob: Cron | null = null;
     try {
-      const previewJob = new Cron(cronExpression, { timezone });
+      previewJob = new Cron(cronExpression, { timezone, paused: true });
       computedNextRun = previewJob.nextRun();
+      computedPreviousRun = previewJob.previousRun();
     } catch {
       computedNextRun = null;
+      computedPreviousRun = null;
+    } finally {
+      previewJob?.stop();
     }
   }
 
@@ -988,7 +1058,7 @@ export function GetCronSchedulerStatus(): SchedulerRuntimeSnapshot {
     cronExpression,
     timezone,
     nextRunAt: computedNextRun,
-    previousRunAt: null,
+    previousRunAt: computedPreviousRun,
   };
   return idleSnapshot;
 }

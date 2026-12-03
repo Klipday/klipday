@@ -388,6 +388,10 @@ export interface BrandSubmissionsSkeletonProps {
   className?: string;
 }
 
+export interface CreatorSubmissionsSkeletonProps {
+  className?: string;
+}
+
 export interface StatusFilterOption {
   value: SubmissionStatus | 'ALL';
   label: string;

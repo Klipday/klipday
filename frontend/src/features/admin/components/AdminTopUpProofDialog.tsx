@@ -6,6 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { SanitizeHttpUrl } from '@/lib/utils';
 import type { AdminTopUpProofDialogProps } from '../types';
 import { FormatRupiah } from '../utils/formatters';
 
@@ -24,7 +25,7 @@ export function AdminTopUpProofDialog({
     return null;
   }
 
-  const proofUrl = topUp.transferProofUrl;
+  const proofUrl = SanitizeHttpUrl(topUp.transferProofUrl);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

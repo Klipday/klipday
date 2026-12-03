@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { cn } from '@/lib/utils';
+import { cn, SanitizeHttpUrl } from '@/lib/utils';
 import {
   KLIPDAY_DESTINATION_BANK,
   TOP_UP_LIMITS,
@@ -420,9 +420,9 @@ export function BrandTopUpDialog({
                         : 'Menunggu verifikasi admin'}
                     </span>
                   </div>
-                  {activeTopUp.transferProofUrl && (
+                  {SanitizeHttpUrl(activeTopUp.transferProofUrl) && (
                     <a
-                      href={activeTopUp.transferProofUrl}
+                      href={SanitizeHttpUrl(activeTopUp.transferProofUrl)!}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 font-medium text-xs text-muted-foreground hover:text-foreground hover:underline transition-colors cursor-pointer">

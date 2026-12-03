@@ -850,10 +850,16 @@ describe('Brand Profile and KYC Payout Feature Module', () => {
       } as never);
 
       const txMock = {
+        brandPayoutAccount: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+          } as never),
+        },
         wallet: {
           updateMany: jest.fn().mockResolvedValue({ count: 1 } as never),
         },
         payoutRequest: {
+          findFirst: jest.fn().mockResolvedValue(null as never),
           create: jest.fn().mockResolvedValue({
             id: 'payout-req-123',
             referenceCode: 'WD-TEST-0001',

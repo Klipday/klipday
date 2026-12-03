@@ -32,7 +32,7 @@ export function AdminRejectDialog({
   const [rejectAction, setRejectAction] = useState<'REJECT_PAYMENT' | 'REJECT_CAMPAIGN'>(
     isManualPaymentPending ? 'REJECT_PAYMENT' : 'REJECT_CAMPAIGN',
   );
-  const [refundConfirmed, setRefundConfirmed] = useState(true);
+  const [refundConfirmed, setRefundConfirmed] = useState(false);
   const [note, setNote] = useState('');
 
   const trimmed = note.trim();
@@ -41,7 +41,7 @@ export function AdminRejectDialog({
   const HandleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
       setRejectAction(isManualPaymentPending ? 'REJECT_PAYMENT' : 'REJECT_CAMPAIGN');
-      setRefundConfirmed(true);
+      setRefundConfirmed(false);
       setNote('');
     }
     onOpenChange(nextOpen);

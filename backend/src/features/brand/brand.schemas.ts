@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Industry, PayoutAccountType } from '../../generated/prisma/enums.js';
+import { CreateHttpUrlSchema } from '../../utils/url-validation.js';
 import {
   BRAND_LIMITS,
   BRAND_MESSAGES,
@@ -32,8 +33,7 @@ export const UpdateBrandProfileSchema = z.object({
   website: z
     .string()
     .trim()
-    .url(BRAND_MESSAGES.INVALID_WEBSITE_URL)
-    .or(z.literal(''))
+    .pipe(z.union([z.literal(''), CreateHttpUrlSchema(BRAND_MESSAGES.INVALID_WEBSITE_URL)]))
     .nullable()
     .optional(),
   description: z

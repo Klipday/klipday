@@ -163,6 +163,140 @@ async function ClaimInReviewCampaignInTx(
   }
 }
 
+interface LockedSettlementCampaign {
+  id: string;
+  title: string | null;
+  campaignStatus: CampaignStatus;
+  budget: Prisma.Decimal | number | null;
+  cpm: Prisma.Decimal | number | null;
+  minViews: number | null;
+  maxViews: number | null;
+  brand: {
+    accountId: string;
+  } | null;
+}
+
+/**
+ * Acquires a PostgreSQL `FOR UPDATE` row lock on the target campaign and re-reads its fresh parameters inside
+ * the transaction, preventing concurrent settlement/disqualification/cron races on budget or status.
+ *
+ * @param tx - Active Prisma transaction client.
+ * @param campaignId - Target campaign ID.
+ * @returns Fresh locked settlement campaign payload.
+ */
+async function LockActiveCampaignForSettlementInTx(
+  tx: Prisma.TransactionClient,
+  campaignId: string,
+): Promise<LockedSettlementCampaign> {
+  if (typeof tx.$queryRaw === 'function') {
+    await tx.$queryRaw`SELECT id FROM campaigns WHERE id = ${campaignId} FOR UPDATE`;
+  }
+
+  const liveCampaignQuery = {
+    where: {
+      id: campaignId,
+      status: Status.ACTIVE,
+      brand: { status: Status.ACTIVE },
+    },
+    select: {
+      id: true,
+      title: true,
+      campaignStatus: true,
+      budget: true,
+      cpm: true,
+      minViews: true,
+      maxViews: true,
+      brand: {
+        select: {
+          accountId: true,
+        },
+      },
+    },
+  };
+  const liveCampaign = await tx.campaign.findFirst(liveCampaignQuery);
+
+  if (!liveCampaign) {
+    throw new AdminTransactionError(404, ADMIN_MESSAGES.CAMPAIGN_NOT_FOUND);
+  }
+
+  if (liveCampaign.campaignStatus === CampaignStatus.FINISHED) {
+    throw new AdminTransactionError(409, ADMIN_MESSAGES.CAMPAIGN_ALREADY_SETTLED);
+  }
+
+  if (liveCampaign.campaignStatus !== CampaignStatus.ACTIVE) {
+    throw new AdminTransactionError(400, ADMIN_MESSAGES.CAMPAIGN_NOT_ACTIVE_FOR_SETTLEMENT);
+  }
+
+  return liveCampaign;
+}
+
+/**
+ * Queries all active APPROVED submissions on a locked campaign in FIFO order, recalculates
+ * reward allocations via Two-Pass FIFO, and updates rows whose earnings changed.
+ *
+ * @param tx - Active Prisma transaction client.
+ * @param campaign - Fresh locked settlement campaign payload.
+ */
+async function SyncApprovedSubmissionsFifoInTx(
+  tx: Prisma.TransactionClient,
+  campaign: LockedSettlementCampaign,
+): Promise<void> {
+  const approvedQuery = {
+    where: {
+      campaignId: campaign.id,
+      status: Status.ACTIVE,
+      submissionStatus: SubmissionStatus.APPROVED,
+    },
+    orderBy: FIFO_SUBMISSION_ORDER_BY,
+    select: {
+      id: true,
+      verifiedViews: true,
+      earnings: true,
+    },
+  };
+  const approvedSubmissions = await tx.submission.findMany(approvedQuery);
+
+  const budget = Number(campaign.budget ?? 0);
+  const cpm = Number(campaign.cpm ?? 0);
+  const minViews = campaign.minViews ?? 0;
+  const maxViews = campaign.maxViews ?? 0;
+
+  const existingEarningsById = new Map<string, number>();
+  const fifoInputs: FifoSubmissionAllocationInput[] = approvedSubmissions.map((sub) => {
+    const currentEarnings = Math.max(0, Math.floor(Number(sub.earnings ?? 0)));
+    existingEarningsById.set(sub.id, currentEarnings);
+    const inputItem: FifoSubmissionAllocationInput = {
+      id: sub.id,
+      verifiedViews: sub.verifiedViews,
+      currentEarnings,
+    };
+    return inputItem;
+  });
+
+  const recalculated = ComputeCampaignFifoAllocations(
+    budget,
+    minViews,
+    maxViews,
+    cpm,
+    fifoInputs,
+  );
+
+  for (const allocation of recalculated.allocations) {
+    const existingEarnings = existingEarningsById.get(allocation.id) ?? 0;
+    if (allocation.allocatedEarnings === existingEarnings) {
+      continue;
+    }
+
+    const updateAllocationPayload = {
+      where: { id: allocation.id },
+      data: {
+        earnings: new Prisma.Decimal(allocation.allocatedEarnings),
+      },
+    };
+    await tx.submission.update(updateAllocationPayload);
+  }
+}
+
 /**
  * Atomically approves a SUBMITTED manual bank transfer payment inside a transaction,
  * credits any transfer unique-code surplus to the brand wallet's active balance,
@@ -664,60 +798,30 @@ export async function DisqualifySettlementSubmission(
         : ADMIN_MESSAGES.DEFAULT_DISQUALIFY_REASON;
 
     await prisma.$transaction(async (tx) => {
-      const rejectPayload = {
-        where: { id: targetSubmission.id },
+      const liveCampaign = await LockActiveCampaignForSettlementInTx(
+        tx,
+        targetSubmission.campaignId,
+      );
+
+      const rejectClaimPayload = {
+        where: {
+          id: targetSubmission.id,
+          status: Status.ACTIVE,
+          submissionStatus: SubmissionStatus.APPROVED,
+        },
         data: {
           submissionStatus: SubmissionStatus.REJECTED,
           earnings: new Prisma.Decimal(0),
           reviewNote: disqualifyNote,
         },
       };
-      await tx.submission.update(rejectPayload);
+      const rejectClaim = await tx.submission.updateMany(rejectClaimPayload);
 
-      const remainingApprovedQuery = {
-        where: {
-          campaignId: targetSubmission.campaignId,
-          status: Status.ACTIVE,
-          submissionStatus: SubmissionStatus.APPROVED,
-        },
-        orderBy: FIFO_SUBMISSION_ORDER_BY,
-        select: {
-          id: true,
-          verifiedViews: true,
-          earnings: true,
-        },
-      };
-
-      const remainingApproved = await tx.submission.findMany(remainingApprovedQuery);
-
-      const budget = Number(targetSubmission.campaign.budget ?? 0);
-      const cpm = Number(targetSubmission.campaign.cpm ?? 0);
-      const minViews = targetSubmission.campaign.minViews ?? 0;
-      const maxViews = targetSubmission.campaign.maxViews ?? 0;
-
-      const fifoInputs: FifoSubmissionAllocationInput[] = remainingApproved.map((sub) => ({
-        id: sub.id,
-        verifiedViews: sub.verifiedViews,
-        currentEarnings: Number(sub.earnings ?? 0),
-      }));
-
-      const reshuffled = ComputeCampaignFifoAllocations(
-        budget,
-        minViews,
-        maxViews,
-        cpm,
-        fifoInputs,
-      );
-
-      for (const allocation of reshuffled.allocations) {
-        const updateAllocationPayload = {
-          where: { id: allocation.id },
-          data: {
-            earnings: new Prisma.Decimal(allocation.allocatedEarnings),
-          },
-        };
-        await tx.submission.update(updateAllocationPayload);
+      if (rejectClaim.count === 0) {
+        throw new AdminTransactionError(409, ADMIN_MESSAGES.SETTLEMENT_RACE_CONFLICT);
       }
+
+      await SyncApprovedSubmissionsFifoInTx(tx, liveCampaign);
     });
 
     const updatedSummary = await BuildCampaignSettlementSummaryById(targetSubmission.campaignId);
@@ -729,6 +833,10 @@ export async function DisqualifySettlementSubmission(
 
     SendSuccess(res, updatedSummary, ADMIN_MESSAGES.DISQUALIFY_SUBMISSION_SUCCESS);
   } catch (err) {
+    if (err instanceof AdminTransactionError) {
+      SendError(res, err.message, err.statusCode);
+      return;
+    }
     next(err);
   }
 }
@@ -806,9 +914,23 @@ export async function UpdateSettlementSubmissionViews(
       return;
     }
 
+    if (targetSubmission.submissionStatus !== SubmissionStatus.APPROVED) {
+      SendError(res, ADMIN_MESSAGES.SUBMISSION_NOT_ELIGIBLE_FOR_VIEWS_UPDATE, 400);
+      return;
+    }
+
     await prisma.$transaction(async (tx) => {
+      const liveCampaign = await LockActiveCampaignForSettlementInTx(
+        tx,
+        targetSubmission.campaignId,
+      );
+
       const updateViewsPayload = {
-        where: { id: targetSubmission.id },
+        where: {
+          id: targetSubmission.id,
+          status: Status.ACTIVE,
+          submissionStatus: SubmissionStatus.APPROVED,
+        },
         data: {
           verifiedViews: parsedBody.data.verifiedViews,
           syncFailureStreak: 0,
@@ -816,52 +938,13 @@ export async function UpdateSettlementSubmissionViews(
           lastMetricsSyncedAt: new Date(),
         },
       };
-      await tx.submission.update(updateViewsPayload);
+      const updatedSubmission = await tx.submission.updateMany(updateViewsPayload);
 
-      const approvedSubmissionsQuery = {
-        where: {
-          campaignId: targetSubmission.campaignId,
-          status: Status.ACTIVE,
-          submissionStatus: SubmissionStatus.APPROVED,
-        },
-        orderBy: FIFO_SUBMISSION_ORDER_BY,
-        select: {
-          id: true,
-          verifiedViews: true,
-          earnings: true,
-        },
-      };
-
-      const approvedSubmissions = await tx.submission.findMany(approvedSubmissionsQuery);
-
-      const budget = Number(targetSubmission.campaign.budget ?? 0);
-      const cpm = Number(targetSubmission.campaign.cpm ?? 0);
-      const minViews = targetSubmission.campaign.minViews ?? 0;
-      const maxViews = targetSubmission.campaign.maxViews ?? 0;
-
-      const fifoInputs: FifoSubmissionAllocationInput[] = approvedSubmissions.map((sub) => ({
-        id: sub.id,
-        verifiedViews: sub.verifiedViews,
-        currentEarnings: Number(sub.earnings ?? 0),
-      }));
-
-      const recalculated = ComputeCampaignFifoAllocations(
-        budget,
-        minViews,
-        maxViews,
-        cpm,
-        fifoInputs,
-      );
-
-      for (const allocation of recalculated.allocations) {
-        const updateAllocationPayload = {
-          where: { id: allocation.id },
-          data: {
-            earnings: new Prisma.Decimal(allocation.allocatedEarnings),
-          },
-        };
-        await tx.submission.update(updateAllocationPayload);
+      if (updatedSubmission.count === 0) {
+        throw new AdminTransactionError(409, ADMIN_MESSAGES.SETTLEMENT_RACE_CONFLICT);
       }
+
+      await SyncApprovedSubmissionsFifoInTx(tx, liveCampaign);
     });
 
     const updatedSummary = await BuildCampaignSettlementSummaryById(targetSubmission.campaignId);
@@ -873,6 +956,10 @@ export async function UpdateSettlementSubmissionViews(
 
     SendSuccess(res, updatedSummary, ADMIN_MESSAGES.UPDATE_VIEWS_RESHUFFLE_SUCCESS);
   } catch (err) {
+    if (err instanceof AdminTransactionError) {
+      SendError(res, err.message, err.statusCode);
+      return;
+    }
     next(err);
   }
 }
@@ -933,51 +1020,14 @@ export async function RecalculateCampaignSettlementFifo(
       return;
     }
 
+    if (campaign.campaignStatus !== CampaignStatus.ACTIVE) {
+      SendError(res, ADMIN_MESSAGES.CAMPAIGN_NOT_ACTIVE_FOR_SETTLEMENT, 400);
+      return;
+    }
+
     await prisma.$transaction(async (tx) => {
-      const approvedQuery = {
-        where: {
-          campaignId: campaign.id,
-          status: Status.ACTIVE,
-          submissionStatus: SubmissionStatus.APPROVED,
-        },
-        orderBy: FIFO_SUBMISSION_ORDER_BY,
-        select: {
-          id: true,
-          verifiedViews: true,
-          earnings: true,
-        },
-      };
-
-      const approvedSubmissions = await tx.submission.findMany(approvedQuery);
-
-      const budget = Number(campaign.budget ?? 0);
-      const cpm = Number(campaign.cpm ?? 0);
-      const minViews = campaign.minViews ?? 0;
-      const maxViews = campaign.maxViews ?? 0;
-
-      const fifoInputs: FifoSubmissionAllocationInput[] = approvedSubmissions.map((sub) => ({
-        id: sub.id,
-        verifiedViews: sub.verifiedViews,
-        currentEarnings: Number(sub.earnings ?? 0),
-      }));
-
-      const recalculated = ComputeCampaignFifoAllocations(
-        budget,
-        minViews,
-        maxViews,
-        cpm,
-        fifoInputs,
-      );
-
-      for (const allocation of recalculated.allocations) {
-        const updatePayload = {
-          where: { id: allocation.id },
-          data: {
-            earnings: new Prisma.Decimal(allocation.allocatedEarnings),
-          },
-        };
-        await tx.submission.update(updatePayload);
-      }
+      const liveCampaign = await LockActiveCampaignForSettlementInTx(tx, campaign.id);
+      await SyncApprovedSubmissionsFifoInTx(tx, liveCampaign);
     });
 
     const updatedSummary = await BuildCampaignSettlementSummaryById(campaign.id);
@@ -989,6 +1039,10 @@ export async function RecalculateCampaignSettlementFifo(
 
     SendSuccess(res, updatedSummary, ADMIN_MESSAGES.RECALCULATE_FIFO_SUCCESS);
   } catch (err) {
+    if (err instanceof AdminTransactionError) {
+      SendError(res, err.message, err.statusCode);
+      return;
+    }
     next(err);
   }
 }
@@ -1066,12 +1120,8 @@ export async function FinalizeCampaignSettlement(
       return;
     }
 
-    const campaignTitle = campaign.title ?? 'Kampanye Klipday';
-    const budget = Number(campaign.budget ?? 0);
-    const cpm = Number(campaign.cpm ?? 0);
-    const minViews = campaign.minViews ?? 0;
-    const maxViews = campaign.maxViews ?? 0;
-
+    let campaignTitle = campaign.title ?? 'Kampanye Klipday';
+    let brandAccountId = campaign.brand?.accountId ?? null;
     let brandRefundAmount = 0;
     const settledCreatorPayouts: Array<{
       creatorAccountId: string;
@@ -1080,13 +1130,35 @@ export async function FinalizeCampaignSettlement(
     }> = [];
 
     await prisma.$transaction(async (tx) => {
-      if (typeof tx.$queryRaw === 'function') {
-        await tx.$queryRaw`SELECT id FROM campaigns WHERE id = ${campaign.id} FOR UPDATE`;
+      const liveCampaign = await LockActiveCampaignForSettlementInTx(tx, campaign.id);
+      campaignTitle = liveCampaign.title ?? campaignTitle;
+      brandAccountId = liveCampaign.brand?.accountId ?? brandAccountId;
+
+      // Atomically claim ACTIVE -> FINISHED under FOR UPDATE lock before distributing any funds
+      const claimSettlementPayload = {
+        where: {
+          id: liveCampaign.id,
+          status: Status.ACTIVE,
+          campaignStatus: CampaignStatus.ACTIVE,
+        },
+        data: {
+          campaignStatus: CampaignStatus.FINISHED,
+        },
+      };
+      const settlementClaim = await tx.campaign.updateMany(claimSettlementPayload);
+
+      if (settlementClaim.count === 0) {
+        throw new AdminTransactionError(409, ADMIN_MESSAGES.CAMPAIGN_ALREADY_SETTLED);
       }
+
+      const liveBudget = Number(liveCampaign.budget ?? 0);
+      const liveCpm = Number(liveCampaign.cpm ?? 0);
+      const liveMinViews = liveCampaign.minViews ?? 0;
+      const liveMaxViews = liveCampaign.maxViews ?? 0;
 
       const approvedQuery = {
         where: {
-          campaignId: campaign.id,
+          campaignId: liveCampaign.id,
           status: Status.ACTIVE,
           submissionStatus: SubmissionStatus.APPROVED,
         },
@@ -1115,10 +1187,10 @@ export async function FinalizeCampaignSettlement(
       }));
 
       const finalFifo = ComputeCampaignFifoAllocations(
-        budget,
-        minViews,
-        maxViews,
-        cpm,
+        liveBudget,
+        liveMinViews,
+        liveMaxViews,
+        liveCpm,
         fifoInputs,
       );
 
@@ -1185,7 +1257,7 @@ export async function FinalizeCampaignSettlement(
                 balanceBefore: new Prisma.Decimal(balanceBefore),
                 balanceAfter: new Prisma.Decimal(balanceAfter),
                 description: `Reward settlement video kampanye: ${campaignTitle}`,
-                campaignId: campaign.id,
+                campaignId: liveCampaign.id,
                 submissionId: sub.id,
                 transactionDate: new Date(),
                 status: Status.ACTIVE,
@@ -1199,7 +1271,7 @@ export async function FinalizeCampaignSettlement(
       // 2. Close out any remaining unapproved submissions (JOINED, PENDING_REVIEW, REVISION_REQUESTED)
       const closeUnapprovedPayload = {
         where: {
-          campaignId: campaign.id,
+          campaignId: liveCampaign.id,
           status: Status.ACTIVE,
           submissionStatus: {
             in: [
@@ -1219,9 +1291,9 @@ export async function FinalizeCampaignSettlement(
 
       // 3. Refund any unspent budget back to the Brand's wallet
       brandRefundAmount = finalFifo.remainingRefund;
-      if (brandRefundAmount > 0) {
+      if (brandRefundAmount > 0 && brandAccountId) {
         const brandWallet = await ProvisionAccountWallet(
-          campaign.brand.accountId,
+          brandAccountId,
           Role.BRAND,
           tx,
         );
@@ -1254,7 +1326,7 @@ export async function FinalizeCampaignSettlement(
               balanceBefore: new Prisma.Decimal(brandBalanceBefore),
               balanceAfter: new Prisma.Decimal(brandBalanceAfter),
               description: `Pengembalian sisa budget kampanye: ${campaignTitle}`,
-              campaignId: campaign.id,
+              campaignId: liveCampaign.id,
               transactionDate: new Date(),
               status: Status.ACTIVE,
             },
@@ -1262,21 +1334,12 @@ export async function FinalizeCampaignSettlement(
           await tx.walletTransaction.create(createRefundTxPayload);
         }
       }
-
-      // 4. Mark the campaign as FINISHED
-      const finishCampaignPayload = {
-        where: { id: campaign.id },
-        data: {
-          campaignStatus: CampaignStatus.FINISHED,
-        },
-      };
-      await tx.campaign.update(finishCampaignPayload);
     });
 
     // Notify Brand about settlement completion
-    if (campaign.brand?.accountId) {
+    if (brandAccountId) {
       void NotifySettlementFinalizedForBrand({
-        brandAccountId: campaign.brand.accountId,
+        brandAccountId,
         campaignTitle,
         campaignId: campaign.id,
         refundAmount: brandRefundAmount,
@@ -1303,6 +1366,10 @@ export async function FinalizeCampaignSettlement(
 
     SendSuccess(res, settledSummary, ADMIN_MESSAGES.FINALIZE_SETTLEMENT_SUCCESS);
   } catch (err) {
+    if (err instanceof AdminTransactionError) {
+      SendError(res, err.message, err.statusCode);
+      return;
+    }
     next(err);
   }
 }
@@ -1748,7 +1815,7 @@ export async function ModerateCampaign(
             });
           }
         } else if (latestPayment?.paymentStatus === PaymentStatus.SUBMITTED) {
-          if (input.refundConfirmedManualPayment !== false) {
+          if (input.refundConfirmedManualPayment === true) {
             const payableAmount = Number(latestPayment.totalPayable);
             const brandWallet = await ApproveSubmittedPaymentInTx(tx, {
               campaignId: campaign.id,

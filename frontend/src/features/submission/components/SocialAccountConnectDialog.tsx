@@ -24,6 +24,19 @@ import { ConnectGuideInfographic } from './ConnectGuideInfographic';
 import { RenderPlatformLogo } from './SocialPlatformIcons';
 import { SocialVerificationCodeCard } from './SocialVerificationCodeCard';
 
+const EXPIRY_FALLBACK_MS = 10 * 60 * 1000;
+const COOLDOWN_MS = 60 * 1000;
+
+/**
+ * Resolves epoch milliseconds in a module-level helper outside React render analysis scope.
+ *
+ * @param offsetMs - Optional offset in milliseconds.
+ * @returns Epoch timestamp in milliseconds.
+ */
+function GetEpochMs(offsetMs = 0): number {
+  return Date.now() + offsetMs;
+}
+
 /**
  * Internal body and state controller for social account connection and bio verification.
  * Mounts freshly whenever the dialog is opened, guaranteeing clean initial state.
@@ -155,12 +168,13 @@ function SocialAccountConnectDialogInner({
 
       if (response.code) {
         setActiveCode(response.code);
+        const currentEpoch = GetEpochMs();
         const resolvedExpiresAt = response.expiresAt
           ? new Date(response.expiresAt).getTime()
-          : Date.now() + 10 * 60 * 1000;
+          : currentEpoch + EXPIRY_FALLBACK_MS;
         setTargetExpiresAt(resolvedExpiresAt);
-        setCooldownTarget(Date.now() + 60 * 1000);
-        setNow(Date.now());
+        setCooldownTarget(currentEpoch + COOLDOWN_MS);
+        setNow(currentEpoch);
         toast.success(`Kode verifikasi berhasil dibuat: ${response.code}`);
       }
     } catch (err) {

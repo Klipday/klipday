@@ -366,7 +366,7 @@ export async function UploadCreatorPayoutProof(
 
     const supabaseUrl = process.env.SUPABASE_URL;
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'campaign_thumbnails';
+    const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'campaign-thumbnails';
 
     if (!supabaseUrl || !serviceRoleKey) {
       SendError(res, WALLET_MESSAGES.STORAGE_CONFIG_MISSING, 500);

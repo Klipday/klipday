@@ -96,7 +96,7 @@ function CampaignDetailPage({ className }: CampaignDetailPageProps) {
 
   // Guard for creator: non-active and non-finished campaigns cannot be accessed
   if (userProfile?.role === 'CREATOR' && campaign.campaignStatus !== 'ACTIVE' && campaign.campaignStatus !== 'FINISHED') {
-    return <Navigate to="/dashboard/campaigns" replace />;
+    return <Navigate to="/creator-dashboard/creator-campaigns" replace />;
   }
 
   return (

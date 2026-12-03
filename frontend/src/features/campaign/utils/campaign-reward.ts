@@ -74,6 +74,33 @@ export function GetInitialReward(campaign?: Partial<Campaign> | null): RewardFor
   return initialValues;
 }
 
+const SEN_PER_RUPIAH = 100;
+const CPM_SEN_DIVISOR = 100_000n;
+
+/**
+ * Calculates whole-Rupiah creator reward using exact BigInt Sen-scaled division
+ * to mirror backend `CalculateTargetReward` and eliminate IEEE-754 float drift.
+ *
+ * @param views - Eligible view count.
+ * @param cpm - Cost per 1,000 views in Rupiah.
+ * @returns Truncated whole Rupiah reward amount.
+ */
+export function CalculateExactRewardRupiah(views: number, cpm: number): number {
+  if (!Number.isFinite(views) || !Number.isFinite(cpm)) {
+    return 0;
+  }
+
+  const safeViews = Math.max(0, Math.floor(views));
+  const cpmInSen = Math.round(Math.max(0, cpm) * SEN_PER_RUPIAH);
+
+  if (safeViews <= 0 || cpmInSen <= 0) {
+    return 0;
+  }
+
+  const exactRewardBigInt = (BigInt(safeViews) * BigInt(cpmInSen)) / CPM_SEN_DIVISOR;
+  return Number(exactRewardBigInt);
+}
+
 /**
  * Calculates live projections and metrics for brand feedback:
  * - Total estimated views across all clips based on budget and CPM.
@@ -89,9 +116,18 @@ export function CalculateCampaignProjections(values: Partial<RewardFormValues>):
   const maxViews = Number(values.maxViews) || 0;
   const budget = Number(values.budget) || 0;
 
-  const totalEstimatedViews = cpm > 0 && budget > 0 ? Math.floor((budget / cpm) * 1000) : 0;
-  const maxEarningsPerVideo = maxViews > 0 && cpm > 0 ? Math.floor((maxViews * cpm) / 1000) : 0;
-  const minFundedVideos = maxEarningsPerVideo > 0 && budget > 0 ? Math.floor(budget / maxEarningsPerVideo) : 0;
+  const safeBudgetSen = BigInt(Math.round(Math.max(0, budget) * SEN_PER_RUPIAH));
+  const safeCpmSen = BigInt(Math.round(Math.max(0, cpm) * SEN_PER_RUPIAH));
+
+  const totalEstimatedViews =
+    safeCpmSen > 0n && safeBudgetSen > 0n
+      ? Number((safeBudgetSen * 1000n) / safeCpmSen)
+      : 0;
+  const maxEarningsPerVideo = CalculateExactRewardRupiah(maxViews, cpm);
+  const minFundedVideos =
+    maxEarningsPerVideo > 0 && safeBudgetSen > 0n
+      ? Number(safeBudgetSen / (BigInt(maxEarningsPerVideo) * BigInt(SEN_PER_RUPIAH)))
+      : 0;
 
   let durationDays = 0;
   if (values.startDate && values.endDate) {

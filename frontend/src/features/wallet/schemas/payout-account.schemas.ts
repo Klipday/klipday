@@ -23,7 +23,10 @@ export const PayoutAccountFormSchema = z
       .trim()
       .min(PAYOUT_ACCOUNT_LIMITS.MIN_ACCOUNT_HOLDER_LENGTH, PAYOUT_ACCOUNT_MESSAGES.ACCOUNT_HOLDER_MIN)
       .max(PAYOUT_ACCOUNT_LIMITS.MAX_ACCOUNT_HOLDER_LENGTH, PAYOUT_ACCOUNT_MESSAGES.ACCOUNT_HOLDER_MAX),
-    proofUrl: z.string().url(PAYOUT_ACCOUNT_MESSAGES.PROOF_URL_REQUIRED),
+    proofUrl: z
+      .string()
+      .url(PAYOUT_ACCOUNT_MESSAGES.PROOF_URL_REQUIRED)
+      .regex(/^https?:\/\//i, PAYOUT_ACCOUNT_MESSAGES.PROOF_URL_REQUIRED),
     isPrimary: z.boolean(),
   })
   .superRefine((data, ctx) => {

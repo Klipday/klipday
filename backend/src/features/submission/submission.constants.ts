@@ -9,6 +9,7 @@ export const MAX_REVIEW_NOTE_LENGTH = 1000;
 export const CPM_VIEW_DIVISOR = 1000;
 export const BUDGET_DECIMAL_PLACES = 2;
 export const MAX_CONCURRENT_PENDING_REVIEW_PER_CAMPAIGN = 5;
+export const MAX_REVISION_ROUNDS = 2;
 
 export const ALLOWED_TIKTOK_VIDEO_HOSTS = [
   'tiktok.com',
@@ -108,6 +109,7 @@ export const SUBMISSION_MESSAGES = {
   STATUS_NOT_ALLOW_DRAFT: 'Draft cannot be modified in the current submission status.',
   SUBMISSION_STATUS_NOT_RESUBMITTABLE: 'Submission cannot be submitted in the current status.',
   SUBMISSION_STATUS_NOT_REVIEWABLE: 'Video submission cannot be reviewed in its current status.',
+  MAX_REVISIONS_EXCEEDED: 'Batas maksimal 2 kali revisi untuk video ini telah tercapai. Silakan setujui atau tolak video ini.',
   SUBMISSION_RACE_CONFLICT: 'Status pengajuan video telah berubah secara bersamaan. Harap muat ulang halaman.',
   REJECTED_CANNOT_RESUBMIT: 'This submission has been rejected and cannot be modified or resubmitted.',
 

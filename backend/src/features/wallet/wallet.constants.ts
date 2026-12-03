@@ -52,6 +52,7 @@ export const WALLET_MESSAGES = {
   STORAGE_CONFIG_MISSING: 'Konfigurasi cloud storage Supabase belum diatur.',
   STORAGE_UPLOAD_FAILED: 'Gagal mengunggah bukti transfer ke cloud storage.',
   UNSUPPORTED_FILE_TYPE: 'Format file tidak didukung. Harap unggah gambar JPG, PNG, atau WEBP.',
+  INVALID_IMAGE_SIGNATURE: 'Isi berkas gambar tidak sesuai dengan format yang dipilih (JPG, PNG, atau WEBP).',
   FILE_SIZE_EXCEEDED: 'Ukuran file melebihi batas maksimal 5 MB.',
   SENDER_BANK_REQUIRED: 'Nama bank atau e-wallet pengirim wajib diisi (min. 2 karakter).',
   SENDER_NAME_REQUIRED: 'Nama pemilik akun pengirim wajib diisi (min. 2 karakter).',
@@ -73,6 +74,8 @@ export const WALLET_MESSAGES = {
   ACCOUNT_HOLDER_REQUIRED: 'Nama pemilik rekening tujuan penarikan wajib diisi.',
   PAYOUT_ACCOUNT_NOT_FOUND: 'Akun penarikan tujuan tidak ditemukan.',
   PAYOUT_ACCOUNT_NOT_VERIFIED: 'Akun penarikan tujuan belum diverifikasi oleh admin Klipday.',
+  DUPLICATE_WITHDRAWAL_REQUEST:
+    'Permintaan penarikan dengan nominal dan rekening yang sama baru saja diajukan. Harap tunggu sebentar.',
 } as const;
 
 export const CREATOR_PAYOUT_LIMITS = {

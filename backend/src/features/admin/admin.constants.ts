@@ -362,8 +362,12 @@ export const ADMIN_MESSAGES = {
   SUBMISSION_NOT_FOUND: 'Data pengajuan video tidak ditemukan.',
   CAMPAIGN_ALREADY_SETTLED: 'Kampanye ini sudah diselesaikan (settled) sebelumnya.',
   CAMPAIGN_NOT_ACTIVE_FOR_SETTLEMENT: 'Hanya kampanye berstatus aktif yang dapat diproses settlement.',
+  SETTLEMENT_RACE_CONFLICT:
+    'Status kampanye atau pengajuan video telah berubah secara bersamaan. Harap muat ulang data settlement.',
   SUBMISSION_NOT_ELIGIBLE_FOR_DISQUALIFY:
     'Hanya pengajuan video berstatus disetujui (APPROVED) yang dapat didiskualifikasi pada tahap settlement.',
+  SUBMISSION_NOT_ELIGIBLE_FOR_VIEWS_UPDATE:
+    'Hanya pengajuan video berstatus disetujui (APPROVED) yang dapat diperbarui jumlah tayangannya.',
   DEFAULT_DISQUALIFY_REASON:
     'Didiskualifikasi oleh Admin saat audit settlement karena ketidaksesuaian tayangan atau video dihapus.',
   LEFTOVER_SUBMISSION_SETTLEMENT_NOTE:

@@ -1,4 +1,8 @@
 import { Readable } from 'node:stream';
+import {
+  CreateImageValidationStream,
+  ExtractStreamValidationErrorCode,
+} from '../../utils/image-stream.js';
 import { TransformStream } from 'node:stream/web';
 import type { NextFunction, Request, Response } from 'express';
 import { Prisma } from '../../generated/prisma/client.js';
@@ -286,7 +290,7 @@ export async function CreateTopUpRequest(
         type: NotificationType.ADMIN_NEW_TOPUP,
         title: 'Deposit Top-Up Menunggu Verifikasi',
         message: `Deposit baru sebesar Rp ${Number(createdTopUp.totalPayable).toLocaleString('id-ID')} menunggu pemeriksaan.`,
-        actionUrl: '/admin-dashboard/topups',
+        actionUrl: '/admin-dashboard/top-ups',
         metadata: { topUpId: createdTopUp.id, amount: Number(createdTopUp.totalPayable) },
       });
     }
@@ -464,19 +468,11 @@ export async function UploadTopUpProof(
       return;
     }
 
-    let bytesReceived = 0;
-    const sizeLimiter = new TransformStream<Uint8Array, Uint8Array>({
-      transform(chunk, controller) {
-        bytesReceived += chunk.byteLength;
-        if (bytesReceived > TOP_UP_LIMITS.MAX_PROOF_SIZE_BYTES) {
-          controller.error(new Error('FILE_SIZE_EXCEEDED'));
-        } else {
-          controller.enqueue(chunk);
-        }
-      },
-    });
-
-    const webStream = Readable.toWeb(req).pipeThrough(sizeLimiter);
+    const streamValidator = CreateImageValidationStream(
+      TOP_UP_LIMITS.MAX_PROOF_SIZE_BYTES,
+      fileExtension,
+    );
+    const webStream = Readable.toWeb(req).pipeThrough(streamValidator);
     const storagePath = `wallet/${account.sub}/top-up-proof-${Date.now()}.${fileExtension}`;
     const targetUrl = `${supabaseUrl.replace(/\/+$/, '')}/storage/v1/object/${bucket}/${storagePath}`;
 
@@ -503,8 +499,13 @@ export async function UploadTopUpProof(
 
     SendSuccess(res, { url: publicUrl }, WALLET_MESSAGES.PROOF_UPLOAD_SUCCESS);
   } catch (error) {
-    if (error instanceof Error && error.message === 'FILE_SIZE_EXCEEDED') {
+    const validationCode = ExtractStreamValidationErrorCode(error);
+    if (validationCode === 'FILE_SIZE_EXCEEDED') {
       SendError(res, WALLET_MESSAGES.FILE_SIZE_EXCEEDED, 400);
+      return;
+    }
+    if (validationCode === 'INVALID_IMAGE_SIGNATURE') {
+      SendError(res, WALLET_MESSAGES.INVALID_IMAGE_SIGNATURE, 400);
       return;
     }
 
@@ -693,7 +694,7 @@ export async function SubmitTopUpProof(
       type: NotificationType.ADMIN_NEW_TOPUP,
       title: 'Deposit Top-Up Menunggu Verifikasi',
       message: `Deposit baru sebesar Rp ${Number(updatedTopUp.totalPayable).toLocaleString('id-ID')} menunggu pemeriksaan.`,
-      actionUrl: '/admin-dashboard/topups',
+      actionUrl: '/admin-dashboard/top-ups',
       metadata: { topUpId: updatedTopUp.id, amount: Number(updatedTopUp.totalPayable) },
     });
 
@@ -929,6 +930,39 @@ export async function CreateWithdrawalRequest(
     const withdrawalAmountDecimal = new Prisma.Decimal(payload.amount);
 
     const createdPayout = await prisma.$transaction(async (tx) => {
+      // Re-verify KYC approval state inside transaction against concurrent unlink/rejection
+      const verifiedPayoutTarget = await tx.brandPayoutAccount.findFirst({
+        where: {
+          id: resolvedPayoutAccountId,
+          walletId: wallet.id,
+          verificationStatus: VerificationStatus.VERIFIED,
+          status: Status.ACTIVE,
+        },
+        select: { id: true },
+      });
+
+      if (!verifiedPayoutTarget) {
+        throw new Error('PAYOUT_ACCOUNT_NOT_VERIFIED');
+      }
+
+      // Guard against accidental double-submission within 60-second window
+      const recentWindow = new Date(Date.now() - 60_000);
+      const duplicatePayout = await tx.payoutRequest.findFirst({
+        where: {
+          walletId: wallet.id,
+          payoutAccountId: resolvedPayoutAccountId,
+          amount: withdrawalAmountDecimal,
+          payoutStatus: PayoutStatus.PENDING,
+          status: Status.ACTIVE,
+          createdAt: { gte: recentWindow },
+        },
+        select: { id: true },
+      });
+
+      if (duplicatePayout) {
+        throw new Error('DUPLICATE_WITHDRAWAL_REQUEST');
+      }
+
       // Atomic conditional decrement prevents concurrent double-spending on the same wallet balance
       const walletDeductPayload = {
         where: {
@@ -980,6 +1014,14 @@ export async function CreateWithdrawalRequest(
   } catch (err) {
     if (err instanceof Error && err.message === 'INSUFFICIENT_BALANCE') {
       SendError(res, WALLET_MESSAGES.INSUFFICIENT_BALANCE, 400);
+      return;
+    }
+    if (err instanceof Error && err.message === 'PAYOUT_ACCOUNT_NOT_VERIFIED') {
+      SendError(res, WALLET_MESSAGES.PAYOUT_ACCOUNT_NOT_VERIFIED, 400);
+      return;
+    }
+    if (err instanceof Error && err.message === 'DUPLICATE_WITHDRAWAL_REQUEST') {
+      SendError(res, WALLET_MESSAGES.DUPLICATE_WITHDRAWAL_REQUEST, 409);
       return;
     }
     next(err);

@@ -94,12 +94,12 @@ export async function DispatchNotification(
     if (shouldSendEmail) {
       const emailTask = async (): Promise<void> => {
         try {
-          if (process.env.NODE_ENV === 'test' && !IsPrismaMocked(prisma.account?.findUnique)) {
+          if (process.env.NODE_ENV === 'test' && !IsPrismaMocked(prisma.account?.findFirst)) {
             return;
           }
 
-          const account = await prisma.account.findUnique({
-            where: { id: options.recipientAccountId },
+          const account = await prisma.account.findFirst({
+            where: { id: options.recipientAccountId, status: Status.ACTIVE },
             select: { email: true, status: true },
           });
 
@@ -171,7 +171,7 @@ export async function NotifySubmissionReceived(params: {
     type: NotificationType.SUBMISSION_RECEIVED,
     title: 'Pengajuan Clip Baru Masuk',
     message: `Creator @${params.creatorUsername} mengajukan video baru untuk kampanye ${params.campaignTitle}.`,
-    actionUrl: `/brand-dashboard/campaigns/${params.campaignId}/reviews`,
+    actionUrl: `/brand-dashboard/brand-campaigns/${params.campaignId}?tab=submissions`,
     metadata: {
       submissionId: params.submissionId,
       campaignId: params.campaignId,
@@ -268,7 +268,7 @@ export async function NotifyCampaignApproved(params: {
     type: NotificationType.CAMPAIGN_APPROVED,
     title: 'Kampanye Anda Telah Disetujui',
     message: `Kampanye ${params.campaignTitle} telah diverifikasi admin dan kini berstatus aktif.`,
-    actionUrl: `/brand-dashboard/campaigns/${params.campaignId}`,
+    actionUrl: `/brand-dashboard/brand-campaigns/${params.campaignId}`,
     metadata: {
       campaignId: params.campaignId,
       campaignTitle: params.campaignTitle,
@@ -291,7 +291,7 @@ export async function NotifyCampaignRevision(params: {
     type: NotificationType.CAMPAIGN_REVISION_REQUESTED,
     title: 'Catatan Revisi dari Admin',
     message: `Kampanye ${params.campaignTitle} memerlukan penyesuaian sebelum dapat diaktifkan.`,
-    actionUrl: `/campaign-wizard/step-1?id=${params.campaignId}`,
+    actionUrl: `/brand-dashboard/brand-campaigns/${params.campaignId}/create/step-1`,
     metadata: {
       campaignId: params.campaignId,
       adminNote: params.adminNote,
@@ -316,7 +316,7 @@ export async function NotifyCampaignRejected(params: {
     type: NotificationType.CAMPAIGN_REJECTED,
     title: 'Kampanye Ditolak Admin',
     message: `Kampanye ${params.campaignTitle} ditolak oleh admin. Anggaran escrow telah dikembalikan ke dompet Anda.`,
-    actionUrl: '/brand-dashboard/campaigns',
+    actionUrl: '/brand-dashboard/brand-campaigns',
     metadata: {
       campaignId: params.campaignId,
       rejectionReason: params.rejectionReason,
@@ -522,7 +522,7 @@ export async function NotifySettlementFinalizedForBrand(params: {
     type: NotificationType.CAMPAIGN_BUDGET_EXHAUSTED,
     title: 'Settlement Kampanye Selesai',
     message: refundMessage,
-    actionUrl: `/brand-dashboard/campaigns/${params.campaignId}`,
+    actionUrl: `/brand-dashboard/brand-campaigns/${params.campaignId}`,
     metadata: {
       campaignId: params.campaignId,
       refundAmount: params.refundAmount,
@@ -543,6 +543,10 @@ export async function NotifySettlementFinalizedForCreator(params: {
   submissionId: string;
   rewardAmount: number;
 }): Promise<void> {
+  const notificationTitle =
+    params.rewardAmount > 0
+      ? 'Reward Video Telah Masuk ke Dompet'
+      : 'Settlement Kampanye Selesai';
   const rewardMessage =
     params.rewardAmount > 0
       ? `Settlement kampanye "${params.campaignTitle}" telah selesai. Reward video sebesar Rp ${params.rewardAmount.toLocaleString('id-ID')} telah masuk ke dompet Anda.`
@@ -551,7 +555,7 @@ export async function NotifySettlementFinalizedForCreator(params: {
   await DispatchNotification({
     recipientAccountId: params.creatorAccountId,
     type: NotificationType.SUBMISSION_APPROVED,
-    title: 'Reward Video Telah Masuk ke Dompet',
+    title: notificationTitle,
     message: rewardMessage,
     actionUrl: '/creator-dashboard/wallet',
     metadata: {

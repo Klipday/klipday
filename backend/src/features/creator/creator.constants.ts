@@ -96,6 +96,7 @@ export const CREATOR_DASHBOARD_SUBMISSION_SELECT = {
       title: true,
       campaignCategory: true,
       cpm: true,
+      minViews: true,
       maxViews: true,
       brand: {
         select: {
@@ -152,6 +153,7 @@ export const CREATOR_DASHBOARD_TOP_CLIP_SELECT = {
       id: true,
       title: true,
       cpm: true,
+      minViews: true,
       maxViews: true,
       brand: {
         select: {
