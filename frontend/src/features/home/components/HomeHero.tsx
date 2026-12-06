@@ -172,7 +172,7 @@ export function HomeHero({ activeAudience, onAudienceChange, className = '' }: H
     }
   };
 
-  const heroClasses = `w-full min-h-[calc(100svh-6.75rem)] hero-glow pt-6 pb-8 sm:pt-12 sm:pb-12 px-3 sm:px-6 flex flex-col items-center justify-between text-center relative overflow-hidden ${className}`.trim();
+  const heroClasses = `w-full min-h-[calc(100svh-6.75rem)] hero-glow pt-6 pb-16 sm:pt-12 sm:pb-20 px-3 sm:px-6 flex flex-col items-center justify-between text-center relative overflow-hidden ${className}`.trim();
 
   return (
     <section ref={containerRef} className={heroClasses} data-enter>
@@ -187,6 +187,12 @@ export function HomeHero({ activeAudience, onAudienceChange, className = '' }: H
       />
       <div
         className="pointer-events-none absolute -top-36 -right-24 w-[320px] sm:w-[560px] h-[240px] sm:h-[340px] rotate-[28deg] rounded-full bg-gradient-to-l from-rose-500/18 via-rose-600/6 to-transparent blur-[95px]"
+        aria-hidden="true"
+      />
+
+      {/* Card glows spill past the clipped hero edge, so this fade sits above them in the bottom padding */}
+      <div
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-16 sm:h-24 bg-gradient-to-b from-transparent to-[#09090b]"
         aria-hidden="true"
       />
 
