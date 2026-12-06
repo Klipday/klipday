@@ -171,9 +171,11 @@ cp .env.example .env
 # stored as /files/private/<scope>/<ownerId>/<file> URLs and opened via a 60-second signed URL
 # after the API checks that the viewer is an admin or the owning tenant.
 
-# Generate Prisma client and synchronize database schema
+# Generate Prisma client and apply migrations (never use `prisma db push`)
 npx prisma generate
-npx prisma db push
+npx prisma migrate deploy
+# When changing schema.prisma during development, create a migration instead:
+# npx prisma migrate dev --name <change-name>
 
 # Start development server
 npm run dev
