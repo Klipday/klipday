@@ -71,6 +71,7 @@ export interface HeroVideoClipStageItem {
   readonly sizeClassName: string;
   readonly imageSrc: string;
   readonly caption: string;
+  readonly progress: string;
   readonly delay: number;
 }
 

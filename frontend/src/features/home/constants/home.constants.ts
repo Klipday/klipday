@@ -54,8 +54,9 @@ export const HERO_LEFT_VIDEO_CLIPS: readonly HeroVideoClipStageItem[] = [
     sizeClassName:
       'hidden md:flex md:w-[130px] md:h-[190px] lg:w-[132px] lg:h-[194px] xl:w-[168px] xl:h-[244px]',
     imageSrc:
-      'https://images.unsplash.com/photo-1581368135153-a506cf13b1e1?auto=format&fit=crop&w=480&h=270&q=75',
-    caption: 'Rahasia jualan online biar laris',
+      'https://images.unsplash.com/photo-1581368135153-a506cf13b1e1?auto=format&fit=crop&crop=faces&w=360&h=520&q=75',
+    caption: 'Jualan online itu soal konsisten',
+    progress: '38%',
     delay: 0,
   },
   {
@@ -64,8 +65,9 @@ export const HERO_LEFT_VIDEO_CLIPS: readonly HeroVideoClipStageItem[] = [
     sizeClassName:
       'flex w-[98px] h-[144px] sm:w-[136px] sm:h-[198px] md:w-[114px] md:h-[166px] lg:w-[114px] lg:h-[168px] xl:w-[142px] xl:h-[206px]',
     imageSrc:
-      'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=420&h=236&q=75',
-    caption: 'Tips kerja remote buat pemula',
+      'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&crop=faces&w=320&h=460&q=75',
+    caption: 'Kerja remote itu capek juga',
+    progress: '62%',
     delay: 0.25,
   },
   {
@@ -74,8 +76,9 @@ export const HERO_LEFT_VIDEO_CLIPS: readonly HeroVideoClipStageItem[] = [
     sizeClassName:
       'hidden lg:flex lg:w-[98px] lg:h-[144px] xl:w-[116px] xl:h-[168px]',
     imageSrc:
-      'https://images.unsplash.com/photo-1590650046871-92c887180603?auto=format&fit=crop&w=380&h=214&q=75',
-    caption: 'Kebiasaan kecil biar nggak boros',
+      'https://images.unsplash.com/photo-1590650046871-92c887180603?auto=format&fit=crop&crop=faces&w=280&h=400&q=75',
+    caption: 'Ngopi tiap hari bikin boros',
+    progress: '24%',
     delay: 0.5,
   },
 ] as const;

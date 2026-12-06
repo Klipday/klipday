@@ -318,31 +318,31 @@ export function HomeHero({ activeAudience, onAudienceChange, className = '' }: H
               }}
               className={`${clip.sizeClassName} rounded-2xl p-1 sm:p-1.5 bg-zinc-900/90 border border-white/12 shadow-[0_20px_50px_rgba(0,0,0,0.85)] shrink-0`}
             >
-              <div className="relative w-full h-full rounded-[11px] overflow-hidden bg-zinc-950 flex flex-col">
-                {/* Real clips reframe landscape footage into 9:16 over a blurred copy of the same shot */}
+              <div className="relative w-full h-full rounded-[11px] overflow-hidden bg-zinc-950">
                 <img
                   src={clip.imageSrc}
-                  alt=""
-                  aria-hidden="true"
+                  alt={clip.caption}
                   loading="eager"
-                  className="pointer-events-none absolute inset-0 w-full h-full object-cover scale-125 blur-md brightness-[0.35]"
+                  className="absolute inset-0 w-full h-full object-cover saturate-[0.85]"
                 />
 
-                <span className="relative z-10 shrink-0 px-1.5 pt-1.5 text-left text-[7px] sm:text-[8px] font-medium text-white/70 truncate">
-                  {clip.handle}
-                </span>
+                <div
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/80 via-black/30 to-transparent"
+                  aria-hidden="true"
+                />
 
-                <div className="relative z-10 flex-1 min-h-0 flex flex-col justify-center gap-1 sm:gap-1.5">
-                  <p className="px-1.5 text-center text-[7px] sm:text-[9px] xl:text-[10px] font-bold leading-tight text-white line-clamp-2 [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]">
-                    {clip.caption}
-                  </p>
+                {/* Burned-in subtitle sits where auto-captions land on real TikTok clips */}
+                <p className="absolute inset-x-1.5 top-[56%] text-center text-[8px] sm:text-[10px] xl:text-[11px] font-bold leading-tight text-white line-clamp-2 [text-shadow:0_0_2px_#000,0_1px_3px_#000]">
+                  {clip.caption}
+                </p>
 
-                  <img
-                    src={clip.imageSrc}
-                    alt={clip.caption}
-                    loading="eager"
-                    className="w-full aspect-video object-cover"
-                  />
+                <div className="absolute inset-x-1.5 bottom-1.5 sm:inset-x-2 sm:bottom-2 space-y-1 text-left">
+                  <span className="block text-[7px] sm:text-[8px] xl:text-[9px] font-semibold text-white truncate">
+                    {clip.handle}
+                  </span>
+                  <div className="h-[2px] w-full rounded-full bg-white/25 overflow-hidden">
+                    <div className="h-full bg-white/80" style={{ width: clip.progress }} />
+                  </div>
                 </div>
               </div>
             </motion.div>
