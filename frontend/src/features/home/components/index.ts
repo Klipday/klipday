@@ -10,7 +10,6 @@ export { BrandContentMultiplierVisual } from './BrandContentMultiplierVisual';
 export { BrandEscrowRefundVisual } from './BrandEscrowRefundVisual';
 export { HomeNavbar } from './HomeNavbar';
 export { HomeHero } from './HomeHero';
-export { HomeActivityTicker } from './HomeActivityTicker';
 export { HomeHowItWorks } from './HomeHowItWorks';
 export { HomeBenefits } from './HomeBenefits';
 export { ScrollManifestoSection } from './ScrollManifestoSection';

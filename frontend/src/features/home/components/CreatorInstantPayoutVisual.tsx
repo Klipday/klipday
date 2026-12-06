@@ -33,7 +33,7 @@ export function CreatorInstantPayoutVisual({ className = '' }: CreatorInstantPay
           </div>
 
           <div className="text-base sm:text-lg font-bold tracking-tight text-white tabular-nums whitespace-nowrap">
-            Rp 50.000+
+            Rp50.000
           </div>
 
           <div className="space-y-1">

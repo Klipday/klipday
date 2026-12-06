@@ -4,7 +4,6 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SyncRoutePageSeo } from '@/lib/seo';
 import {
-  HomeActivityTicker,
   HomeBenefits,
   HomeDiscordBanner,
   HomeFaq,
@@ -47,7 +46,6 @@ function HomePage() {
           activeAudience={activeAudience}
           onAudienceChange={setActiveAudience}
         />
-        <HomeActivityTicker />
         <HomeHowItWorks activeAudience={activeAudience} />
         <HomeBenefits activeAudience={activeAudience} />
         <ScrollManifestoSection activeTab={activeAudience} />

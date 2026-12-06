@@ -3,8 +3,9 @@ import { useGSAP } from '@gsap/react';
 import { motion } from 'framer-motion';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { HOME_BENEFITS_CONTENT } from '../constants/home.constants';
+import { CAMPAIGN_EXAMPLE_CPM, HOME_BENEFITS_CONTENT } from '../constants/home.constants';
 import type { HomeBenefitsProps } from '../types';
+import { FormatCompactViews, FormatFullViews, FormatRupiah } from '../utils';
 import { BrandContentMultiplierVisual } from './BrandContentMultiplierVisual';
 import { BrandEscrowRefundVisual } from './BrandEscrowRefundVisual';
 import { CreatorInstantPayoutVisual } from './CreatorInstantPayoutVisual';
@@ -35,14 +36,16 @@ export function HomeBenefits({ activeAudience, className = '' }: HomeBenefitsPro
   const [brandBudget, setBrandBudget] = useState<number>(2000000);
 
   // Live Calculated Values
-  const creatorEstimatedCuan = Math.floor((sliderViews * 12000) / 1000);
-  const brandEstimatedViews = Math.floor((brandBudget * 1000) / 12000);
+  const creatorEstimatedCuan = Math.floor(sliderViews / 1000) * CAMPAIGN_EXAMPLE_CPM;
+  const brandEstimatedViews = Math.floor((brandBudget * 1000) / CAMPAIGN_EXAMPLE_CPM);
 
   // Formatted display values
-  const formattedCreatorCuan = creatorEstimatedCuan.toLocaleString('id-ID');
-  const formattedSliderViews = sliderViews.toLocaleString('id-ID');
-  const formattedBrandViews = brandEstimatedViews.toLocaleString('id-ID');
-  const formattedBrandBudget = brandBudget.toLocaleString('id-ID');
+  const formattedCreatorCuan = FormatRupiah(creatorEstimatedCuan);
+  const formattedSliderViews = FormatFullViews(sliderViews);
+  const formattedBrandViews = FormatCompactViews(brandEstimatedViews);
+  const formattedBrandBudget = FormatRupiah(brandBudget);
+  const formattedCpmRupiah = FormatRupiah(CAMPAIGN_EXAMPLE_CPM);
+  const formattedCpmRate = `${formattedCpmRupiah}/1.000 views`;
 
   // Range track fill percentages for rose-500 track progress
   const creatorSliderPercent = ((sliderViews - 10000) / (500000 - 10000)) * 100;
@@ -118,23 +121,23 @@ export function HomeBenefits({ activeAudience, className = '' }: HomeBenefitsPro
                     Estimasi Komisi
                   </span>
                   <span className="text-[11px] font-medium text-emerald-400 whitespace-nowrap tabular-nums">
-                    CPM Rp 12.000
+                    {formattedCpmRate}
                   </span>
                 </div>
 
                 {/* Center Display */}
                 <div className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight tabular-nums whitespace-nowrap">
-                  Rp {formattedCreatorCuan}
+                  {formattedCreatorCuan}
                 </div>
 
                 {/* Bottom Slider Control */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-zinc-400 whitespace-nowrap">
-                      Target Views
+                      Target views
                     </span>
                     <span className="text-xs font-semibold text-zinc-200 tabular-nums whitespace-nowrap">
-                      {formattedSliderViews} Views
+                      {formattedSliderViews}
                     </span>
                   </div>
                   <input
@@ -151,7 +154,7 @@ export function HomeBenefits({ activeAudience, className = '' }: HomeBenefitsPro
                       background: `linear-gradient(to right, #f43f5e ${creatorSliderPercent}%, #27272a ${creatorSliderPercent}%)`,
                     }}
                     className="w-full h-1.5 rounded-lg appearance-none bg-zinc-800 accent-rose-500 cursor-pointer"
-                    aria-label="Target Views"
+                    aria-label="Target views"
                   />
                 </div>
               </div>
@@ -160,26 +163,26 @@ export function HomeBenefits({ activeAudience, className = '' }: HomeBenefitsPro
                 {/* Top Row */}
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs text-zinc-400 whitespace-nowrap">
-                    Potensi Views Asli
+                    Perkiraan views
                   </span>
                   <span className="text-[11px] font-medium text-emerald-400 whitespace-nowrap tabular-nums">
-                    0 Views = Rp 0
+                    {formattedCpmRate}
                   </span>
                 </div>
 
                 {/* Center Display */}
                 <div className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight tabular-nums whitespace-nowrap">
-                  ~{formattedBrandViews} Views
+                  {formattedBrandViews}
                 </div>
 
                 {/* Bottom Slider Control */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-zinc-400 whitespace-nowrap">
-                      Alokasi Budget
+                      Budget campaign
                     </span>
                     <span className="text-xs font-semibold text-zinc-200 tabular-nums whitespace-nowrap">
-                      Rp {formattedBrandBudget}
+                      {formattedBrandBudget}
                     </span>
                   </div>
                   <input
@@ -233,7 +236,7 @@ export function HomeBenefits({ activeAudience, className = '' }: HomeBenefitsPro
                         @clipper_baru
                       </span>
                       <span className="text-[10px] text-zinc-400 whitespace-nowrap tabular-nums">
-                        0 Followers
+                        0 followers
                       </span>
                     </div>
                   </div>
@@ -307,14 +310,14 @@ export function HomeBenefits({ activeAudience, className = '' }: HomeBenefitsPro
                 <div className="pt-0.5 flex items-center justify-between gap-2 text-xs whitespace-nowrap">
                   <div className="flex items-center gap-1.5 whitespace-nowrap">
                     <span className="text-[11px] text-zinc-400 whitespace-nowrap">
-                      Total Views
+                      Total views
                     </span>
                     <span className="text-[11px] font-bold text-white tabular-nums whitespace-nowrap">
                       120.000
                     </span>
                   </div>
                   <span className="text-xs font-extrabold text-emerald-400 tabular-nums whitespace-nowrap">
-                    + Rp 1.440.000
+                    +Rp1.440.000
                   </span>
                 </div>
               </div>

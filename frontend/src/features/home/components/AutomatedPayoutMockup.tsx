@@ -70,7 +70,7 @@ export function AutomatedPayoutMockup({ className = '' }: AutomatedPayoutMockupP
         <div className="mt-3 pt-2.5 border-t border-white/5 flex items-center justify-between gap-2 text-[10px] whitespace-nowrap">
           <span className="text-zinc-400">Total Cair:</span>
           <span className="font-heading font-bold text-white text-xs flex items-center gap-0.5 tabular-nums">
-            Rp 996.000
+            Rp996.000
             <ArrowRightUpIcon className="size-3 text-emerald-400" />
           </span>
         </div>

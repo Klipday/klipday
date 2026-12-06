@@ -34,7 +34,7 @@ export function BrandEscrowTrackerVisual({ className = '' }: BrandEscrowTrackerV
               </span>
             </div>
             <span className="text-xs font-semibold text-white tabular-nums whitespace-nowrap">
-              Rp 10.000.000
+              Rp10.000.000
             </span>
           </div>
 
@@ -86,7 +86,7 @@ export function BrandEscrowTrackerVisual({ className = '' }: BrandEscrowTrackerV
         <div className="border-t border-white/[0.06] pt-2 flex items-center justify-between gap-2 text-[11px] whitespace-nowrap">
           <span className="text-zinc-400">Sisa saldo kembali</span>
           <span className="font-semibold text-white tabular-nums">
-            Rp 7.120.000
+            Rp7.120.000
           </span>
         </div>
       </div>

@@ -26,11 +26,11 @@ export function BrandEscrowRefundVisual({ className = '' }: BrandEscrowRefundVis
           <div className="flex items-center gap-1.5 min-w-0">
             <ShieldCheckIcon className="size-3.5 text-emerald-400 shrink-0" />
             <span className="text-[11px] font-medium text-zinc-300 truncate">
-              Rekening Bersama Klipday
+              Saldo Campaign
             </span>
           </div>
           <span className="text-xs font-semibold text-white tabular-nums whitespace-nowrap">
-            Rp 10.000.000
+            Rp10.000.000
           </span>
         </div>
 
@@ -60,10 +60,10 @@ export function BrandEscrowRefundVisual({ className = '' }: BrandEscrowRefundVis
         <div className="grid grid-cols-2 gap-3 pt-0.5">
           <div className="space-y-0.5">
             <span className="block text-[10px] text-zinc-400 whitespace-nowrap">
-              Terpakai (Views Valid)
+              Terpakai
             </span>
             <span className="block text-xs font-semibold text-white tabular-nums whitespace-nowrap">
-              Rp 2.880.000
+              Rp2.880.000
             </span>
           </div>
 
@@ -72,7 +72,7 @@ export function BrandEscrowRefundVisual({ className = '' }: BrandEscrowRefundVis
               Sisa Budget
             </span>
             <span className="block text-xs font-semibold text-emerald-400 tabular-nums whitespace-nowrap">
-              Rp 7.120.000
+              Rp7.120.000
             </span>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { useGSAP } from '@gsap/react';
 import { motion } from 'framer-motion';
 import { gsap } from 'gsap';
@@ -38,19 +38,10 @@ export function HomeHero({ activeAudience, onAudienceChange, className = '' }: H
   const ctaBtnRef = UseMagneticHover<HTMLAnchorElement>({ maxPull: 4, strength: 0.22 });
   const isFirstAudienceRender = useRef(true);
 
-  // Live ticking payout simulation on the outer right share-card
-  const [livePayout, setLivePayout] = useState(3049994);
 
   const isCreator = activeAudience === 'creator';
   const heroData = HOME_HERO_CONTENT[activeAudience];
-  const formattedLivePayout = `+Rp${livePayout.toLocaleString('id-ID')}`;
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setLivePayout((prev) => prev + Math.floor(Math.random() * 1200) + 240);
-    }, 2400);
-    return () => clearInterval(interval);
-  }, []);
 
   // GSAP Entrance Choreography
   useGSAP(
@@ -321,40 +312,31 @@ export function HomeHero({ activeAudience, onAudienceChange, className = '' }: H
               }}
               className={`${clip.sizeClassName} rounded-2xl p-1 sm:p-1.5 bg-zinc-900/90 border border-white/12 shadow-[0_20px_50px_rgba(0,0,0,0.85)] shrink-0`}
             >
-              <div className="relative w-full h-full rounded-[11px] overflow-hidden bg-zinc-950">
+              <div className="relative w-full h-full rounded-[11px] overflow-hidden bg-zinc-950 flex flex-col">
+                {/* Real clips reframe landscape footage into 9:16 over a blurred copy of the same shot */}
                 <img
                   src={clip.imageSrc}
-                  alt={clip.handle}
-                  loading="eager"
-                  className="w-full h-full object-cover object-center brightness-90 contrast-110"
-                />
-
-                {/* Top & Bottom Cinema Vignette */}
-                <div
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-black/40"
+                  alt=""
                   aria-hidden="true"
+                  loading="eager"
+                  className="pointer-events-none absolute inset-0 w-full h-full object-cover scale-125 blur-md brightness-[0.35]"
                 />
 
-                {/* Top Watermark Handle */}
-                <div className="absolute top-1.5 left-1.5 right-1.5 flex items-center justify-between">
-                  <span className="text-[7px] sm:text-[8px] font-medium text-white/75 drop-shadow whitespace-nowrap truncate">
-                    {clip.handle}
-                  </span>
-                </div>
+                <span className="relative z-10 shrink-0 px-1.5 pt-1.5 text-left text-[7px] sm:text-[8px] font-medium text-white/70 truncate">
+                  {clip.handle}
+                </span>
 
-                {/* Burned-In TikTok Subtitle Overlay at Bottom */}
-                <div className="absolute inset-x-1 bottom-2 flex flex-col items-center text-center leading-tight">
-                  <span className="text-[8px] sm:text-[10px] font-extrabold uppercase tracking-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] whitespace-nowrap">
-                    {clip.captionLead}
-                  </span>
-                  <span className="mt-0.5 px-1 sm:px-1.5 py-0.2 rounded-[3px] bg-amber-400 text-[8px] sm:text-[10px] font-black uppercase tracking-tight text-zinc-950 shadow-sm whitespace-nowrap">
-                    {clip.captionHighlight}
-                  </span>
-                  {clip.timecode && (
-                    <span className="mt-0.5 text-[7px] sm:text-[8px] font-mono text-white/60 tracking-wider whitespace-nowrap">
-                      {clip.timecode}
-                    </span>
-                  )}
+                <div className="relative z-10 flex-1 min-h-0 flex flex-col justify-center gap-1 sm:gap-1.5">
+                  <p className="px-1.5 text-center text-[7px] sm:text-[9px] xl:text-[10px] font-bold leading-tight text-white line-clamp-2 [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]">
+                    {clip.caption}
+                  </p>
+
+                  <img
+                    src={clip.imageSrc}
+                    alt={clip.caption}
+                    loading="eager"
+                    className="w-full aspect-video object-cover"
+                  />
                 </div>
               </div>
             </motion.div>
@@ -389,17 +371,10 @@ export function HomeHero({ activeAudience, onAudienceChange, className = '' }: H
 
           {/* RIGHT WING: 3 Minimalist Payout Share-Cards (Small -> Medium -> Large) */}
           {HERO_RIGHT_PAYOUT_CARDS.map((card) => {
-            const primaryReadout = isCreator
-              ? card.isLive
-                ? formattedLivePayout
-                : card.creatorAmount
-              : card.brandMetric;
-            const statusDotClass = card.isLive
-              ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.75)]'
-              : 'bg-emerald-400/75';
-            const metricLabel = isCreator ? 'Total Pendapatan' : 'Penayangan Asli';
-            const secondaryContext = isCreator ? card.brandMetric : 'Terverifikasi';
-            const footerLabel = isCreator ? card.payoutChannel : 'Rekber Aman';
+            const primaryReadout = isCreator ? card.creatorAmount : card.views;
+            const metricLabel = isCreator ? 'Contoh Pendapatan' : 'Penayangan Asli';
+            const secondaryContext = isCreator ? card.views : 'Sudah diverifikasi';
+            const footerLabel = isCreator ? card.payoutChannel : 'Saldo campaign';
 
             return (
               <motion.div
@@ -425,7 +400,6 @@ export function HomeHero({ activeAudience, onAudienceChange, className = '' }: H
                     <span className="text-[7px] sm:text-[8.5px] font-medium text-zinc-400 truncate">
                       {card.handle}
                     </span>
-                    <span className={`size-1.5 rounded-full shrink-0 ${statusDotClass}`} />
                   </div>
 
                   {/* Center Clean Metric Stack */}

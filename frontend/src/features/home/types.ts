@@ -70,9 +70,7 @@ export interface HeroVideoClipStageItem {
   readonly handle: string;
   readonly sizeClassName: string;
   readonly imageSrc: string;
-  readonly captionLead: string;
-  readonly captionHighlight: string;
-  readonly timecode?: string;
+  readonly caption: string;
   readonly delay: number;
 }
 
@@ -80,12 +78,11 @@ export interface HeroPayoutShareCardItem {
   readonly id: string;
   readonly handle: string;
   readonly creatorAmount: string;
-  readonly brandMetric: string;
+  readonly views: string;
   readonly payoutChannel: string;
   readonly sizeClassName: string;
   readonly amountClassName: string;
   readonly delay: number;
-  readonly isLive?: boolean;
 }
 
 export interface BrandMultiplierClipItem {
@@ -130,14 +127,6 @@ export interface VerticalClipCardItem {
   readonly delay?: number;
 }
 
-export interface PayoutTickerItem {
-  readonly id: string;
-  readonly username: string;
-  readonly amount: string;
-  readonly channel: string;
-  readonly timeAgo: string;
-}
-
 export interface BenefitAudienceContent {
   readonly sectionPill: string;
   readonly title: string;
@@ -172,10 +161,6 @@ export interface BenefitAudienceContent {
     readonly buttonLabel: string;
     readonly buttonHref: string;
   };
-}
-
-export interface HomeActivityTickerProps {
-  readonly className?: string;
 }
 
 export interface HomeNavbarProps {

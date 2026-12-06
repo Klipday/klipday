@@ -79,16 +79,16 @@ export function BrandCreateCampaignVisual({ className = '' }: BrandCreateCampaig
                 Total Budget
               </span>
               <span className="block text-xs font-semibold text-white tabular-nums whitespace-nowrap">
-                Rp 5.000.000
+                Rp5.000.000
               </span>
             </div>
 
             <div className="space-y-0.5 pl-3">
               <span className="block text-[9px] text-zinc-400 whitespace-nowrap">
-                Rate / 1K Views
+                Rate per 1.000 views
               </span>
               <span className="block text-xs font-semibold text-rose-400 tabular-nums whitespace-nowrap">
-                Rp 12.000
+                Rp12.000
               </span>
             </div>
           </div>
