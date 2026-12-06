@@ -183,8 +183,8 @@ export async function TriggerManualMetricsSync(
 }
 
 /**
- * Handles `GET /admin/cron/scheduled-sync` and `POST /admin/cron/scheduled-sync`.
- * Triggered automatically by Vercel Cron or external schedulers using constant-time Bearer token authentication.
+ * Handles `POST /admin/cron/scheduled-sync`.
+ * Triggered by external schedulers using constant-time Bearer token authentication.
  *
  * @param req - Express request carrying `Authorization: Bearer <CRON_SECRET>`.
  * @param res - Express response object.

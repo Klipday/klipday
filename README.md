@@ -212,6 +212,19 @@ The frontend client will run at `http://localhost:5173` with Vite's proxy automa
 
 ---
 
+## Production Deployment
+
+Production deploys from the `production` branch.
+
+| Layer | Host | Notes |
+|---|---|---|
+| Frontend (`https://klipday.com`, `www`) | Cloudflare Pages | Root `frontend`, build `npm run build`, output `dist`, `NODE_VERSION=22`. `VITE_*` variables are read at build time, so redeploy after changing them. No `404.html`, so Pages serves the SPA fallback. |
+| Backend API (`https://api.klipday.com`) | Railway | Root `backend`, region Singapore, Serverless off, single replica. Build `npm run build`, pre-deploy `npx prisma migrate deploy`, start `npm start`, healthcheck `/health`. Variables listed in `backend/.env.example`. |
+| Database & Storage | Supabase (`ap-southeast-1`) | Verified TLS via `backend/certs/supabase-ca.crt`, least-privilege `prisma` role, RLS on all tables, `klipday-public` + private `klipday-private` buckets. |
+| DNS | Cloudflare | `api` is **DNS only** (proxying breaks per-IP auth rate limiting); `klipday.com`/`www` are proxied by Pages. |
+
+---
+
 ## Roadmap
 
 - **Multi-Platform Support**: Expand clipping campaigns and verification to Instagram Reels and YouTube Shorts.

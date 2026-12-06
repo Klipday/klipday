@@ -33,7 +33,7 @@ type HelmetMiddlewareFactory = (
 export function CreateApp() {
   const app = express();
 
-  // Trust reverse proxy hops (e.g. Vercel Edge, AWS ALB, Nginx) so req.secure, req.protocol, and client IPs are resolved correctly
+  // Trust the single Railway edge proxy hop so req.secure, req.protocol, and client IPs are resolved correctly
   app.set('trust proxy', 1);
 
   const configuredOrigin = process.env.CORS_ORIGIN ?? 'http://localhost:5173';
@@ -85,7 +85,3 @@ export function CreateApp() {
 
   return app;
 }
-
-const app = CreateApp();
-
-export default app;

@@ -972,7 +972,7 @@ describe('Authentication Feature Module', () => {
       });
     });
 
-    describe('Secure HTTPS Cookie Configuration & Vercel Compatibility', () => {
+    describe('Secure HTTPS Cookie Configuration', () => {
       const originalEnv = { ...process.env };
 
       beforeEach(() => {
@@ -983,10 +983,9 @@ describe('Authentication Feature Module', () => {
         process.env = { ...originalEnv };
       });
 
-      it('evaluates secure flag based on COOKIE_SECURE, NODE_ENV, and VERCEL flags', () => {
+      it('evaluates secure flag based on COOKIE_SECURE and NODE_ENV', () => {
         delete process.env.COOKIE_SECURE;
         process.env.NODE_ENV = 'test';
-        delete process.env.VERCEL;
         expect(IsCookieSecure()).toBe(false);
 
         process.env.COOKIE_SECURE = 'true';
@@ -1001,15 +1000,13 @@ describe('Authentication Feature Module', () => {
         expect(IsCookieSecure()).toBe(true);
 
         process.env.NODE_ENV = 'development';
-        process.env.VERCEL = '1';
-        expect(IsCookieSecure()).toBe(true);
+        expect(IsCookieSecure()).toBe(false);
       });
 
       it('resolves SameSite=none for secure HTTPS and SameSite=lax for insecure HTTP', () => {
         delete process.env.COOKIE_SAME_SITE;
         delete process.env.COOKIE_SECURE;
         process.env.NODE_ENV = 'test';
-        delete process.env.VERCEL;
         expect(ResolveCookieSameSite()).toBe('lax');
 
         process.env.COOKIE_SECURE = 'true';

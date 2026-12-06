@@ -533,12 +533,12 @@ describe('12-Hour Automated Metrics & Escrow Calculation Cron Engine', () => {
       expect(CalculateTargetReward(1500, 1500, 0, 1001)).toBe(1501);
     });
 
-    it('reports scheduler enabled when CRON_ENABLED=false but CRON_SECRET is configured for Vercel cron', () => {
+    it('reports scheduler enabled when CRON_ENABLED=false but CRON_SECRET is configured for an external scheduler', () => {
       const prevCronEnabled = process.env.CRON_ENABLED;
       const prevSecret = process.env.CRON_SECRET;
 
       process.env.CRON_ENABLED = 'false';
-      process.env.CRON_SECRET = 'vercel-cron-secret';
+      process.env.CRON_SECRET = 'external-cron-secret';
 
       const status = GetCronSchedulerStatus();
       expect(status.isEnabled).toBe(true);

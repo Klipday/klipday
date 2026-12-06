@@ -24,7 +24,7 @@ export const SIX_DIGIT_OTP_REGEX = /^[0-9]{6}$/;
 
 /**
  * Determines whether cookies require secure HTTPS transmission.
- * Returns true if running in production, deployed on Vercel, or explicitly forced via COOKIE_SECURE=true.
+ * Returns true if running in production or explicitly forced via COOKIE_SECURE=true.
  * Returns false if explicitly disabled via COOKIE_SECURE=false or in local/test environments.
  *
  * @returns Boolean flag indicating if secure HTTPS cookies should be enforced.
@@ -34,17 +34,15 @@ export function IsCookieSecure(): boolean {
     return process.env.COOKIE_SECURE === 'true';
   }
 
-  const isProduction = process.env.NODE_ENV === 'production';
-  const isVercel = Boolean(process.env.VERCEL);
-  const secure = isProduction || isVercel;
+  const secure = process.env.NODE_ENV === 'production';
 
   return secure;
 }
 
 /**
  * Resolves the SameSite attribute for authentication cookies.
- * In HTTPS environments (production or cross-origin Vercel deployment), defaults to 'none' to allow
- * cross-origin credentialed requests between frontend and backend.
+ * In HTTPS environments, defaults to 'none' to allow credentialed requests when the frontend and
+ * backend live on different sites; same-site deployments (klipday.com + api.klipday.com) should set 'lax'.
  * In local HTTP development, defaults to 'lax' because browsers reject SameSite=None without Secure.
  * Can be overridden via the COOKIE_SAME_SITE environment variable ('lax' | 'strict' | 'none').
  *

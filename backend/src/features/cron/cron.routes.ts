@@ -23,8 +23,7 @@ const manualSyncLimiter = rateLimit({
   },
 });
 
-// Automated external / Vercel Cron trigger protected by shared CRON_SECRET bearer header
-cronRouter.get('/scheduled-sync', TriggerScheduledMetricsSync);
+// Automated external scheduler trigger protected by shared CRON_SECRET bearer header
 cronRouter.post('/scheduled-sync', TriggerScheduledMetricsSync);
 
 cronRouter.use(RequireAuth);
