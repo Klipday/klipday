@@ -30,11 +30,9 @@ import {
 import { CreateWithdrawalRequest } from '../src/features/wallet/wallet.handlers.js';
 import { WALLET_MESSAGES } from '../src/features/wallet/wallet.constants.js';
 import { prisma } from '../src/utils/prisma.js';
-import {
-  CreateMockNext,
-  CreateMockRequest,
-  CreateMockResponse,
-} from './helpers/mock-express.js';
+import { CreateMockNext, CreateMockRequest, CreateMockResponse, BuildMockPrivateFileUrl, MOCK_API_ORIGIN_REQUEST } from './helpers/mock-express.js';
+
+const MOCK_BRAND_PROOF_URL = BuildMockPrivateFileUrl('brands/brand-test-888/payout-proof-1.jpeg');
 
 describe('Brand Profile and KYC Payout Feature Module', () => {
   beforeEach(() => {
@@ -393,13 +391,14 @@ describe('Brand Profile and KYC Payout Feature Module', () => {
 
     it('CreateBrandPayoutAccount rejects duplicate account number', async () => {
       const req = CreateMockRequest({
+        ...MOCK_API_ORIGIN_REQUEST,
         account: { sub: mockAccountId, role: Role.BRAND },
         body: {
           accountType: 'BANK_TRANSFER',
           provider: 'BCA',
           accountNumber: '1234567890',
           accountHolderName: 'PT Brand Keren',
-          proofUrl: 'https://storage.supabase.co/proof.jpg',
+          proofUrl: MOCK_BRAND_PROOF_URL,
         },
       });
       const { res, statusMock, jsonMock } = CreateMockResponse();
@@ -422,13 +421,14 @@ describe('Brand Profile and KYC Payout Feature Module', () => {
 
     it('CreateBrandPayoutAccount successfully creates bank account and makes it primary when first account', async () => {
       const req = CreateMockRequest({
+        ...MOCK_API_ORIGIN_REQUEST,
         account: { sub: mockAccountId, role: Role.BRAND },
         body: {
           accountType: 'BANK_TRANSFER',
           provider: 'BCA',
           accountNumber: '1234567890',
           accountHolderName: 'PT Brand Keren',
-          proofUrl: 'https://storage.supabase.co/proof.jpg',
+          proofUrl: MOCK_BRAND_PROOF_URL,
           isPrimary: false,
         },
       });
@@ -450,7 +450,7 @@ describe('Brand Profile and KYC Payout Feature Module', () => {
         provider: 'BCA',
         accountNumber: '1234567890',
         accountHolderName: 'PT Brand Keren',
-        proofUrl: 'https://storage.supabase.co/proof.jpg',
+        proofUrl: MOCK_BRAND_PROOF_URL,
         isPrimary: true,
         verificationStatus: VerificationStatus.PENDING,
         rejectionReason: null,
@@ -488,13 +488,14 @@ describe('Brand Profile and KYC Payout Feature Module', () => {
 
     it('CreateBrandPayoutAccount successfully creates e-wallet account (GoPay)', async () => {
       const req = CreateMockRequest({
+        ...MOCK_API_ORIGIN_REQUEST,
         account: { sub: mockAccountId, role: Role.BRAND },
         body: {
           accountType: 'E_WALLET',
           provider: 'GOPAY',
           accountNumber: '081234567890',
           accountHolderName: 'PT Brand Keren',
-          proofUrl: 'https://storage.supabase.co/gopay-proof.jpg',
+          proofUrl: MOCK_BRAND_PROOF_URL,
           isPrimary: false,
         },
       });
@@ -516,7 +517,7 @@ describe('Brand Profile and KYC Payout Feature Module', () => {
         provider: 'GOPAY',
         accountNumber: '081234567890',
         accountHolderName: 'PT Brand Keren',
-        proofUrl: 'https://storage.supabase.co/gopay-proof.jpg',
+        proofUrl: MOCK_BRAND_PROOF_URL,
         isPrimary: false,
         verificationStatus: VerificationStatus.PENDING,
         rejectionReason: null,

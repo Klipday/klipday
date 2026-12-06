@@ -34,6 +34,28 @@ export function CreateMockRequest(overrides: MockRequestOverrides = {}): Request
   return req;
 }
 
+export const MOCK_API_HOST = 'api.klipday.test';
+
+/**
+ * Request overrides that let handlers resolve the API origin (`req.protocol` + `req.get('host')`),
+ * required by handlers that build canonical private file URLs.
+ */
+export const MOCK_API_ORIGIN_REQUEST: MockRequestOverrides = {
+  protocol: 'https',
+  get: ((header: string) => (header.toLowerCase() === 'host' ? MOCK_API_HOST : undefined)) as Request['get'],
+};
+
+/**
+ * Builds the canonical private file URL the backend issues for a private bucket object.
+ *
+ * @param objectPath - Object path inside the private bucket.
+ * @returns Absolute private file URL on the mock API origin.
+ */
+export function BuildMockPrivateFileUrl(objectPath: string): string {
+  const fileUrl = `https://${MOCK_API_HOST}/files/private/${objectPath}`;
+  return fileUrl;
+}
+
 /**
  * Creates a mock Express Response with spyable status, json, cookie, and clearCookie methods.
  *

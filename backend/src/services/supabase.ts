@@ -43,13 +43,85 @@ async function FetchExternalImageSafely(
   return { buffer, contentType: rawContentType, extension };
 }
 
+const DEFAULT_PUBLIC_STORAGE_BUCKET = 'campaign-thumbnails';
+
 /**
- * Configuration helper for Supabase Storage.
+ * Resolves the public Supabase bucket used for non-sensitive images (logos, avatars, thumbnails).
+ * Falls back to the legacy single-bucket `SUPABASE_STORAGE_BUCKET` variable.
+ *
+ * @returns Public bucket name.
+ */
+export function ResolvePublicStorageBucket(): string {
+  const bucket =
+    process.env.SUPABASE_PUBLIC_BUCKET || process.env.SUPABASE_STORAGE_BUCKET || DEFAULT_PUBLIC_STORAGE_BUCKET;
+  return bucket;
+}
+
+/**
+ * Resolves the private Supabase bucket used for financial proofs (transfer receipts, payout account proofs).
+ * Intentionally has no fallback: sensitive files must never land in a public bucket.
+ *
+ * @returns Private bucket name, or null when `SUPABASE_PRIVATE_BUCKET` is not configured.
+ */
+export function ResolvePrivateStorageBucket(): string | null {
+  const bucket = process.env.SUPABASE_PRIVATE_BUCKET?.trim() || null;
+  return bucket;
+}
+
+/**
+ * Creates a short-lived signed URL for an object stored in the private bucket.
+ *
+ * @param objectPath - Object path inside the private bucket (e.g. 'wallet/<accountId>/top-up-proof-1.png').
+ * @param expiresInSeconds - Signed URL lifetime in seconds.
+ * @returns Absolute signed URL, or null when storage is not configured or the object does not exist.
+ */
+export async function CreatePrivateObjectSignedUrl(
+  objectPath: string,
+  expiresInSeconds: number,
+): Promise<string | null> {
+  const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/+$/, '');
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const bucket = ResolvePrivateStorageBucket();
+
+  if (!supabaseUrl || !serviceRoleKey || !bucket) {
+    return null;
+  }
+
+  const signEndpoint = `${supabaseUrl}/storage/v1/object/sign/${bucket}/${objectPath}`;
+  const requestBody = JSON.stringify({ expiresIn: expiresInSeconds });
+  const response = await fetch(signEndpoint, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${serviceRoleKey}`,
+      apikey: serviceRoleKey,
+      'Content-Type': 'application/json',
+    },
+    body: requestBody,
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text().catch(() => '');
+    console.warn(`[Supabase Storage] Signing failed (${response.status}) for ${objectPath}:`, errorText);
+    return null;
+  }
+
+  const payload = (await response.json()) as { signedURL?: string };
+  if (!payload.signedURL) {
+    return null;
+  }
+
+  // Supabase returns the signed path relative to the Storage API root.
+  const signedUrl = `${supabaseUrl}/storage/v1${payload.signedURL}`;
+  return signedUrl;
+}
+
+/**
+ * Configuration helper for Supabase Storage (public bucket).
  */
 function GetSupabaseStorageConfig() {
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'campaign-thumbnails';
+  const bucket = ResolvePublicStorageBucket();
 
   if (!supabaseUrl || !serviceRoleKey) {
     return null;

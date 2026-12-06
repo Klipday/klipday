@@ -13,6 +13,7 @@ import {
 } from '../../generated/prisma/enums.js';
 import { SendError, SendSuccess } from '../../utils/api-response.js';
 import { prisma } from '../../utils/prisma.js';
+import { ResolvePublicStorageBucket } from '../../services/supabase.js';
 import { CalculateTargetReward } from '../admin/admin.helper.js';
 import {
   ALLOWED_AVATAR_MIME_TYPES,
@@ -417,7 +418,7 @@ export async function UploadCreatorAvatar(
 
     const supabaseUrl = process.env.SUPABASE_URL;
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'campaign-thumbnails';
+    const bucket = ResolvePublicStorageBucket();
 
     if (!supabaseUrl || !serviceRoleKey) {
       SendError(res, CREATOR_MESSAGES.STORAGE_CONFIG_MISSING, 500);

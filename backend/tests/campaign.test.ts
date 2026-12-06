@@ -47,7 +47,11 @@ import {
   CreateMockNext,
   CreateMockRequest,
   CreateMockResponse,
+  BuildMockPrivateFileUrl,
+  MOCK_API_ORIGIN_REQUEST,
 } from './helpers/mock-express.js';
+
+const MOCK_PAYMENT_PROOF_URL = BuildMockPrivateFileUrl('campaigns/camp-123/payment-proof-1.jpeg');
 
 describe('Campaign Feature Module', () => {
   const originalFetch = globalThis.fetch;
@@ -1507,12 +1511,13 @@ describe('Campaign Feature Module', () => {
     describe('ConfirmBankTransferPayment', () => {
       it('saves sender details & receipt proof atomically and transitions to IN_REVIEW (200)', async () => {
         const req = CreateMockRequest({
+        ...MOCK_API_ORIGIN_REQUEST,
           account: { sub: mockBrand.accountId, role: Role.BRAND },
           params: { id: sampleCompleteCampaign.id },
           body: {
             senderProviderName: 'BCA',
             senderAccountName: 'Budi Santoso',
-            transferProofUrl: 'https://example.com/receipt.jpg',
+            transferProofUrl: MOCK_PAYMENT_PROOF_URL,
             expectedBudget: 500000,
             expectedTotalPayable: 500142,
           },
@@ -1560,12 +1565,13 @@ describe('Campaign Feature Module', () => {
 
       it('returns 409 when expectedTotalPayable is stale relative to current campaign budget', async () => {
         const req = CreateMockRequest({
+        ...MOCK_API_ORIGIN_REQUEST,
           account: { sub: mockBrand.accountId, role: Role.BRAND },
           params: { id: sampleCompleteCampaign.id },
           body: {
             senderProviderName: 'BCA',
             senderAccountName: 'Budi Santoso',
-            transferProofUrl: 'https://example.com/receipt.jpg',
+            transferProofUrl: MOCK_PAYMENT_PROOF_URL,
             expectedBudget: 500000,
             expectedTotalPayable: 500142,
           },
@@ -1594,12 +1600,13 @@ describe('Campaign Feature Module', () => {
 
       it('returns 409 when another tab concurrently submits or pays the same campaign', async () => {
         const req = CreateMockRequest({
+        ...MOCK_API_ORIGIN_REQUEST,
           account: { sub: mockBrand.accountId, role: Role.BRAND },
           params: { id: sampleCompleteCampaign.id },
           body: {
             senderProviderName: 'BCA',
             senderAccountName: 'Budi Santoso',
-            transferProofUrl: 'https://example.com/receipt.jpg',
+            transferProofUrl: MOCK_PAYMENT_PROOF_URL,
           },
         });
         const { res, statusMock, jsonMock } = CreateMockResponse();

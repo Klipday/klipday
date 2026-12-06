@@ -18,6 +18,9 @@ import {
 import { NotifyAdminPendingItem } from '../../services/notification/notification.dispatcher.js';
 import { SendError, SendSuccess } from '../../utils/api-response.js';
 import { prisma } from '../../utils/prisma.js';
+import { PRIVATE_FILE_SCOPES, STORAGE_MESSAGES } from '../storage/storage.constants.js';
+import { BuildPrivateFileUrl, ResolveOwnedPrivateFileUrl } from '../storage/storage.helper.js';
+import { ResolvePrivateStorageBucket, ResolvePublicStorageBucket } from '../../services/supabase.js';
 import {
   ALLOWED_IMAGE_MIME_TYPES,
   BRAND_DASHBOARD_ACTIVE_CAMPAIGN_SELECT,
@@ -310,7 +313,7 @@ export async function UploadBrandLogo(
 
     const supabaseUrl = process.env.SUPABASE_URL;
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'campaign-thumbnails';
+    const bucket = ResolvePublicStorageBucket();
 
     if (!supabaseUrl || !serviceRoleKey) {
       SendError(res, BRAND_MESSAGES.STORAGE_CONFIG_MISSING, 500);
@@ -425,9 +428,9 @@ export async function UploadBrandPayoutProof(
 
     const supabaseUrl = process.env.SUPABASE_URL;
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'campaign-thumbnails';
+    const bucket = ResolvePrivateStorageBucket();
 
-    if (!supabaseUrl || !serviceRoleKey) {
+    if (!supabaseUrl || !serviceRoleKey || !bucket) {
       SendError(res, BRAND_MESSAGES.STORAGE_CONFIG_MISSING, 500);
       return;
     }
@@ -459,9 +462,9 @@ export async function UploadBrandPayoutProof(
       return;
     }
 
-    const publicUrl = `${supabaseUrl.replace(/\/+$/, '')}/storage/v1/object/public/${bucket}/${storagePath}`;
+    const fileUrl = BuildPrivateFileUrl(req, storagePath);
 
-    SendSuccess(res, { url: publicUrl }, BRAND_MESSAGES.PAYOUT_PROOF_UPLOAD_SUCCESS);
+    SendSuccess(res, { url: fileUrl }, BRAND_MESSAGES.PAYOUT_PROOF_UPLOAD_SUCCESS);
   } catch (error) {
     const validationCode = ExtractStreamValidationErrorCode(error);
     if (validationCode === 'FILE_SIZE_EXCEEDED') {
@@ -620,6 +623,12 @@ export async function CreateBrandPayoutAccount(
     }
 
     const payload = validationResult.data;
+
+    const proofUrl = ResolveOwnedPrivateFileUrl(req, payload.proofUrl, PRIVATE_FILE_SCOPES.BRAND, brand.id);
+    if (!proofUrl) {
+      SendError(res, STORAGE_MESSAGES.INVALID_PROOF_FILE, 400);
+      return;
+    }
     const normalizedProvider = payload.provider.toUpperCase().trim();
     const normalizedAccountNumber = payload.accountNumber.trim();
 
@@ -699,7 +708,7 @@ export async function CreateBrandPayoutAccount(
           provider: normalizedProvider,
           accountNumber: normalizedAccountNumber,
           accountHolderName: payload.accountHolderName.trim(),
-          proofUrl: payload.proofUrl,
+          proofUrl,
           isPrimary: shouldBePrimary,
           verificationStatus: VerificationStatus.PENDING,
           status: Status.ACTIVE,

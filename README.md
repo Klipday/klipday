@@ -163,6 +163,13 @@ npm install
 # Configure environment variables
 cp .env.example .env
 # Edit .env with your DATABASE_URL, JWT_SECRET, and SUPABASE credentials
+# Database TLS: enable "Enforce SSL" in Supabase, download the CA certificate to
+# backend/certs/supabase-ca.crt, and keep DATABASE_CA_CERT_PATH pointing at it.
+# Runtime queries and Prisma CLI then verify the Supabase server certificate (verify-full).
+# Storage: create a public bucket (SUPABASE_PUBLIC_BUCKET) for logos/avatars/thumbnails and a
+# private bucket with zero policies (SUPABASE_PRIVATE_BUCKET) for financial proofs. Proofs are
+# stored as /files/private/<scope>/<ownerId>/<file> URLs and opened via a 60-second signed URL
+# after the API checks that the viewer is an admin or the owning tenant.
 
 # Generate Prisma client and synchronize database schema
 npx prisma generate

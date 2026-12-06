@@ -63,8 +63,6 @@ export const CAMPAIGN_FIELD_LIMITS = {
   IMAGE_SIGNATURE_HEADER_BYTES: 12,
 } as const;
 
-export const DEFAULT_CAMPAIGN_STORAGE_BUCKET = 'campaign-thumbnails';
-
 export const CAMPAIGN_RATE_LIMITS = {
   CREATE_WINDOW_MS: 15 * 60 * 1000,
   CREATE_MAX_REQUESTS: 30,

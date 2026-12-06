@@ -3,6 +3,8 @@ import { Prisma } from '../../generated/prisma/client.js';
 import { CampaignStatus, NotificationType, PaymentStatus, Role, Status } from '../../generated/prisma/enums.js';
 import { SendError, SendSuccess } from '../../utils/api-response.js';
 import { prisma } from '../../utils/prisma.js';
+import { PRIVATE_FILE_SCOPES, STORAGE_MESSAGES } from '../storage/storage.constants.js';
+import { ResolveOwnedPrivateFileUrl } from '../storage/storage.helper.js';
 import { NotifyAdminPendingItem } from '../../services/notification/notification.dispatcher.js';
 import {
   ALLOWED_PAYMENT_PROOF_MIME_TYPES,
@@ -771,7 +773,7 @@ export async function UploadCampaignThumbnail(req: Request, res: Response, next:
       return;
     }
 
-    SendSuccess(res, { url: uploadResult.publicUrl }, CAMPAIGN_MESSAGES.THUMBNAIL_UPLOAD_SUCCESS);
+    SendSuccess(res, { url: uploadResult.fileUrl }, CAMPAIGN_MESSAGES.THUMBNAIL_UPLOAD_SUCCESS);
   } catch (error) {
     next(error);
   }
@@ -1194,7 +1196,7 @@ export async function UploadPaymentProof(req: Request, res: Response, next: Next
       return;
     }
 
-    SendSuccess(res, { url: uploadResult.publicUrl }, CAMPAIGN_MESSAGES.PAYMENT_PROOF_UPLOAD_SUCCESS);
+    SendSuccess(res, { url: uploadResult.fileUrl }, CAMPAIGN_MESSAGES.PAYMENT_PROOF_UPLOAD_SUCCESS);
   } catch (error) {
     next(error);
   }
@@ -1264,6 +1266,12 @@ export async function ConfirmBankTransferPayment(req: Request, res: Response, ne
     }
 
     const input = validationResult;
+
+    const transferProofUrl = ResolveOwnedPrivateFileUrl(req, input.transferProofUrl, PRIVATE_FILE_SCOPES.CAMPAIGN, campaign.id);
+    if (!transferProofUrl) {
+      SendError(res, STORAGE_MESSAGES.INVALID_PROOF_FILE, 400);
+      return;
+    }
     const budgetAmount = Number(campaign.budget ?? 0);
 
     if (budgetAmount <= 0) {
@@ -1307,7 +1315,7 @@ export async function ConfirmBankTransferPayment(req: Request, res: Response, ne
         destinationAccount,
         senderProviderName: input.senderProviderName,
         senderAccountName: input.senderAccountName,
-        transferProofUrl: input.transferProofUrl,
+        transferProofUrl,
         latestPaymentId: latestPayment?.id ?? null,
       }),
     );

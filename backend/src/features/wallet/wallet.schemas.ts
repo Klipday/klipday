@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { PayoutAccountType } from '../../generated/prisma/enums.js';
 import { CreateHttpUrlSchema } from '../../utils/url-validation.js';
 import { PROVIDER_ACCOUNT_RULES } from '../brand/brand.constants.js';
-import { IsSafeHttpsProofUrl } from '../brand/brand.schemas.js';
 import {
   CREATOR_PAYOUT_LIMITS,
   CREATOR_WALLET_MESSAGES,
@@ -87,10 +86,8 @@ export const CreateCreatorPayoutAccountSchema = z
       .trim()
       .min(CREATOR_PAYOUT_LIMITS.MIN_ACCOUNT_HOLDER_LENGTH, CREATOR_WALLET_MESSAGES.ACCOUNT_HOLDER_REQUIRED)
       .max(CREATOR_PAYOUT_LIMITS.MAX_ACCOUNT_HOLDER_LENGTH, CREATOR_WALLET_MESSAGES.ACCOUNT_HOLDER_REQUIRED),
-    proofUrl: z
-      .string()
-      .url(CREATOR_WALLET_MESSAGES.PROOF_URL_REQUIRED)
-      .refine(IsSafeHttpsProofUrl, { message: CREATOR_WALLET_MESSAGES.PROOF_URL_REQUIRED }),
+    // Ownership of the private proof file is enforced in the handler (ResolveOwnedPrivateFileUrl).
+    proofUrl: CreateHttpUrlSchema(CREATOR_WALLET_MESSAGES.PROOF_URL_REQUIRED),
     isPrimary: z.boolean().optional().default(false),
   })
   .superRefine((data, ctx) => {

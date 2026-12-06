@@ -14,8 +14,11 @@ import { campaignSubmissionRouter, submissionRouter } from './features/submissio
 import { creatorWalletRouter } from './features/wallet/creator-wallet.routes.js';
 import { walletRouter } from './features/wallet/wallet.routes.js';
 import { notificationRouter } from './features/notification/notification.routes.js';
+import { PRIVATE_FILE_ROUTE_PREFIX } from './features/storage/storage.constants.js';
+import { privateFileRouter } from './features/storage/storage.routes.js';
 import { ErrorHandler } from './middleware/error.middleware.js';
 import { VerifyCsrfOrigin } from './middleware/csrf.middleware.js';
+import { SendSuccess } from './utils/api-response.js';
 
 type HelmetMiddlewareFactory = (
   options?: Readonly<Record<string, unknown>>
@@ -57,6 +60,10 @@ export function CreateApp() {
   app.use(cookieParser());
   app.use(VerifyCsrfOrigin);
 
+  app.get('/', (_req, res) => {
+    SendSuccess(res, { service: 'klipday-api', status: 'ok' }, 'Klipday API is running');
+  });
+
   app.use('/health', healthRouter);
 
   app.use('/auth', authRouter);
@@ -72,8 +79,13 @@ export function CreateApp() {
   app.use('/wallet/creator', creatorWalletRouter);
   app.use('/wallet', walletRouter);
   app.use('/notifications', notificationRouter);
+  app.use(PRIVATE_FILE_ROUTE_PREFIX, privateFileRouter);
 
   app.use(ErrorHandler);
 
   return app;
 }
+
+const app = CreateApp();
+
+export default app;

@@ -4,10 +4,11 @@ import type { Request } from 'express';
 import { Prisma } from '../../generated/prisma/client.js';
 import { CampaignStatus, PaymentStatus, Role, Status, WalletTransactionType } from '../../generated/prisma/enums.js';
 import type { AuthPayload } from '../../middleware/auth.middleware.js';
+import { ResolvePrivateStorageBucket, ResolvePublicStorageBucket } from '../../services/supabase.js';
+import { BuildPrivateFileUrl } from '../storage/storage.helper.js';
 import {
   CAMPAIGN_FIELD_LIMITS,
   CAMPAIGN_MESSAGES,
-  DEFAULT_CAMPAIGN_STORAGE_BUCKET,
   SCALAR_FIELDS,
   WALLET_PAYMENT_DESTINATION_ACCOUNT,
   WALLET_PAYMENT_DESTINATION_BANK,
@@ -497,7 +498,7 @@ export function ExtractSupabaseObjectPath(publicUrl: string | null | undefined, 
   }
 
   const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/+$/, '');
-  const bucket = process.env.SUPABASE_STORAGE_BUCKET || DEFAULT_CAMPAIGN_STORAGE_BUCKET;
+  const bucket = ResolvePublicStorageBucket();
 
   if (!supabaseUrl) {
     return null;
@@ -536,7 +537,7 @@ export async function DeleteSupabaseObjectIfInBucket(
 
   const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/+$/, '');
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const bucket = process.env.SUPABASE_STORAGE_BUCKET || DEFAULT_CAMPAIGN_STORAGE_BUCKET;
+  const bucket = ResolvePublicStorageBucket();
 
   if (!supabaseUrl || !serviceRoleKey) {
     return;
@@ -593,7 +594,8 @@ function ExtractStreamValidationCode(error: unknown): 'FILE_SIZE_EXCEEDED' | 'IN
  *
  * @param req - Incoming Express request stream.
  * @param options - Upload validation and Supabase folder configuration.
- * @returns Discriminated result containing either the uploaded `publicUrl` or HTTP error details.
+ * @returns Discriminated result containing either the uploaded `fileUrl` (public URL for thumbnails,
+ *   access-controlled private file URL for payment proofs) or HTTP error details.
  */
 export async function StreamCampaignImageUpload(
   req: Request,
@@ -629,9 +631,11 @@ export async function StreamCampaignImageUpload(
 
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const bucket = process.env.SUPABASE_STORAGE_BUCKET || DEFAULT_CAMPAIGN_STORAGE_BUCKET;
+  // Payment receipts contain bank details, so they go to the private bucket; thumbnails stay public.
+  const isPrivateUpload = options.folderPrefix === 'payment-proof';
+  const bucket = isPrivateUpload ? ResolvePrivateStorageBucket() : ResolvePublicStorageBucket();
 
-  if (!supabaseUrl || !serviceRoleKey) {
+  if (!supabaseUrl || !serviceRoleKey || !bucket) {
     return {
       ok: false,
       statusCode: 500,
@@ -725,7 +729,8 @@ export async function StreamCampaignImageUpload(
     }
 
     const publicUrl = `${cleanSupabaseUrl}/storage/v1/object/public/${bucket}/${storagePath}`;
-    return { ok: true, publicUrl };
+    const fileUrl = isPrivateUpload ? BuildPrivateFileUrl(req, storagePath) : publicUrl;
+    return { ok: true, fileUrl };
   } catch (error) {
     const validationCode = ExtractStreamValidationCode(error);
     if (validationCode === 'FILE_SIZE_EXCEEDED') {

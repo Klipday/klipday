@@ -165,7 +165,7 @@ export interface CampaignImageUploadOptions {
 }
 
 export type CampaignImageUploadResult =
-  | { ok: true; publicUrl: string }
+  | { ok: true; fileUrl: string }
   | { ok: false; statusCode: number; message: string };
 
 export interface CampaignSubmitCheckRecord {

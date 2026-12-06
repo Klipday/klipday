@@ -38,7 +38,11 @@ import {
   CreateMockNext,
   CreateMockRequest,
   CreateMockResponse,
+  BuildMockPrivateFileUrl,
+  MOCK_API_ORIGIN_REQUEST,
 } from './helpers/mock-express.js';
+
+const MOCK_CREATOR_PROOF_URL = BuildMockPrivateFileUrl('creators/creator-test-123/payout-proof-1.jpeg');
 
 describe('Creator Profile and Payout Accounts Feature Module', () => {
   beforeEach(() => {
@@ -504,13 +508,14 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
     it('CreateCreatorPayoutAccount should return 409 if duplicate account number exists', async () => {
       const req = CreateMockRequest({
+      ...MOCK_API_ORIGIN_REQUEST,
         account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
         body: {
           accountType: PayoutAccountType.BANK_TRANSFER,
           provider: 'BCA',
           accountNumber: '1234567890',
           accountHolderName: 'Rina Putri',
-          proofUrl: 'https://storage.supabase.co/proof.jpg',
+          proofUrl: MOCK_CREATOR_PROOF_URL,
         },
       });
       const { res, statusMock, jsonMock } = CreateMockResponse();
@@ -534,13 +539,14 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
     it('CreateCreatorPayoutAccount should return 201 when registering a valid bank account', async () => {
       const req = CreateMockRequest({
+      ...MOCK_API_ORIGIN_REQUEST,
         account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
         body: {
           accountType: PayoutAccountType.BANK_TRANSFER,
           provider: 'BCA',
           accountNumber: '1234567890',
           accountHolderName: 'Rina Putri',
-          proofUrl: 'https://storage.supabase.co/proof.jpg',
+          proofUrl: MOCK_CREATOR_PROOF_URL,
           isPrimary: false,
         },
       });
@@ -562,7 +568,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
         provider: 'BCA',
         accountNumber: '1234567890',
         accountHolderName: 'Rina Putri',
-        proofUrl: 'https://storage.supabase.co/proof.jpg',
+        proofUrl: MOCK_CREATOR_PROOF_URL,
         isPrimary: true,
         verificationStatus: VerificationStatus.PENDING,
         rejectionReason: null,
@@ -599,13 +605,14 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
     it('CreateCreatorPayoutAccount should return 201 when registering a valid e-wallet account (DANA)', async () => {
       const req = CreateMockRequest({
+      ...MOCK_API_ORIGIN_REQUEST,
         account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
         body: {
           accountType: PayoutAccountType.E_WALLET,
           provider: 'DANA',
           accountNumber: '081234567890',
           accountHolderName: 'Rina Putri',
-          proofUrl: 'https://storage.supabase.co/dana-proof.jpg',
+          proofUrl: MOCK_CREATOR_PROOF_URL,
           isPrimary: false,
         },
       });
@@ -627,7 +634,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
         provider: 'DANA',
         accountNumber: '081234567890',
         accountHolderName: 'Rina Putri',
-        proofUrl: 'https://storage.supabase.co/dana-proof.jpg',
+        proofUrl: MOCK_CREATOR_PROOF_URL,
         isPrimary: false,
         verificationStatus: VerificationStatus.PENDING,
         rejectionReason: null,

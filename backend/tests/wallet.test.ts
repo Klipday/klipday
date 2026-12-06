@@ -42,7 +42,11 @@ import {
   CreateMockNext,
   CreateMockRequest,
   CreateMockResponse,
+  BuildMockPrivateFileUrl,
+  MOCK_API_ORIGIN_REQUEST,
 } from './helpers/mock-express.js';
+
+const MOCK_TOP_UP_PROOF_URL = BuildMockPrivateFileUrl('wallet/acc-brand-test-123/top-up-proof-1.jpeg');
 
 describe('Brand Wallet Feature Module', () => {
   beforeEach(() => {
@@ -875,8 +879,9 @@ describe('Brand Wallet Feature Module', () => {
     });
 
     it('returns 200 idempotently without re-updating when already SUBMITTED with same proof', async () => {
-      const proofUrl = 'https://supabase.co/storage/v1/object/public/proofs/test.jpg';
+      const proofUrl = MOCK_TOP_UP_PROOF_URL;
       const req = CreateMockRequest({
+      ...MOCK_API_ORIGIN_REQUEST,
         account: { sub: mockAccountId, role: Role.BRAND },
         params: { id: 'topup-1' },
         body: { transferProofUrl: proofUrl },
@@ -921,8 +926,9 @@ describe('Brand Wallet Feature Module', () => {
     });
 
     it('successfully updates top-up to SUBMITTED status with proof URL', async () => {
-      const proofUrl = 'https://supabase.co/storage/v1/object/public/proofs/test.jpg';
+      const proofUrl = MOCK_TOP_UP_PROOF_URL;
       const req = CreateMockRequest({
+      ...MOCK_API_ORIGIN_REQUEST,
         account: { sub: mockAccountId, role: Role.BRAND },
         params: { id: 'topup-1' },
         body: { transferProofUrl: proofUrl },

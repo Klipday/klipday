@@ -19,6 +19,9 @@ import {
 } from '../../generated/prisma/enums.js';
 import { SendError, SendSuccess } from '../../utils/api-response.js';
 import { prisma } from '../../utils/prisma.js';
+import { PRIVATE_FILE_SCOPES, STORAGE_MESSAGES } from '../storage/storage.constants.js';
+import { BuildPrivateFileUrl, ResolveOwnedPrivateFileUrl } from '../storage/storage.helper.js';
+import { ResolvePrivateStorageBucket } from '../../services/supabase.js';
 import { NotifyAdminPendingItem } from '../../services/notification/notification.dispatcher.js';
 import {
   ALLOWED_PROOF_MIME_TYPES,
@@ -202,6 +205,14 @@ export async function CreateTopUpRequest(
 
     const payload = validationResult.data;
 
+    const transferProofUrl = payload.transferProofUrl
+      ? ResolveOwnedPrivateFileUrl(req, payload.transferProofUrl, PRIVATE_FILE_SCOPES.WALLET, account.sub)
+      : null;
+    if (payload.transferProofUrl && !transferProofUrl) {
+      SendError(res, STORAGE_MESSAGES.INVALID_PROOF_FILE, 400);
+      return;
+    }
+
     const wallet = await prisma.wallet.findFirst({
       where: { accountId: account.sub, status: Status.ACTIVE },
     });
@@ -262,7 +273,7 @@ export async function CreateTopUpRequest(
     const referenceCode = GenerateTopUpReferenceCode();
     const totalPayable = payload.amount + uniqueCode;
 
-    const initialStatus = payload.transferProofUrl ? PaymentStatus.SUBMITTED : PaymentStatus.PENDING;
+    const initialStatus = transferProofUrl ? PaymentStatus.SUBMITTED : PaymentStatus.PENDING;
 
     const createTopUpPayload = {
       data: {
@@ -276,7 +287,7 @@ export async function CreateTopUpRequest(
         destinationHolderName: KLIPDAY_DESTINATION_BANK.accountHolderName,
         senderBank: payload.senderBank || null,
         senderAccountName: payload.senderAccountName || null,
-        transferProofUrl: payload.transferProofUrl || null,
+        transferProofUrl,
         status: initialStatus,
         recordStatus: Status.ACTIVE,
       },
@@ -461,9 +472,9 @@ export async function UploadTopUpProof(
 
     const supabaseUrl = process.env.SUPABASE_URL;
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'campaign-thumbnails';
+    const bucket = ResolvePrivateStorageBucket();
 
-    if (!supabaseUrl || !serviceRoleKey) {
+    if (!supabaseUrl || !serviceRoleKey || !bucket) {
       SendError(res, WALLET_MESSAGES.STORAGE_CONFIG_MISSING, 500);
       return;
     }
@@ -495,9 +506,9 @@ export async function UploadTopUpProof(
       return;
     }
 
-    const publicUrl = `${supabaseUrl.replace(/\/+$/, '')}/storage/v1/object/public/${bucket}/${storagePath}`;
+    const fileUrl = BuildPrivateFileUrl(req, storagePath);
 
-    SendSuccess(res, { url: publicUrl }, WALLET_MESSAGES.PROOF_UPLOAD_SUCCESS);
+    SendSuccess(res, { url: fileUrl }, WALLET_MESSAGES.PROOF_UPLOAD_SUCCESS);
   } catch (error) {
     const validationCode = ExtractStreamValidationErrorCode(error);
     if (validationCode === 'FILE_SIZE_EXCEEDED') {
@@ -659,7 +670,14 @@ export async function SubmitTopUpProof(
       return;
     }
 
-    const incomingProofUrl = validationResult.data.transferProofUrl;
+    const submittedProofUrl = validationResult.data.transferProofUrl;
+    const incomingProofUrl = submittedProofUrl
+      ? ResolveOwnedPrivateFileUrl(req, submittedProofUrl, PRIVATE_FILE_SCOPES.WALLET, account.sub)
+      : undefined;
+    if (submittedProofUrl && !incomingProofUrl) {
+      SendError(res, STORAGE_MESSAGES.INVALID_PROOF_FILE, 400);
+      return;
+    }
     const resolvedProofUrl = incomingProofUrl ?? topUp.transferProofUrl;
 
     if (!resolvedProofUrl) {
