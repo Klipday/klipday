@@ -1,6 +1,39 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 
+/**
+ * Parses a `YYYY-MM-DD` date string (or the date part of an ISO timestamp) into a local Date at midnight.
+ * `new Date('YYYY-MM-DD')` is read as UTC and can land on the previous day in UTC-negative zones,
+ * so the parts are read by hand.
+ *
+ * @param value - Date string starting with `YYYY-MM-DD`.
+ * @returns Local Date, or undefined when the value is empty or invalid.
+ */
+export function ParseDateInputValue(value?: string | null): Date | undefined {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value?.trim() ?? '');
+  if (!match) {
+    return undefined;
+  }
+
+  const parsedDate = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  const isValidDate = !Number.isNaN(parsedDate.getTime());
+  return isValidDate ? parsedDate : undefined;
+}
+
+/**
+ * Formats a local Date into a `YYYY-MM-DD` string.
+ *
+ * @param date - Local Date to format.
+ * @returns Date string in `YYYY-MM-DD` form.
+ */
+export function FormatDateInputValue(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const formatted = `${year}-${month}-${day}`;
+  return formatted;
+}
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }

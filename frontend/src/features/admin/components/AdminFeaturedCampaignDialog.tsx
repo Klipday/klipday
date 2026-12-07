@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { LoaderIcon } from '@solar-icons/react/linear';
+import { DatePicker } from '@/components/DatePicker';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -17,6 +18,8 @@ import type {
   AdminFeaturedCampaignDialogContentProps,
   AdminFeaturedCampaignDialogProps,
 } from '../types';
+
+const DEFAULT_FEATURED_UNTIL_TIME = '23:59';
 
 /**
  * Formats an ISO date string into standard datetime-local input format (YYYY-MM-DDTHH:mm).
@@ -58,6 +61,31 @@ function AdminFeaturedCampaignDialogContent({
     featuredOrder && featuredOrder > 0 ? featuredOrder : 1,
   );
   const [untilValue, setUntilValue] = useState<string>(FormatDateTimeForInput(featuredUntil));
+  const untilDatePart = untilValue.slice(0, 10);
+  const untilTimePart = untilValue.slice(11, 16);
+
+  /**
+   * Updates the expiry date while keeping the chosen time, defaulting to the end of that day.
+   *
+   * @param dateValue - Picked date in `YYYY-MM-DD` form, or empty to clear the expiry.
+   */
+  const HandleUntilDateChange = (dateValue: string) => {
+    const nextValue = dateValue ? `${dateValue}T${untilTimePart || DEFAULT_FEATURED_UNTIL_TIME}` : '';
+    setUntilValue(nextValue);
+  };
+
+  /**
+   * Updates the expiry time on the already picked date.
+   *
+   * @param timeValue - Time in `HH:mm` form.
+   */
+  const HandleUntilTimeChange = (timeValue: string) => {
+    if (!untilDatePart) {
+      return;
+    }
+    const nextValue = `${untilDatePart}T${timeValue || DEFAULT_FEATURED_UNTIL_TIME}`;
+    setUntilValue(nextValue);
+  };
 
   const toggleMutation = UseToggleCampaignFeaturedMutation(campaignId, {
     onSuccess: () => {
@@ -168,13 +196,23 @@ function AdminFeaturedCampaignDialogContent({
               <Label htmlFor="featuredUntil" className="text-xs font-medium text-foreground">
                 Kedaluwarsa Featured (Opsional)
               </Label>
-              <Input
-                id="featuredUntil"
-                type="datetime-local"
-                value={untilValue}
-                onChange={(e) => setUntilValue(e.target.value)}
-                className="h-9 text-xs"
-              />
+              <div className="grid grid-cols-[1fr_7rem] gap-2">
+                <DatePicker
+                  id="featuredUntil"
+                  value={untilDatePart}
+                  onChange={HandleUntilDateChange}
+                  placeholder="Tanpa batas"
+                  className="h-9 text-xs"
+                />
+                <Input
+                  type="time"
+                  aria-label="Jam kedaluwarsa featured"
+                  value={untilTimePart}
+                  onChange={(e) => HandleUntilTimeChange(e.target.value)}
+                  disabled={!untilDatePart}
+                  className="h-9 text-xs"
+                />
+              </div>
               <p className="text-[11px] text-muted-foreground">
                 Kosongkan jika ingin featured tetap aktif hingga batas waktu kampanye.
               </p>

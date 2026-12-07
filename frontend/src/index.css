@@ -171,15 +171,11 @@
     appearance: textfield;
   }
 
-  /* Make date/time picker calendar icons crisp white */
-  input[type='date'],
-  input[type='datetime-local'],
+  /* Make the time picker clock icon crisp white (dates use the shadcn DatePicker instead) */
   input[type='time'] {
     color-scheme: dark;
   }
 
-  input[type='date']::-webkit-calendar-picker-indicator,
-  input[type='datetime-local']::-webkit-calendar-picker-indicator,
   input[type='time']::-webkit-calendar-picker-indicator {
     filter: brightness(0) invert(1) !important;
     cursor: pointer;
@@ -187,8 +183,6 @@
     transition: opacity 0.2s ease;
   }
 
-  input[type='date']::-webkit-calendar-picker-indicator:hover,
-  input[type='datetime-local']::-webkit-calendar-picker-indicator:hover,
   input[type='time']::-webkit-calendar-picker-indicator:hover {
     opacity: 1;
   }

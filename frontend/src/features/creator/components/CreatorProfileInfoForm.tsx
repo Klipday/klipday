@@ -1,6 +1,7 @@
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { DisketteIcon, LoaderIcon, LockIcon } from '@solar-icons/react/linear';
+import { DatePicker } from '@/components/DatePicker';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -86,12 +87,22 @@ export function CreatorProfileInfoForm({ profile }: CreatorProfileInfoFormProps)
             <Label htmlFor="dateOfBirth" className="text-xs font-medium">
               Tanggal Lahir <span className="text-destructive">*</span>
             </Label>
-            <Input
-              id="dateOfBirth"
-              type="date"
-              max={maxBirthDate}
-              {...register('dateOfBirth')}
-              className="h-9 rounded-xl text-xs border-border/60 bg-card"
+            <Controller
+              control={control}
+              name="dateOfBirth"
+              render={({ field, fieldState }) => (
+                <DatePicker
+                  id="dateOfBirth"
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  maxDate={maxBirthDate}
+                  captionLayout="dropdown"
+                  placeholder="Pilih tanggal lahir"
+                  invalid={fieldState.invalid}
+                  className="h-9 rounded-xl text-xs border-border/60 bg-card hover:bg-card dark:bg-card dark:hover:bg-card"
+                />
+              )}
             />
             {errors.dateOfBirth ? (
               <p className="text-[11px] text-destructive">{errors.dateOfBirth.message}</p>

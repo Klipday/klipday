@@ -4,6 +4,7 @@ import { LockIcon } from '@solar-icons/react/linear';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
+import { DatePicker } from '@/components/DatePicker';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -370,7 +371,15 @@ export function CampaignFormStep4() {
                   <FieldLabel htmlFor={field.name}>
                     Tanggal Mulai <span className="text-destructive font-medium">*</span>
                   </FieldLabel>
-                  <Input {...field} id={field.name} type="date" min={todayDateString} disabled={isPending} />
+                  <DatePicker
+                    id={field.name}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    minDate={todayDateString}
+                    disabled={isPending}
+                    invalid={fieldState.invalid}
+                  />
                   <FieldDescription>Kreator dapat mulai mengunggah draft sejak tanggal ini.</FieldDescription>
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
@@ -386,7 +395,15 @@ export function CampaignFormStep4() {
                   <FieldLabel htmlFor={field.name}>
                     Tanggal Selesai (Batas Akhir) <span className="text-destructive font-medium">*</span>
                   </FieldLabel>
-                  <Input {...field} id={field.name} type="date" min={watchedValues.startDate || todayDateString} disabled={isPending} />
+                  <DatePicker
+                    id={field.name}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    minDate={watchedValues.startDate || todayDateString}
+                    disabled={isPending}
+                    invalid={fieldState.invalid}
+                  />
                   <FieldDescription>Penayangan video berhenti dihitung setelah tanggal ini tercapai.</FieldDescription>
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
