@@ -12,6 +12,7 @@ import {
   CalculateMinimumRequiredBudget,
   CalculateTargetReward,
   ComputeCampaignFifoAllocations,
+  ComputeCreatorPooledTargets,
 } from '../src/features/admin/admin.helper.js';
 import {
   CAMPAIGN_SYNC_DECISION,
@@ -87,8 +88,8 @@ describe('Daily Automated Metrics & Escrow Calculation Cron Engine', () => {
       // Cycle 2: Sub #1 viral jump to 20,000 views (target 20,000).
       // Sub #2 already locked Rp 6,000 in Cycle 1. Sub #2's 6,000 MUST NOT be clawed back!
       const submissions = [
-        { id: 'sub-1', verifiedViews: 20_000, currentEarnings: 4000 },
-        { id: 'sub-2', verifiedViews: 6_000, currentEarnings: 6000 },
+        { id: 'sub-1', creatorId: 'creator-1', verifiedViews: 20_000, currentEarnings: 4000 },
+        { id: 'sub-2', creatorId: 'creator-2', verifiedViews: 6_000, currentEarnings: 6000 },
       ];
 
       const result = ComputeCampaignFifoAllocations(budget, minViews, maxViews, cpm, submissions);
@@ -103,6 +104,91 @@ describe('Daily Automated Metrics & Escrow Calculation Cron Engine', () => {
 
       expect(result.totalAllocated).toBe(10_000);
       expect(result.remainingRefund).toBe(0);
+    });
+
+    it("pools a creator's videos so the minimum applies to their total views", () => {
+      // Minimum 10,000 views: 5,000 + 3,000 + 2,000 views together earn the reward for 10,000 views
+      const targets = ComputeCreatorPooledTargets(10_000, 1_000_000, 1000, [
+        { id: 'video-a', creatorId: 'creator-1', verifiedViews: 5000 },
+        { id: 'video-b', creatorId: 'creator-1', verifiedViews: 3000 },
+        { id: 'video-c', creatorId: 'creator-1', verifiedViews: 2000 },
+      ]);
+
+      expect(targets.get('video-a')).toBe(5000);
+      expect(targets.get('video-b')).toBe(3000);
+      expect(targets.get('video-c')).toBe(2000);
+    });
+
+    it("pays nothing while a creator's pooled views stay under the minimum", () => {
+      const targets = ComputeCreatorPooledTargets(10_000, 0, 1000, [
+        { id: 'video-a', creatorId: 'creator-1', verifiedViews: 6000 },
+        { id: 'video-b', creatorId: 'creator-1', verifiedViews: 3000 },
+        { id: 'video-c', creatorId: 'creator-2', verifiedViews: 12_000 },
+      ]);
+
+      expect(targets.get('video-a')).toBe(0);
+      expect(targets.get('video-b')).toBe(0);
+      expect(targets.get('video-c')).toBe(12_000);
+    });
+
+    it("claws back a creator's earnings once their pooled views fall under the minimum", () => {
+      // The 6,000 view video was disqualified, leaving 3,000 + 2,000 views against a 10,000 view minimum
+      const budget = 100_000;
+      const submissions = [
+        { id: 'video-b', creatorId: 'creator-1', verifiedViews: 3000, currentEarnings: 3000 },
+        { id: 'video-c', creatorId: 'creator-1', verifiedViews: 2000, currentEarnings: 2000 },
+      ];
+
+      const result = ComputeCampaignFifoAllocations(budget, 10_000, 0, 1000, submissions);
+
+      expect(result.allocations[0].allocatedEarnings).toBe(0);
+      expect(result.allocations[1].allocatedEarnings).toBe(0);
+      expect(result.totalAllocated).toBe(0);
+      expect(result.remainingRefund).toBe(budget);
+    });
+
+    it("caps a creator's pooled views at the maximum and fills it in FIFO order", () => {
+      // Max 1,000,000 views at Rp 10,000 CPM: 600k + 300k + 400k = 1.3M views, only 1M views are paid
+      const targets = ComputeCreatorPooledTargets(10_000, 1_000_000, 10_000, [
+        { id: 'video-a', creatorId: 'creator-1', verifiedViews: 600_000 },
+        { id: 'video-b', creatorId: 'creator-1', verifiedViews: 300_000 },
+        { id: 'video-c', creatorId: 'creator-1', verifiedViews: 400_000 },
+      ]);
+
+      expect(targets.get('video-a')).toBe(6_000_000);
+      expect(targets.get('video-b')).toBe(3_000_000);
+      expect(targets.get('video-c')).toBe(1_000_000);
+    });
+
+    it('keeps per-video targets summing exactly to the pooled reward despite Rupiah rounding', () => {
+      // CPM Rp 1,500: 333 + 333 + 334 views = 1,000 views, pooled reward exactly Rp 1,500
+      const targets = ComputeCreatorPooledTargets(0, 0, 1500, [
+        { id: 'video-a', creatorId: 'creator-1', verifiedViews: 333 },
+        { id: 'video-b', creatorId: 'creator-1', verifiedViews: 333 },
+        { id: 'video-c', creatorId: 'creator-1', verifiedViews: 334 },
+      ]);
+
+      const totalTarget = [...targets.values()].reduce((sum, value) => sum + value, 0);
+      expect(totalTarget).toBe(CalculateTargetReward(1000, 0, 0, 1500));
+    });
+
+    it('applies the pooled cap inside FIFO budget allocation across creators', () => {
+      const budget = 5_000;
+      const submissions = [
+        { id: 'sub-1', creatorId: 'creator-1', verifiedViews: 3000, currentEarnings: 0 },
+        { id: 'sub-2', creatorId: 'creator-2', verifiedViews: 2000, currentEarnings: 0 },
+        { id: 'sub-3', creatorId: 'creator-1', verifiedViews: 3000, currentEarnings: 0 },
+      ];
+
+      // Max 4,000 views per creator: creator-1 earns 3,000 + 1,000, creator-2 earns 2,000, total over budget by 1,000
+      const result = ComputeCampaignFifoAllocations(budget, 0, 4000, 1000, submissions);
+
+      expect(result.allocations[0].allocatedEarnings).toBe(3000);
+      expect(result.allocations[1].allocatedEarnings).toBe(2000);
+      expect(result.allocations[2].targetEarnings).toBe(1000);
+      expect(result.allocations[2].allocatedEarnings).toBe(0);
+      expect(result.allocations[2].isCappedByBudget).toBe(true);
+      expect(result.totalAllocated + result.remainingRefund).toBe(budget);
     });
 
     it('asserts campaign allocation invariants and catches over-allocation', () => {

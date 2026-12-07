@@ -204,7 +204,7 @@ export function CampaignFormStep4() {
                     onChange={(e) => HandleFormattedNumberChange(field.onChange, e)}
                   />
                   <FieldDescription>
-                    Ambang batas tayangan agar video mulai menghasilkan imbalan. Video di bawah batas ini menghasilkan Rp 0.
+                    Total tayangan yang perlu dicapai satu kreator sebelum mulai dibayar, dijumlah dari semua video yang disetujui. Misalnya minimum 10.000 views, lalu video kreator dapat 5.000, 3.000 dan 2.000 views, maka kreator itu dibayar untuk 10.000 views.
                   </FieldDescription>
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
@@ -231,7 +231,7 @@ export function CampaignFormStep4() {
                     onChange={(e) => HandleFormattedNumberChange(field.onChange, e)}
                   />
                   <FieldDescription>
-                    Batas atas penayangan yang dibayarkan per satu video. Penayangan setelah batas ini tidak menambah bayaran.
+                    Batas total tayangan yang dibayar untuk satu kreator, dijumlah dari semua videonya. Tayangan setelah batas ini tidak menambah bayaran.
                   </FieldDescription>
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>

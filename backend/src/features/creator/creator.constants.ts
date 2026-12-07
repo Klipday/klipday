@@ -146,6 +146,7 @@ export const CREATOR_DASHBOARD_TOP_CLIP_SELECT = {
   thumbnailUrl: true,
   liveVideoUrl: true,
   verifiedViews: true,
+  submissionStatus: true,
   earnings: true,
   campaign: {
     select: {

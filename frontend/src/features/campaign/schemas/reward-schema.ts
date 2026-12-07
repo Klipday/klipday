@@ -82,7 +82,7 @@ export function CreateRewardSchema(options?: {
         return data.budget >= minRequiredPayout;
       },
       {
-        message: 'Total anggaran harus mencukupi minimal imbalan untuk satu video mencapai tayangan minimum.',
+        message: 'Total anggaran harus cukup untuk membayar minimal satu kreator yang mencapai tayangan minimum.',
         path: ['budget'],
       }
     )

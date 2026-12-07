@@ -104,8 +104,8 @@ export function CalculateExactRewardRupiah(views: number, cpm: number): number {
 /**
  * Calculates live projections and metrics for brand feedback:
  * - Total estimated views across all clips based on budget and CPM.
- * - Maximum reward potential per single video capped by maxViews.
- * - Minimum number of fully funded viral videos possible within total budget.
+ * - Maximum reward per creator, since maxViews caps each creator's pooled views across all videos.
+ * - Number of creators the budget can pay in full at that cap.
  * - Campaign active duration in days.
  *
  * @param values - Partial or active form values containing cpm, minViews, maxViews, budget, startDate, endDate.
@@ -123,10 +123,10 @@ export function CalculateCampaignProjections(values: Partial<RewardFormValues>):
     safeCpmSen > 0n && safeBudgetSen > 0n
       ? Number((safeBudgetSen * 1000n) / safeCpmSen)
       : 0;
-  const maxEarningsPerVideo = CalculateExactRewardRupiah(maxViews, cpm);
-  const minFundedVideos =
-    maxEarningsPerVideo > 0 && safeBudgetSen > 0n
-      ? Number(safeBudgetSen / (BigInt(maxEarningsPerVideo) * BigInt(SEN_PER_RUPIAH)))
+  const maxEarningsPerCreator = CalculateExactRewardRupiah(maxViews, cpm);
+  const minFundedCreators =
+    maxEarningsPerCreator > 0 && safeBudgetSen > 0n
+      ? Number(safeBudgetSen / (BigInt(maxEarningsPerCreator) * BigInt(SEN_PER_RUPIAH)))
       : 0;
 
   let durationDays = 0;
@@ -140,8 +140,8 @@ export function CalculateCampaignProjections(values: Partial<RewardFormValues>):
 
   const projections: CampaignProjections = {
     totalEstimatedViews,
-    maxEarningsPerVideo,
-    minFundedVideos,
+    maxEarningsPerCreator,
+    minFundedCreators,
     durationDays,
   };
 

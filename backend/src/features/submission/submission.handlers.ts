@@ -27,6 +27,7 @@ import {
   MAX_REVISION_ROUNDS,
   SUBMISSION_MESSAGES,
   SUBMISSION_PLATFORM_DISPLAY_NAMES,
+  SUBMISSION_REWARD_POOL_STATUSES,
   SUBMISSION_SORT,
 } from './submission.constants.js';
 import {
@@ -39,6 +40,7 @@ import {
 } from './submission.validators.js';
 import type {
   CampaignSubmissionsPaginatedData,
+  CreatorRewardPoolDto,
   CreatorSubmissionCountsDto,
   CreatorSubmissionListItemDto,
   CreatorSubmissionsPaginatedData,
@@ -407,6 +409,8 @@ export async function GetMyCampaignSubmission(req: Request, res: Response, next:
         id: true,
         platforms: true,
         maxSubmissions: true,
+        minViews: true,
+        maxViews: true,
       },
     };
 
@@ -497,6 +501,20 @@ export async function GetMyCampaignSubmission(req: Request, res: Response, next:
     const isJoined = mappedSubmissions.length > 0;
     const canSubmitMore = isJoined && canSubmitTotal;
 
+    // Approved videos share one view pool per creator, so progress is shown on their combined views
+    const pooledSubmissions = mappedSubmissions.filter((sub) =>
+      SUBMISSION_REWARD_POOL_STATUSES.includes(sub.submissionStatus),
+    );
+    const pooledViews = pooledSubmissions.reduce((sum, sub) => sum + sub.verifiedViews, 0);
+    const pooledEarnings = pooledSubmissions.reduce((sum, sub) => sum + Number(sub.earnings), 0);
+    const campaignMaxViews = campaign?.maxViews ?? 0;
+    const rewardPool: CreatorRewardPoolDto = {
+      pooledViews,
+      minViews: campaign?.minViews ?? 0,
+      maxViews: campaignMaxViews > 0 ? campaignMaxViews : null,
+      earnings: pooledEarnings.toString(),
+    };
+
     const effectiveSocialAccount =
       primarySubmission?.socialAccount ??
       activeSocialAccounts.find((acc) => acc.platform === Platform.TIKTOK) ??
@@ -512,6 +530,7 @@ export async function GetMyCampaignSubmission(req: Request, res: Response, next:
       canSubmitMore,
       submissionQuota,
       platformQuotas,
+      rewardPool,
     };
 
     SendSuccess(res, responsePayload, SUBMISSION_MESSAGES.GET_MY_SUBMISSION_SUCCESS);

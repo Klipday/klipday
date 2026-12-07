@@ -29,6 +29,13 @@ export interface SubmissionQuotaDto {
   canSubmit: boolean;
 }
 
+export interface CreatorRewardPoolDto {
+  pooledViews: number;
+  minViews: number;
+  maxViews: number | null;
+  earnings: string;
+}
+
 export interface PlatformSubmissionQuotaDto {
   platform: Platform;
   submittedCount: number;
@@ -44,6 +51,7 @@ export interface MySubmissionResponseData {
   canSubmitMore?: boolean;
   submissionQuota?: SubmissionQuotaDto;
   platformQuotas?: PlatformSubmissionQuotaDto[];
+  rewardPool?: CreatorRewardPoolDto;
 }
 
 export interface RawSubmissionInput {

@@ -13,7 +13,7 @@ import { SendError, SendSuccess } from '../../utils/api-response.js';
 import { prisma } from '../../utils/prisma.js';
 import { BuildPublicObjectKey, IsObjectStorageConfigured } from '../../services/object-storage.js';
 import { BuildPublicFileUrl, StreamImageUploadToStorage } from '../storage/storage.helper.js';
-import { CalculateTargetReward } from '../admin/admin.helper.js';
+import { ResolveCreatorEstimatedEarnings } from './creator.helper.js';
 import {
   ALLOWED_AVATAR_MIME_TYPES,
   CREATOR_DASHBOARD_CREATOR_SELECT,
@@ -702,20 +702,14 @@ export async function GetCreatorDashboardSummary(
       sortedRecentSubmissions.map((row) => {
         const actualEarnings = Number(row.earnings || 0);
         const campaignCpm = Number(row.campaign.cpm || 0);
-        const minViewsThreshold = Number((row.campaign as { minViews?: number | null }).minViews ?? 0);
         const maxViewsCap = Number(row.campaign.maxViews ?? 0);
-        const calculatedEstimate = CalculateTargetReward(
+        const estimatedEarnings = ResolveCreatorEstimatedEarnings(
+          row.submissionStatus,
+          actualEarnings,
           row.verifiedViews,
-          minViewsThreshold,
           maxViewsCap,
           campaignCpm,
         );
-        const estimatedEarnings =
-          row.submissionStatus === SubmissionStatus.REJECTED
-            ? 0
-            : actualEarnings > 0
-              ? actualEarnings
-              : calculatedEstimate;
 
         const submissionItem: CreatorDashboardSubmissionItem = {
           id: row.id,
@@ -770,15 +764,14 @@ export async function GetCreatorDashboardSummary(
     const topClips: CreatorDashboardTopClip[] = rawTopClips.map((clip) => {
       const actualEarnings = Number(clip.earnings || 0);
       const campaignCpm = Number(clip.campaign.cpm || 0);
-      const minViewsThreshold = Number((clip.campaign as { minViews?: number | null }).minViews ?? 0);
       const maxViewsCap = Number(clip.campaign.maxViews ?? 0);
-      const calculatedEstimate = CalculateTargetReward(
+      const estimatedEarnings = ResolveCreatorEstimatedEarnings(
+        clip.submissionStatus,
+        actualEarnings,
         clip.verifiedViews,
-        minViewsThreshold,
         maxViewsCap,
         campaignCpm,
       );
-      const estimatedEarnings = actualEarnings > 0 ? actualEarnings : calculatedEstimate;
 
       const topClipItem: CreatorDashboardTopClip = {
         id: clip.id,

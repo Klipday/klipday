@@ -94,7 +94,7 @@ export const TERMS_SECTIONS: readonly LegalDocumentSection[] = [
         id: 'terms-3-2',
         title: '3.2 Struktur Harga, Minimum Anggaran & Biaya Tambahan',
         content:
-          'Brand menyetujui secara tertulis anggaran, tarif CPM, management fee agensi (paket awal 30%), batas payout per klip bila ada, ambang kelayakan, serta term pembayaran sebelum peluncuran. Minimum budget paket awal adalah Rp 1.000.000 untuk estimasi durasi 1–3 bulan. Kampanye dengan tenggat di bawah 30 hari dikenakan rush fee 10–15%, dan vertikal kepatuhan tinggi (seperti fintech atau kesehatan) dapat dikenai premi risiko atau ditolak.',
+          'Brand menyetujui secara tertulis anggaran, tarif CPM, management fee agensi (paket awal 30%), batas payout per kreator bila ada, ambang kelayakan, serta term pembayaran sebelum peluncuran. Minimum budget paket awal adalah Rp 1.000.000 untuk estimasi durasi 1–3 bulan. Kampanye dengan tenggat di bawah 30 hari dikenakan rush fee 10–15%, dan vertikal kepatuhan tinggi (seperti fintech atau kesehatan) dapat dikenai premi risiko atau ditolak.',
       },
       {
         id: 'terms-3-3',

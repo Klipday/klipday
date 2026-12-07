@@ -24,6 +24,7 @@ export * from './BrandSubmissionsEmptyState';
 export * from './BrandSubmissionsSkeleton';
 export * from './BrandSubmissionsView';
 export * from './CreatorSubmissionsView';
+export * from './CreatorRewardPoolSummary';
 export * from './CreatorSubmissionRowCard';
 export * from './CreatorSubmissionsToolbar';
 export * from './CreatorSubmissionsEmptyState';

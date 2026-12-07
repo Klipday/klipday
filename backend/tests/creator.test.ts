@@ -1033,7 +1033,8 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
                 id: 'sub-approved-1',
                 submissionStatus: SubmissionStatus.APPROVED,
                 verifiedViews: 84200,
-                estimatedEarnings: 842000, // (84200 / 1000) * 10000
+                // Approved videos show their pooled allocation, which the mock leaves at 0
+                estimatedEarnings: 0,
               }),
             ],
             joinedCampaigns: [

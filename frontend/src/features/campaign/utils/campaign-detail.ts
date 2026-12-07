@@ -118,14 +118,14 @@ export function FormatDateRangeDisplay(startDate?: string | null, endDate?: stri
 }
 
 /**
- * Calculates maximum possible earning for a single clip given CPM and max view cap,
+ * Calculates maximum possible earning for one creator given CPM and the pooled max view cap,
  * matching backend whole-Rupiah BigInt truncation semantics.
  *
  * @param cpm - Campaign CPM (cost per 1,000 views).
- * @param maxViews - Maximum allowable view count per clip.
- * @returns Calculated maximum IDR earnings per video.
+ * @param maxViews - Maximum total views paid per creator across all their videos.
+ * @returns Calculated maximum IDR earnings per creator.
  */
-export function CalculateMaxEarningsPerClip(cpm?: number | string | null, maxViews?: number | null): number {
+export function CalculateMaxEarningsPerCreator(cpm?: number | string | null, maxViews?: number | null): number {
   const numericCpm = typeof cpm === 'string' ? parseFloat(cpm) : (cpm ?? 0);
   const numericMaxViews = maxViews ?? 0;
 

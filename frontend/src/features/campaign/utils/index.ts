@@ -39,7 +39,7 @@ export { GetEmptyStateForStatus } from './campaign-status';
 export { FormatDraftDate, GetDraftStepProgress } from './campaign-draft';
 export {
   CalculateDaysRemaining,
-  CalculateMaxEarningsPerClip,
+  CalculateMaxEarningsPerCreator,
   CopyTextToClipboard,
   FormatDateRangeDisplay,
   GetMinimumCampaignEndDate,

@@ -126,9 +126,13 @@ export interface AdminCampaignSettlementSummaryDto {
   submissions: AdminFifoSubmissionItemDto[];
 }
 
-export interface FifoSubmissionAllocationInput {
+export interface PooledRewardSubmissionInput {
   id: string;
+  creatorId: string;
   verifiedViews: number;
+}
+
+export interface FifoSubmissionAllocationInput extends PooledRewardSubmissionInput {
   currentEarnings: number;
 }
 

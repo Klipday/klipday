@@ -250,6 +250,7 @@ async function SyncApprovedSubmissionsFifoInTx(
     orderBy: FIFO_SUBMISSION_ORDER_BY,
     select: {
       id: true,
+      creatorId: true,
       verifiedViews: true,
       earnings: true,
     },
@@ -267,6 +268,7 @@ async function SyncApprovedSubmissionsFifoInTx(
     existingEarningsById.set(sub.id, currentEarnings);
     const inputItem: FifoSubmissionAllocationInput = {
       id: sub.id,
+      creatorId: sub.creatorId,
       verifiedViews: sub.verifiedViews,
       currentEarnings,
     };
@@ -512,6 +514,7 @@ export async function GetAdminSettlementCampaigns(
           orderBy: FIFO_SUBMISSION_ORDER_BY,
           select: {
             id: true,
+            creatorId: true,
             submissionStatus: true,
             verifiedViews: true,
             earnings: true,
@@ -546,6 +549,7 @@ export async function GetAdminSettlementCampaigns(
 
       const fifoInputs: FifoSubmissionAllocationInput[] = approvedSubs.map((sub) => ({
         id: sub.id,
+        creatorId: sub.creatorId,
         verifiedViews: sub.verifiedViews,
         currentEarnings: Number(sub.earnings ?? 0),
       }));
@@ -1182,6 +1186,7 @@ export async function FinalizeCampaignSettlement(
 
       const fifoInputs: FifoSubmissionAllocationInput[] = approvedSubmissions.map((sub) => ({
         id: sub.id,
+        creatorId: sub.creatorId,
         verifiedViews: sub.verifiedViews,
         currentEarnings: Number(sub.earnings ?? 0),
       }));
@@ -3409,6 +3414,7 @@ export async function GetAdminDashboardSummary(
           ],
           select: {
             id: true,
+            creatorId: true,
             submissionStatus: true,
             verifiedViews: true,
             earnings: true,
@@ -3898,6 +3904,7 @@ export async function GetAdminDashboardSummary(
 
       const fifoInputs: FifoSubmissionAllocationInput[] = approvedSubs.map((sub) => ({
         id: sub.id,
+        creatorId: sub.creatorId,
         verifiedViews: sub.verifiedViews,
         currentEarnings: Number(sub.earnings ?? 0),
       }));

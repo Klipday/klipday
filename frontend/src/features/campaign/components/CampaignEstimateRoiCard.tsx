@@ -27,8 +27,8 @@ function GetAdaptiveMetricFontSize(value: string): string {
  */
 export function CampaignEstimateRoiCard({ projections, className }: CampaignEstimateRoiCardProps) {
   const totalViewsFormatted = FormatNumber(projections.totalEstimatedViews);
-  const maxEarningsFormatted = FormatRupiah(projections.maxEarningsPerVideo);
-  const fundedVideosLabel = projections.minFundedVideos > 0 ? `~${projections.minFundedVideos} video` : '-';
+  const maxEarningsFormatted = FormatRupiah(projections.maxEarningsPerCreator);
+  const fundedCreatorsLabel = projections.minFundedCreators > 0 ? `~${projections.minFundedCreators} kreator` : '-';
   const durationLabel = projections.durationDays > 0 ? `${projections.durationDays} hari` : '-';
 
   const stats = [
@@ -38,14 +38,14 @@ export function CampaignEstimateRoiCard({ projections, className }: CampaignEsti
       subtext: 'potensi views dari budget',
     },
     {
-      label: 'Maks. Imbalan / Video',
+      label: 'Maks. Imbalan / Kreator',
       value: maxEarningsFormatted,
       subtext: 'cap tembus batas atas',
     },
     {
-      label: 'Kapasitas Video',
-      value: fundedVideosLabel,
-      subtext: 'video terdanai maksimal',
+      label: 'Kapasitas Kreator',
+      value: fundedCreatorsLabel,
+      subtext: 'kreator terdanai penuh',
     },
     {
       label: 'Durasi Kampanye',

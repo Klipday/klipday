@@ -12,6 +12,7 @@ import type {
   SocialPlatform,
 } from '../types';
 import { FormatCompactCount } from '../utils/submission-utils';
+import { CreatorRewardPoolSummary } from './CreatorRewardPoolSummary';
 import { RenderPlatformLogo } from './SocialPlatformIcons';
 
 const PLATFORM_LABELS: Record<SocialPlatform, string> = {
@@ -189,6 +190,7 @@ export function CreatorSubmissionsView({
   const canSubmitMore = Boolean(mySubmissionData?.canSubmitMore);
   const submissionQuota = mySubmissionData?.submissionQuota;
   const platformQuotas = mySubmissionData?.platformQuotas ?? [];
+  const rewardPool = mySubmissionData?.rewardPool;
 
   if (isJoined && submittedItems.length === 0) {
     return (
@@ -242,6 +244,7 @@ export function CreatorSubmissionsView({
                   ))}
               </div>
             )}
+            {rewardPool && <CreatorRewardPoolSummary rewardPool={rewardPool} />}
           </div>
 
           {canSubmitMore && (

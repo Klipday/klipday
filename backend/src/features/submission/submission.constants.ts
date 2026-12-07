@@ -10,6 +10,12 @@ export const CPM_VIEW_DIVISOR = 1000;
 export const BUDGET_DECIMAL_PLACES = 2;
 export const MAX_CONCURRENT_PENDING_REVIEW_PER_CAMPAIGN = 5;
 export const MAX_REVISION_ROUNDS = 2;
+// Statuses whose videos share the creator's campaign view pool for rewards
+export const SUBMISSION_REWARD_POOL_STATUSES: readonly SubmissionStatus[] = [
+  SubmissionStatus.APPROVED,
+  SubmissionStatus.POSTED,
+  SubmissionStatus.VERIFIED,
+];
 // Views only sync once a day, so a campaign near its cap can run dry before a new clipper's video is counted.
 export const JOIN_MIN_REMAINING_BUDGET_PERCENT = 10;
 

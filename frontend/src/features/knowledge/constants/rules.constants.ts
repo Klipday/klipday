@@ -137,7 +137,7 @@ export const PLATFORM_RULES_SECTIONS: readonly AccordionGroupSection[] = [
         id: 'rule-4-4',
         title: '4.4 Persetujuan Tertulis Biaya Agensi, Rush Fee & Kepatuhan Vertikal',
         content:
-          'Anggaran, tarif CPM, management fee agensi (paket awal 30%), rush fee 10–15% untuk kampanye bertenggat di bawah 30 hari, batas payout per klip bila ada, dan term pembayaran wajib disepakati tertulis sebelum mulai. Vertikal dengan risiko kepatuhan tinggi (seperti fintech atau kesehatan) dapat dikenai peninjauan serta premi risiko tambahan, sementara judi terlarang dan produk ilegal ditolak mutlak.',
+          'Anggaran, tarif CPM, management fee agensi (paket awal 30%), rush fee 10–15% untuk kampanye bertenggat di bawah 30 hari, batas payout per kreator bila ada, dan term pembayaran wajib disepakati tertulis sebelum mulai. Vertikal dengan risiko kepatuhan tinggi (seperti fintech atau kesehatan) dapat dikenai peninjauan serta premi risiko tambahan, sementara judi terlarang dan produk ilegal ditolak mutlak.',
       },
       {
         id: 'rule-4-5',

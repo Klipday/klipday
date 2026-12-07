@@ -5,7 +5,7 @@ import type { CampaignDetailRewardSidebarProps } from '../types';
 import {
   CalculateBudgetPercentage,
   CalculateDaysRemaining,
-  CalculateMaxEarningsPerClip,
+  CalculateMaxEarningsPerCreator,
   FormatCpmDisplay,
   FormatDateRangeDisplay,
   FormatNumber,
@@ -14,7 +14,7 @@ import {
 
 /**
  * Right-hand sticky sidebar card for the campaign detail view.
- * Displays real-time budget burn progress, reward breakdown grid (CPM, min views, max views,
+ * Displays real-time budget burn progress, pooled per-creator reward breakdown grid (CPM, min views, max views,
  * earnings cap), and campaign active timeline.
  *
  * @param props - Component properties containing the full campaign entity.
@@ -37,8 +37,8 @@ export function CampaignDetailRewardSidebar({
   const cpmDisplay = FormatCpmDisplay(campaign.cpm);
   const minViewsDisplay = FormatNumber(campaign.minViews);
   const maxViewsDisplay = FormatNumber(campaign.maxViews);
-  const maxEarningsPerClip = CalculateMaxEarningsPerClip(campaign.cpm, campaign.maxViews);
-  const maxEarningsDisplay = FormatRupiah(maxEarningsPerClip);
+  const maxEarningsPerCreator = CalculateMaxEarningsPerCreator(campaign.cpm, campaign.maxViews);
+  const maxEarningsDisplay = FormatRupiah(maxEarningsPerCreator);
 
   const daysRemaining = CalculateDaysRemaining(campaign.endDate);
   const dateRangeDisplay = FormatDateRangeDisplay(campaign.startDate, campaign.endDate);
@@ -104,9 +104,9 @@ export function CampaignDetailRewardSidebar({
               </div>
             </div>
 
-            {/* Bottom Right: Maks. per Klip */}
+            {/* Bottom Right: Maks. per Kreator */}
             <div className="space-y-2 min-w-0">
-              <span className="text-xs text-muted-foreground font-medium block">Maks. per Klip</span>
+              <span className="text-xs text-muted-foreground font-medium block">Maks. per Kreator</span>
               <div className="rounded-xl border border-border/50 bg-muted/20 px-4 py-3">
                 <p className="text-sm sm:text-base font-semibold text-foreground truncate tabular-nums">
                   {maxEarningsDisplay}

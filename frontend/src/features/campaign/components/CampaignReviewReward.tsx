@@ -38,8 +38,8 @@ export function CampaignReviewReward({ campaign, projections, onEdit }: Campaign
 
   const dateRangeDisplay = FormatDateRange(campaign.startDate, campaign.endDate);
   const formattedEstimatedViews = FormatNumber(projections.totalEstimatedViews);
-  const formattedMaxEarnings = FormatRupiah(projections.maxEarningsPerVideo);
-  const fundedVideosDisplay = `~${projections.minFundedVideos} video`;
+  const formattedMaxEarnings = FormatRupiah(projections.maxEarningsPerCreator);
+  const fundedCreatorsDisplay = `~${projections.minFundedCreators} kreator`;
   const submissionLimitDisplay =
     campaign.maxSubmissions === null
       ? 'Tanpa Batas'
@@ -93,17 +93,17 @@ export function CampaignReviewReward({ campaign, projections, onEdit }: Campaign
               title={formattedMinViews}>
               {formattedMinViews}
             </p>
-            <span className="text-[11px] text-muted-foreground/80 block truncate">views minimal imbalan</span>
+            <span className="text-[11px] text-muted-foreground/80 block truncate">total views per kreator</span>
           </div>
 
           <div className="min-w-0 overflow-hidden rounded-lg border border-border/40 bg-background/80 p-3 space-y-0.5">
-            <span className="text-xs text-muted-foreground block truncate">Batas Maks. / Video</span>
+            <span className="text-xs text-muted-foreground block truncate">Batas Maks. / Kreator</span>
             <p
               className={cn('font-semibold text-foreground tracking-tight tabular-nums truncate', GetAdaptiveMetricFontSize(formattedMaxViews))}
               title={formattedMaxViews}>
               {formattedMaxViews}
             </p>
-            <span className="text-[11px] text-muted-foreground/80 block truncate">earning cap per video</span>
+            <span className="text-[11px] text-muted-foreground/80 block truncate">total views dibayar</span>
           </div>
         </div>
 
@@ -129,12 +129,12 @@ export function CampaignReviewReward({ campaign, projections, onEdit }: Campaign
               <span className="font-semibold text-foreground tabular-nums">{formattedEstimatedViews} views</span>
             </div>
             <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">Maks. Imbalan per Video:</span>
+              <span className="text-muted-foreground">Maks. Imbalan per Kreator:</span>
               <span className="font-semibold text-foreground tabular-nums">{formattedMaxEarnings}</span>
             </div>
             <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">Kapasitas Video:</span>
-              <span className="font-medium text-foreground tabular-nums">{fundedVideosDisplay}</span>
+              <span className="text-muted-foreground">Kapasitas Kreator:</span>
+              <span className="font-medium text-foreground tabular-nums">{fundedCreatorsDisplay}</span>
             </div>
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground">Batas per Kreator:</span>

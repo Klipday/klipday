@@ -56,6 +56,18 @@ export interface PlatformSubmissionQuota {
   canSubmit: boolean;
 }
 
+export interface CreatorRewardPool {
+  pooledViews: number;
+  minViews: number;
+  maxViews: number | null;
+  earnings: string;
+}
+
+export interface CreatorRewardPoolSummaryProps {
+  rewardPool: CreatorRewardPool;
+  className?: string;
+}
+
 export interface MySubmissionData {
   submission: Submission | null;
   submissions?: Submission[];
@@ -65,6 +77,7 @@ export interface MySubmissionData {
   canSubmitMore?: boolean;
   submissionQuota?: SubmissionQuota;
   platformQuotas?: PlatformSubmissionQuota[];
+  rewardPool?: CreatorRewardPool;
 }
 
 export interface SocialVideoItem {

@@ -301,7 +301,7 @@ export const CAMPAIGN_MESSAGES = {
   // Reward & date logic
   REWARD_MAX_LESS_THAN_MIN: 'Batas tayangan maksimum tidak boleh lebih kecil dari tayangan minimum.',
   REWARD_BUDGET_LESS_THAN_CPM: 'Total anggaran tidak boleh lebih kecil dari tarif CPM.',
-  REWARD_BUDGET_BELOW_MIN_PAYOUT: 'Total anggaran harus mencukupi minimal imbalan untuk satu video mencapai tayangan minimum.',
+  REWARD_BUDGET_BELOW_MIN_PAYOUT: 'Total anggaran harus cukup untuk membayar minimal satu kreator yang mencapai tayangan minimum.',
   DATE_START_PAST: 'Tanggal mulai tidak boleh lebih awal dari hari ini.',
   DATE_END_BEFORE_START: 'Tanggal berakhir harus lebih lambat dari tanggal mulai.',
   DATE_DURATION_TOO_SHORT:

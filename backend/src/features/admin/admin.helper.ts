@@ -21,6 +21,7 @@ import type {
   FifoCampaignAllocationSummary,
   FifoSubmissionAllocationInput,
   FifoSubmissionAllocationResult,
+  PooledRewardSubmissionInput,
 } from './admin.types.js';
 
 /**
@@ -88,14 +89,73 @@ export function CalculateMinimumRequiredBudget(minViews: number, cpm: number): n
 }
 
 /**
+ * Splits each creator's pooled campaign reward into per-video targets.
+ * All of a creator's eligible videos on a campaign share one view pool: the minimum views threshold
+ * and the maximum views cap apply to the creator's total, not to each video. For example, with a
+ * 10.000 view minimum, videos of 5.000, 3.000 and 2.000 views together earn the reward for 10.000 views.
+ * Each video receives the reward for its slice of the capped cumulative pool in FIFO order, and because
+ * the slices telescope, the per-video targets always add up exactly to the pooled reward.
+ *
+ * @param minViews - Minimum total views a creator needs before any of their videos earn.
+ * @param maxViews - Maximum total views paid per creator (0 means uncapped).
+ * @param cpm - Campaign cost per 1,000 views in Rupiah.
+ * @param submissions - Eligible submissions ordered by `submittedAt ASC, createdAt ASC, id ASC`.
+ * @returns Map of submission id to its pooled target reward in whole Rupiah.
+ */
+export function ComputeCreatorPooledTargets(
+  minViews: number,
+  maxViews: number,
+  cpm: number,
+  submissions: PooledRewardSubmissionInput[],
+): Map<string, number> {
+  const safeMinViews = Number.isFinite(minViews) ? Math.max(0, Math.floor(minViews)) : 0;
+  const safeMaxViews = Number.isFinite(maxViews) ? Math.max(0, Math.floor(maxViews)) : 0;
+
+  const totalViewsByCreator = new Map<string, number>();
+  for (const sub of submissions) {
+    const safeViews = Number.isFinite(sub.verifiedViews) ? Math.max(0, Math.floor(sub.verifiedViews)) : 0;
+    const runningTotal = totalViewsByCreator.get(sub.creatorId) ?? 0;
+    totalViewsByCreator.set(sub.creatorId, runningTotal + safeViews);
+  }
+
+  const cumulativeViewsByCreator = new Map<string, number>();
+  const targetsById = new Map<string, number>();
+
+  for (const sub of submissions) {
+    const creatorTotalViews = totalViewsByCreator.get(sub.creatorId) ?? 0;
+    if (creatorTotalViews < safeMinViews) {
+      targetsById.set(sub.id, 0);
+      continue;
+    }
+
+    const safeViews = Number.isFinite(sub.verifiedViews) ? Math.max(0, Math.floor(sub.verifiedViews)) : 0;
+    const previousCumulative = cumulativeViewsByCreator.get(sub.creatorId) ?? 0;
+    const nextCumulative = previousCumulative + safeViews;
+    cumulativeViewsByCreator.set(sub.creatorId, nextCumulative);
+
+    const cappedPrevious = safeMaxViews > 0 ? Math.min(previousCumulative, safeMaxViews) : previousCumulative;
+    const cappedNext = safeMaxViews > 0 ? Math.min(nextCumulative, safeMaxViews) : nextCumulative;
+
+    // Differencing rewards of the cumulative pool keeps Rupiah rounding exact across videos
+    const rewardBefore = CalculateTargetReward(cappedPrevious, 0, 0, cpm);
+    const rewardAfter = CalculateTargetReward(cappedNext, 0, 0, cpm);
+    const videoTarget = Math.max(0, rewardAfter - rewardBefore);
+    targetsById.set(sub.id, videoTarget);
+  }
+
+  return targetsById;
+}
+
+/**
  * Computes FIFO reward allocations across approved campaign submissions.
+ * Each video's target comes from its creator's pooled reward (see `ComputeCreatorPooledTargets`).
  * Preserves previously locked incremental earnings first, then distributes any available
  * or freed-up campaign budget (e.g. after a disqualification reshuffle) strictly in FIFO order (#1 -> #N)
  * to submissions that have unpaid eligible views.
  *
  * @param budget - Total campaign budget locked in escrow.
- * @param minViews - Minimum views threshold for the campaign.
- * @param maxViews - Maximum views cap per clip for the campaign.
+ * @param minViews - Minimum total views per creator for the campaign.
+ * @param maxViews - Maximum total views paid per creator for the campaign.
  * @param cpm - Campaign CPM rate in Rupiah.
  * @param submissions - Approved submissions ordered by `submittedAt ASC, createdAt ASC, id ASC`.
  * @returns Detailed per-submission allocations, total allocated creator rewards, and unspent brand refund.
@@ -109,10 +169,11 @@ export function ComputeCampaignFifoAllocations(
 ): FifoCampaignAllocationSummary {
   const safeBudget = Number.isFinite(budget) ? Math.max(0, Math.floor(budget)) : 0;
   let remainingBudget = safeBudget;
+  const pooledTargets = ComputeCreatorPooledTargets(minViews, maxViews, cpm, submissions);
 
-  // Pass 1: Compute target reward for each clip and preserve valid already-allocated earnings within budget
+  // Pass 1: Take each clip's pooled target and preserve valid already-allocated earnings within budget
   const firstPassItems = submissions.map((sub) => {
-    const targetEarnings = CalculateTargetReward(sub.verifiedViews, minViews, maxViews, cpm);
+    const targetEarnings = pooledTargets.get(sub.id) ?? 0;
     const sanitizedCurrent = Number.isFinite(sub.currentEarnings)
       ? Math.max(0, Math.floor(sub.currentEarnings))
       : 0;
@@ -538,6 +599,7 @@ export async function BuildCampaignSettlementSummaryById(
 
   const fifoInputs: FifoSubmissionAllocationInput[] = approvedSubmissions.map((sub) => ({
     id: sub.id,
+    creatorId: sub.creatorId,
     verifiedViews: sub.verifiedViews,
     currentEarnings: Number(sub.earnings ?? 0),
   }));
@@ -574,6 +636,13 @@ export async function BuildCampaignSettlementSummaryById(
     now,
   );
 
+  const pooledEligibleSubmissions = campaign.submissions.filter(
+    (sub) =>
+      sub.submissionStatus === SubmissionStatus.APPROVED ||
+      sub.submissionStatus === SubmissionStatus.VERIFIED,
+  );
+  const pooledTargetsById = ComputeCreatorPooledTargets(minViews, maxViews, cpm, pooledEligibleSubmissions);
+
   let activeFifoSequence = 0;
   let flaggedSubmissionsCount = 0;
 
@@ -587,7 +656,7 @@ export async function BuildCampaignSettlementSummaryById(
     }
 
     const fifoOrder = isEligibleFifoQueueMember ? activeFifoSequence : null;
-    const rawTarget = CalculateTargetReward(sub.verifiedViews, minViews, maxViews, cpm);
+    const rawTarget = pooledTargetsById.get(sub.id) ?? 0;
     const allocation = allocationById.get(sub.id);
 
     const subAllocated =

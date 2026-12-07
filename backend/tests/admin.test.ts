@@ -3623,6 +3623,75 @@ describe('Admin Campaign Moderation Module', () => {
       txSpy.mockRestore();
     });
 
+    it("zeroes the creator's remaining videos when a disqualification drops their pooled views under the minimum", async () => {
+      // Minimum 10,000 views: A (6,000) + B (3,000) + C (2,000) = 11,000 qualified, without A only 5,000 remain
+      const subMock = {
+        id: 'sub-a',
+        campaignId: 'camp-1',
+        submissionStatus: SubmissionStatus.APPROVED,
+        campaign: {
+          id: 'camp-1',
+          campaignStatus: CampaignStatus.ACTIVE,
+          budget: new Prisma.Decimal(100_000),
+          cpm: new Prisma.Decimal(1000),
+          minViews: 10_000,
+          maxViews: 0,
+        },
+      };
+      jest.spyOn(prisma.submission, 'findFirst').mockResolvedValue(subMock as never);
+      jest.spyOn(prisma.campaign, 'findFirst').mockResolvedValue(null);
+
+      const remainingApproved = [
+        { id: 'sub-b', creatorId: 'creator-1', verifiedViews: 3000, earnings: new Prisma.Decimal(3000) },
+        { id: 'sub-c', creatorId: 'creator-1', verifiedViews: 2000, earnings: new Prisma.Decimal(2000) },
+      ];
+      const updateSpy = jest.fn<() => Promise<unknown>>().mockResolvedValue({});
+      const txMock = {
+        $queryRaw: jest.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+        campaign: {
+          findFirst: jest.fn<() => Promise<unknown>>().mockResolvedValue({
+            id: 'camp-1',
+            title: 'Test',
+            campaignStatus: CampaignStatus.ACTIVE,
+            budget: new Prisma.Decimal(100_000),
+            cpm: new Prisma.Decimal(1000),
+            minViews: 10_000,
+            maxViews: 0,
+            brand: { accountId: 'brand-acc' },
+          }),
+        },
+        submission: {
+          updateMany: jest.fn<() => Promise<unknown>>().mockResolvedValue({ count: 1 }),
+          findMany: jest.fn<() => Promise<unknown>>().mockResolvedValue(remainingApproved),
+          update: updateSpy,
+        },
+      };
+      const txSpy = jest
+        .spyOn(prisma, '$transaction')
+        .mockImplementation(async (cb: (tx: never) => Promise<unknown>) => cb(txMock as never));
+
+      const req = CreateMockRequest({
+        account: { sub: 'admin-acc', role: Role.ADMIN },
+        params: { id: 'sub-a' },
+        body: { reviewNote: 'Video melanggar brief' },
+      });
+      const { res } = CreateMockResponse();
+      const next = CreateMockNext();
+
+      await DisqualifySettlementSubmission(req, res, next);
+
+      expect(updateSpy).toHaveBeenCalledTimes(2);
+      expect(updateSpy).toHaveBeenCalledWith({
+        where: { id: 'sub-b' },
+        data: { earnings: new Prisma.Decimal(0) },
+      });
+      expect(updateSpy).toHaveBeenCalledWith({
+        where: { id: 'sub-c' },
+        data: { earnings: new Prisma.Decimal(0) },
+      });
+      txSpy.mockRestore();
+    });
+
     it('blocks RecalculateCampaignSettlementFifo with 409 when campaign finishes concurrently inside transaction', async () => {
       jest.spyOn(prisma.campaign, 'findFirst').mockResolvedValue({
         id: 'camp-1',

@@ -493,6 +493,7 @@ async function CommitCampaignMetricsTransaction(
       orderBy: FIFO_SUBMISSION_ORDER_BY,
       select: {
         id: true,
+        creatorId: true,
         verifiedViews: true,
         earnings: true,
         syncFailureStreak: true,
@@ -500,6 +501,7 @@ async function CommitCampaignMetricsTransaction(
       },
     };
     const liveSubmissions = await tx.submission.findMany(liveSubmissionsQuery);
+    const creatorIdBySubmissionId = new Map(liveSubmissions.map((sub) => [sub.id, sub.creatorId]));
 
     let previousTotalViews = 0;
     let previousTotalAllocated = 0;
@@ -582,6 +584,7 @@ async function CommitCampaignMetricsTransaction(
     const fifoInputs: FifoSubmissionAllocationInput[] = preparedSubmissions.map((draft) => {
       const inputItem: FifoSubmissionAllocationInput = {
         id: draft.id,
+        creatorId: creatorIdBySubmissionId.get(draft.id) ?? draft.id,
         verifiedViews: draft.nextViews,
         currentEarnings: draft.existingEarnings,
       };

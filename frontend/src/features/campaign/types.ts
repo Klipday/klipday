@@ -194,8 +194,8 @@ export interface DynamicListRowsProps {
 
 export interface CampaignProjections {
   totalEstimatedViews: number;
-  maxEarningsPerVideo: number;
-  minFundedVideos: number;
+  maxEarningsPerCreator: number;
+  minFundedCreators: number;
   durationDays: number;
 }
 
