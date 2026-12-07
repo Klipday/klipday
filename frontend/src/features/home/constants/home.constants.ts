@@ -306,8 +306,8 @@ export const HOME_BENEFITS_CONTENT: Record<AudienceType, BenefitAudienceContent>
 export const HOME_MANIFESTO_CONTENT: Record<AudienceType, ManifestoAudienceContent> = {
   creator: {
     line1: '“Berhenti Doom Scrolling.',
-    line2: 'Mulai Ngeklip,',
-    line3: 'Tiap 1.000 Views Ada Bayarannya.”',
+    line2: 'Mulai Ngeklip dan Dapatkan',
+    line3: 'Hingga Jutaan Rupiah.”',
     subtitle: 'Pilih campaign, potong videonya, post ke TikTok. Bayaran dihitung dari views asli.',
   },
   brand: {
