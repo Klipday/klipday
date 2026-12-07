@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { GetMinimumCampaignEndDate, MIN_CAMPAIGN_DURATION_MONTHS } from '../utils/campaign-detail';
 
 const CPM_VIEW_DIVISOR = 1000;
 export const MIN_CPM_VALUE = 1000;
@@ -110,6 +111,17 @@ export function CreateRewardSchema(options?: {
       },
       {
         message: 'Tanggal berakhir harus lebih lambat dari tanggal mulai.',
+        path: ['endDate'],
+      }
+    )
+    .refine(
+      (data) => {
+        if (!data.startDate || !data.endDate) return true;
+        const minimumEndDate = GetMinimumCampaignEndDate(data.startDate);
+        return !minimumEndDate || data.endDate >= minimumEndDate;
+      },
+      {
+        message: `Periode kampanye minimal ${MIN_CAMPAIGN_DURATION_MONTHS} bulan. Tanggal berakhir paling cepat ${MIN_CAMPAIGN_DURATION_MONTHS} bulan setelah tanggal mulai.`,
         path: ['endDate'],
       }
     )

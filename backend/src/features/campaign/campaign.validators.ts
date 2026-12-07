@@ -37,6 +37,43 @@ function ToJakartaCalendarDayMs(date: Date): number {
 }
 
 /**
+ * Adds whole calendar months to a UTC-midnight calendar day, clamping to the last day of the
+ * target month (e.g. 30 November + 3 months lands on 28 or 29 February instead of rolling into March).
+ *
+ * @param dayMs - UTC-midnight epoch milliseconds of a calendar day.
+ * @param months - Number of calendar months to add.
+ * @returns UTC-midnight epoch milliseconds of the resulting calendar day.
+ */
+function AddCalendarMonthsToDayMs(dayMs: number, months: number): number {
+  const baseDate = new Date(dayMs);
+  const targetMonthIndex = baseDate.getUTCMonth() + months;
+  const lastDayOfTargetMonth = new Date(
+    Date.UTC(baseDate.getUTCFullYear(), targetMonthIndex + 1, 0),
+  ).getUTCDate();
+  const targetDay = Math.min(baseDate.getUTCDate(), lastDayOfTargetMonth);
+  const resultDayMs = Date.UTC(baseDate.getUTCFullYear(), targetMonthIndex, targetDay);
+  return resultDayMs;
+}
+
+/**
+ * Checks whether a campaign period meets the minimum duration on Asia/Jakarta calendar days.
+ *
+ * @param startDate - Campaign start date.
+ * @param endDate - Campaign end date.
+ * @returns True when the end date is at least the minimum number of months after the start date.
+ */
+function IsCampaignDurationLongEnough(startDate: Date, endDate: Date): boolean {
+  const startDayMs = ToJakartaCalendarDayMs(startDate);
+  const endDayMs = ToJakartaCalendarDayMs(endDate);
+  const minimumEndDayMs = AddCalendarMonthsToDayMs(
+    startDayMs,
+    CAMPAIGN_FIELD_LIMITS.MIN_CAMPAIGN_DURATION_MONTHS,
+  );
+  const isLongEnough = endDayMs >= minimumEndDayMs;
+  return isLongEnough;
+}
+
+/**
  * Validates the campaign edit request body against the edit schema.
  * Every field is optional: a PATCH carries only the fields of the current
  * wizard step, but at least one known field must be present.
@@ -138,6 +175,10 @@ export function ValidateCampaignDateLogic(input: CampaignEditInput, existing?: C
       const effectiveStartDate = new Date(rawStartDate);
       if (effectiveEndDate.getTime() <= effectiveStartDate.getTime()) {
         return CAMPAIGN_MESSAGES.DATE_END_BEFORE_START;
+      }
+
+      if (!IsCampaignDurationLongEnough(effectiveStartDate, effectiveEndDate)) {
+        return CAMPAIGN_MESSAGES.DATE_DURATION_TOO_SHORT;
       }
     }
 
@@ -242,6 +283,10 @@ export function ValidateCampaignSubmitCompleteness(campaign: CampaignSubmitCheck
 
   if (endDate <= Date.now()) {
     return CAMPAIGN_MESSAGES.DATE_END_PAST;
+  }
+
+  if (!IsCampaignDurationLongEnough(new Date(startDate), new Date(endDate))) {
+    return CAMPAIGN_MESSAGES.DATE_DURATION_TOO_SHORT;
   }
 
   return null;

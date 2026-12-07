@@ -80,6 +80,10 @@ describe('Campaign Feature Module', () => {
   const nextWeek = new Date();
   nextWeek.setDate(nextWeek.getDate() + 7);
 
+  // Campaigns must run at least 3 months, so valid fixtures end 4 months out.
+  const fourMonthsLater = new Date();
+  fourMonthsLater.setMonth(fourMonthsLater.getMonth() + 4);
+
   const sampleUpdatedAt = new Date('2026-11-18T10:00:00.000Z');
 
   const sampleCompleteCampaign = {
@@ -97,7 +101,7 @@ describe('Campaign Feature Module', () => {
     minViews: 1000,
     maxViews: 10000,
     startDate: tomorrow,
-    endDate: nextWeek,
+    endDate: fourMonthsLater,
     updatedAt: sampleUpdatedAt,
     status: Status.ACTIVE,
     campaignStatus: CampaignStatus.DRAFT,
@@ -179,11 +183,41 @@ describe('Campaign Feature Module', () => {
         expect(error).toBe(CAMPAIGN_MESSAGES.DATE_END_BEFORE_START);
       });
 
-      it('passes when dates are valid future dates with endDate > startDate', () => {
+      it('passes when dates are valid future dates at least 3 months apart', () => {
+        const error = ValidateCampaignDateLogic({
+          startDate: tomorrow,
+          endDate: fourMonthsLater,
+        });
+        expect(error).toBeNull();
+      });
+
+      it('returns error when the campaign period is shorter than 3 months', () => {
         const error = ValidateCampaignDateLogic({
           startDate: tomorrow,
           endDate: nextWeek,
         });
+        expect(error).toBe(CAMPAIGN_MESSAGES.DATE_DURATION_TOO_SHORT);
+      });
+
+      it('accepts an end date exactly 3 months after the start date and rejects one day less', () => {
+        // 12:00 WIB on both days so the Jakarta calendar date is unambiguous.
+        const exactStart = new Date('2030-01-15T05:00:00.000Z');
+        const exactEnd = new Date('2030-04-15T05:00:00.000Z');
+        const oneDayShort = new Date('2030-04-14T05:00:00.000Z');
+
+        const exactError = ValidateCampaignDateLogic({ startDate: exactStart, endDate: exactEnd });
+        const shortError = ValidateCampaignDateLogic({ startDate: exactStart, endDate: oneDayShort });
+
+        expect(exactError).toBeNull();
+        expect(shortError).toBe(CAMPAIGN_MESSAGES.DATE_DURATION_TOO_SHORT);
+      });
+
+      it('clamps to the end of a shorter month (30 November + 3 months = 28 February)', () => {
+        const lateMonthStart = new Date('2030-11-30T05:00:00.000Z');
+        const endOfFebruary = new Date('2031-02-28T05:00:00.000Z');
+
+        const error = ValidateCampaignDateLogic({ startDate: lateMonthStart, endDate: endOfFebruary });
+
         expect(error).toBeNull();
       });
     });
@@ -220,6 +254,14 @@ describe('Campaign Feature Module', () => {
           budget: 50000,
         });
         expect(error).toBe(CAMPAIGN_MESSAGES.STEP_4_INVALID_BUDGET);
+      });
+
+      it('returns error when a saved draft period is shorter than 3 months', () => {
+        const error = ValidateCampaignSubmitCompleteness({
+          ...sampleCompleteCampaign,
+          endDate: nextWeek,
+        });
+        expect(error).toBe(CAMPAIGN_MESSAGES.DATE_DURATION_TOO_SHORT);
       });
 
       it('passes when all 4 steps are fully completed', () => {

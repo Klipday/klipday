@@ -3,7 +3,30 @@
  * Handles countdown calculation, date range formatting, earning calculations,
  * and clipboard copy operations for social media instructions.
  */
+import { addMonths } from 'date-fns';
+import { FormatDateInputValue, ParseDateInputValue } from '@/lib/utils';
 import { CalculateExactRewardRupiah } from './campaign-reward';
+
+// Mirrors backend CAMPAIGN_FIELD_LIMITS.MIN_CAMPAIGN_DURATION_MONTHS.
+export const MIN_CAMPAIGN_DURATION_MONTHS = 3;
+
+/**
+ * Returns the earliest allowed campaign end date for a start date.
+ * `addMonths` clamps to the end of shorter months (30 November -> 28 February), matching the backend rule.
+ *
+ * @param startDate - Campaign start date in `YYYY-MM-DD` form.
+ * @returns Earliest end date in `YYYY-MM-DD` form, or an empty string when the start date is not set.
+ */
+export function GetMinimumCampaignEndDate(startDate?: string | null): string {
+  const parsedStartDate = ParseDateInputValue(startDate);
+  if (!parsedStartDate) {
+    return '';
+  }
+
+  const minimumEndDate = addMonths(parsedStartDate, MIN_CAMPAIGN_DURATION_MONTHS);
+  const formatted = FormatDateInputValue(minimumEndDate);
+  return formatted;
+}
 
 // Mirrors the backend JoinCampaign gate: views only sync once a day, so new clippers are stopped
 // before the remaining budget runs dry on videos that have not been counted yet.

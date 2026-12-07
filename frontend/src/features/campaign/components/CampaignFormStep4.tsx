@@ -16,7 +16,9 @@ import {
   FormatDateForInput,
   FormatNumberForInput,
   GetInitialReward,
+  GetMinimumCampaignEndDate,
   HandleFormattedNumberChange,
+  MIN_CAMPAIGN_DURATION_MONTHS,
 } from '../utils';
 import { CampaignDanaAmanNotice } from './CampaignDanaAmanNotice';
 import { CampaignEstimateRoiCard } from './CampaignEstimateRoiCard';
@@ -112,6 +114,7 @@ export function CampaignFormStep4() {
   const isPending = editMutation.isPending || form.formState.isSubmitting;
   const isSaving = editMutation.isPending || editMutation.isSuccess;
   const todayDateString = FormatDateForInput(new Date());
+  const minimumEndDateString = GetMinimumCampaignEndDate(watchedValues.startDate) || todayDateString;
 
   const { isBlocked, ConfirmNavigation, CancelNavigation } = UseUnsavedChangesGuard({
     isDirty: form.formState.isDirty,
@@ -400,11 +403,13 @@ export function CampaignFormStep4() {
                     value={field.value}
                     onChange={field.onChange}
                     onBlur={field.onBlur}
-                    minDate={watchedValues.startDate || todayDateString}
+                    minDate={minimumEndDateString}
                     disabled={isPending}
                     invalid={fieldState.invalid}
                   />
-                  <FieldDescription>Penayangan video berhenti dihitung setelah tanggal ini tercapai.</FieldDescription>
+                  <FieldDescription>
+                    Paling cepat {MIN_CAMPAIGN_DURATION_MONTHS} bulan setelah tanggal mulai. Penayangan video berhenti dihitung setelah tanggal ini tercapai.
+                  </FieldDescription>
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
               )}

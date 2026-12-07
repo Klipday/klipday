@@ -42,7 +42,9 @@ export {
   CalculateMaxEarningsPerClip,
   CopyTextToClipboard,
   FormatDateRangeDisplay,
+  GetMinimumCampaignEndDate,
   IsCampaignClosedForNewJoins,
+  MIN_CAMPAIGN_DURATION_MONTHS,
 } from './campaign-detail';
 export {
   FILTER_CATEGORY_OPTIONS,

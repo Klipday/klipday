@@ -53,6 +53,7 @@ Self-contained campaign builder walking brands through:
 - **Campaign Information**: Title, category, product description, and promotional goals.
 - **Creative Brief & Rules**: Talking points, required hashtags/mentions, dos & don'ts, and call to action.
 - **CPM & View Economics**: Rate per 1,000 views, minimum threshold to start earning, per-clip maximum view cap, and total budget.
+- **Campaign Period**: Every campaign runs at least 3 months, so the end date must be at least 3 calendar months after the start date (checked on Asia/Jakarta calendar days, clamped to the end of shorter months).
 - **Media Assets**: Upload product footage, image assets, and reference video links.
 - **Review Summary**: Final audit of all parameters before funding.
 - **Escrow Checkout**: Instant budget lock from the brand wallet.

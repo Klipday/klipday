@@ -60,6 +60,7 @@ export const CAMPAIGN_FIELD_LIMITS = {
   CPM_SEN_DIVISOR: 100_000n,
   BUDGET_DECIMAL_PLACES: 2,
   JAKARTA_UTC_OFFSET_MS: 7 * 60 * 60 * 1000,
+  MIN_CAMPAIGN_DURATION_MONTHS: 3,
 } as const;
 
 export const CAMPAIGN_RATE_LIMITS = {
@@ -303,6 +304,8 @@ export const CAMPAIGN_MESSAGES = {
   REWARD_BUDGET_BELOW_MIN_PAYOUT: 'Total anggaran harus mencukupi minimal imbalan untuk satu video mencapai tayangan minimum.',
   DATE_START_PAST: 'Tanggal mulai tidak boleh lebih awal dari hari ini.',
   DATE_END_BEFORE_START: 'Tanggal berakhir harus lebih lambat dari tanggal mulai.',
+  DATE_DURATION_TOO_SHORT:
+    'Periode kampanye minimal 3 bulan. Tanggal berakhir paling cepat 3 bulan setelah tanggal mulai.',
   DATE_END_PAST: 'Tanggal berakhir kampanye harus di masa mendatang.',
 
   // Thumbnail upload & storage
