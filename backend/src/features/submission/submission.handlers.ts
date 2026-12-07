@@ -45,6 +45,7 @@ import type {
   MySubmissionResponseData,
   PlatformSubmissionQuotaDto,
   SubmissionDetailDto,
+  SubmissionQuotaDto,
 } from './submission.types.js';
 import {
   BuildSubmissionsOrderBy,
@@ -54,6 +55,8 @@ import {
   FormatCampaignSubmissionReviewItem,
   FormatSubmissionResponse,
   IsAllowedThumbnailUrl,
+  IsQuotaCountedSubmission,
+  ResolveCampaignMaxSubmissions,
 } from './submission.helper.js';
 
 /**
@@ -361,7 +364,7 @@ export async function JoinCampaign(req: Request, res: Response, next: NextFuncti
 /**
  * Handles `GET /campaigns/:id/my-submission`:
  * Retrieves current creator's submission progress across all allowed campaign platforms,
- * per-platform remaining quotas, and all verified social accounts.
+ * the campaign-wide video quota shared by all platforms, and all verified social accounts.
  *
  * @param req - Express request with authenticated account and campaign id parameter.
  * @param res - Express response object.
@@ -403,7 +406,7 @@ export async function GetMyCampaignSubmission(req: Request, res: Response, next:
       select: {
         id: true,
         platforms: true,
-        maxSubmissionsPerPlatform: true,
+        maxSubmissions: true,
       },
     };
 
@@ -460,31 +463,39 @@ export async function GetMyCampaignSubmission(req: Request, res: Response, next:
       null;
 
     const allowedPlatforms = campaign?.platforms?.length ? campaign.platforms : [Platform.TIKTOK];
-    const maxPerPlatform = campaign?.maxSubmissionsPerPlatform === undefined ? 1 : campaign.maxSubmissionsPerPlatform;
+    const maxSubmissions = ResolveCampaignMaxSubmissions(campaign?.maxSubmissions);
+    const countedSubmissions = mappedSubmissions.filter((sub) =>
+      IsQuotaCountedSubmission(sub.submissionStatus),
+    );
+    const totalSubmittedCount = countedSubmissions.length;
+    const remainingSlots =
+      maxSubmissions === null ? null : Math.max(0, maxSubmissions - totalSubmittedCount);
+    const canSubmitTotal = maxSubmissions === null || totalSubmittedCount < maxSubmissions;
+
+    const submissionQuota: SubmissionQuotaDto = {
+      submittedCount: totalSubmittedCount,
+      maxSubmissions,
+      remainingSlots,
+      canSubmit: canSubmitTotal,
+    };
 
     const platformQuotas: PlatformSubmissionQuotaDto[] = allowedPlatforms.map((platform) => {
-      const submittedCount = mappedSubmissions.filter(
-        (sub) =>
-          sub.platform === platform &&
-          sub.submissionStatus !== SubmissionStatus.JOINED &&
-          sub.submissionStatus !== SubmissionStatus.REJECTED,
-      ).length;
-      const remainingSlots =
-        maxPerPlatform === null ? null : Math.max(0, maxPerPlatform - submittedCount);
-      const canSubmit = maxPerPlatform === null || submittedCount < maxPerPlatform;
+      const submittedCount = countedSubmissions.filter((sub) => sub.platform === platform).length;
+      // A revision reuses its existing slot, so its platform stays open even when the total is used up
+      const hasRevisionOnPlatform = mappedSubmissions.some(
+        (sub) => sub.platform === platform && sub.submissionStatus === SubmissionStatus.REVISION_REQUESTED,
+      );
 
       const quota: PlatformSubmissionQuotaDto = {
         platform,
         submittedCount,
-        maxSubmissions: maxPerPlatform,
-        remainingSlots,
-        canSubmit,
+        canSubmit: canSubmitTotal || hasRevisionOnPlatform,
       };
       return quota;
     });
 
     const isJoined = mappedSubmissions.length > 0;
-    const canSubmitMore = isJoined && platformQuotas.some((quota) => quota.canSubmit);
+    const canSubmitMore = isJoined && canSubmitTotal;
 
     const effectiveSocialAccount =
       primarySubmission?.socialAccount ??
@@ -499,7 +510,7 @@ export async function GetMyCampaignSubmission(req: Request, res: Response, next:
       socialAccounts: activeSocialAccounts,
       isJoined,
       canSubmitMore,
-      maxSubmissionsPerPlatform: maxPerPlatform,
+      submissionQuota,
       platformQuotas,
     };
 
@@ -752,7 +763,7 @@ export async function FinalSubmitVideo(req: Request, res: Response, next: NextFu
             budget: true,
             endDate: true,
             platforms: true,
-            maxSubmissionsPerPlatform: true,
+            maxSubmissions: true,
             brand: {
               select: {
                 accountId: true,
@@ -831,8 +842,7 @@ export async function FinalSubmitVideo(req: Request, res: Response, next: NextFu
       return;
     }
 
-    const maxPerPlatform =
-      parentCampaign?.maxSubmissionsPerPlatform === undefined ? 1 : parentCampaign.maxSubmissionsPerPlatform;
+    const maxSubmissions = ResolveCampaignMaxSubmissions(parentCampaign?.maxSubmissions);
 
     // Resolve whether this submit updates an existing editable row or creates a new submission row
     let targetExistingSubmission = validation.data.submissionId
@@ -870,18 +880,15 @@ export async function FinalSubmitVideo(req: Request, res: Response, next: NextFu
       return;
     }
 
-    // When creating a new additional submission row (no JOINED or REVISION_REQUESTED row reused), enforce platform quota & spam cap
+    // When creating a new additional submission row (no JOINED or REVISION_REQUESTED row reused), enforce the campaign-wide quota & spam cap
     if (!targetExistingSubmission) {
-      const activeSubmissionsOnPlatform = creatorSubmissions.filter(
-        (s) =>
-          s.platform === targetPlatform &&
-          s.submissionStatus !== SubmissionStatus.JOINED &&
-          s.submissionStatus !== SubmissionStatus.REJECTED,
+      const countedSubmissions = creatorSubmissions.filter((s) =>
+        IsQuotaCountedSubmission(s.submissionStatus),
       );
 
-      if (maxPerPlatform !== null && activeSubmissionsOnPlatform.length >= maxPerPlatform) {
-        if (maxPerPlatform === 1 && activeSubmissionsOnPlatform.length === 1) {
-          const singleSub = activeSubmissionsOnPlatform[0];
+      if (maxSubmissions !== null && countedSubmissions.length >= maxSubmissions) {
+        if (maxSubmissions === 1 && countedSubmissions.length === 1) {
+          const singleSub = countedSubmissions[0];
           if (singleSub?.submissionStatus === SubmissionStatus.PENDING_REVIEW) {
             SendError(res, SUBMISSION_MESSAGES.UNDER_REVIEW_BY_BRAND, 400);
             return;
@@ -891,7 +898,7 @@ export async function FinalSubmitVideo(req: Request, res: Response, next: NextFu
             return;
           }
         }
-        SendError(res, SUBMISSION_MESSAGES.PLATFORM_QUOTA_REACHED(targetPlatformName, maxPerPlatform), 400);
+        SendError(res, SUBMISSION_MESSAGES.SUBMISSION_QUOTA_REACHED(maxSubmissions), 400);
         return;
       }
 
@@ -899,7 +906,7 @@ export async function FinalSubmitVideo(req: Request, res: Response, next: NextFu
       const rejectedOnPlatform = creatorSubmissions.filter(
         (s) => s.platform === targetPlatform && s.submissionStatus === SubmissionStatus.REJECTED,
       );
-      if (maxPerPlatform === 1 && allowedPlatforms.length === 1 && rejectedOnPlatform.length > 0 && activeSubmissionsOnPlatform.length === 0) {
+      if (maxSubmissions === 1 && allowedPlatforms.length === 1 && rejectedOnPlatform.length > 0 && countedSubmissions.length === 0) {
         SendError(res, SUBMISSION_MESSAGES.REJECTED_CANNOT_RESUBMIT, 400);
         return;
       }
@@ -1072,20 +1079,16 @@ export async function FinalSubmitVideo(req: Request, res: Response, next: NextFu
       }
 
       // Re-verify quota & pending cap atomically inside transaction before inserting a new submission row
-      const freshOnPlatformCount = freshSubmissions.filter(
-        (s) =>
-          s.platform === targetPlatform &&
-          s.submissionStatus !== SubmissionStatus.JOINED &&
-          s.submissionStatus !== SubmissionStatus.REJECTED,
+      const freshCountedTotal = freshSubmissions.filter((s) =>
+        IsQuotaCountedSubmission(s.submissionStatus),
       ).length;
 
-      const freshMaxPerPlatform =
-        freshCampaign?.maxSubmissionsPerPlatform === undefined ? 1 : freshCampaign.maxSubmissionsPerPlatform;
+      const freshMaxSubmissions = ResolveCampaignMaxSubmissions(freshCampaign?.maxSubmissions);
 
-      if (freshMaxPerPlatform !== null && freshOnPlatformCount >= freshMaxPerPlatform) {
+      if (freshMaxSubmissions !== null && freshCountedTotal >= freshMaxSubmissions) {
         throw new SubmissionTransactionError(
           400,
-          SUBMISSION_MESSAGES.PLATFORM_QUOTA_REACHED(targetPlatformName, freshMaxPerPlatform),
+          SUBMISSION_MESSAGES.SUBMISSION_QUOTA_REACHED(freshMaxSubmissions),
         );
       }
 

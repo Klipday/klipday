@@ -55,7 +55,7 @@ export interface CampaignCardItem {
   campaignCategory: Category;
   thumbnailUrl: string | null;
   platforms: Platform[];
-  maxSubmissionsPerPlatform?: number | null;
+  maxSubmissions?: number | null;
   mainMediaUrl: string | null;
   cpm: Prisma.Decimal | number | null;
   minViews: number | null;

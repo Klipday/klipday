@@ -3,7 +3,7 @@ import { GetMinimumCampaignEndDate, MIN_CAMPAIGN_DURATION_MONTHS } from '../util
 
 const CPM_VIEW_DIVISOR = 1000;
 export const MIN_CPM_VALUE = 1000;
-export const MAX_SUBMISSIONS_PER_PLATFORM_LIMIT = 50;
+export const MAX_SUBMISSIONS_LIMIT = 50;
 
 /**
  * Returns today's calendar date string (YYYY-MM-DD) in Asia/Jakarta (WIB) timezone.
@@ -34,11 +34,11 @@ const maxViewsField = z
   .int('Batas penayangan maksimum harus berupa bilangan bulat.')
   .positive('Batas penayangan maksimum harus lebih besar dari 0.');
 
-const maxSubmissionsPerPlatformField = z
-  .number({ error: 'Batas video per platform wajib diisi angka.' })
-  .int('Batas video per platform harus berupa bilangan bulat.')
-  .min(1, 'Minimal 1 video per platform.')
-  .max(MAX_SUBMISSIONS_PER_PLATFORM_LIMIT, 'Maksimal 50 video per platform.')
+const maxSubmissionsField = z
+  .number({ error: 'Batas video per kreator wajib diisi angka.' })
+  .int('Batas video per kreator harus berupa bilangan bulat.')
+  .min(1, 'Minimal 1 video per kreator.')
+  .max(MAX_SUBMISSIONS_LIMIT, 'Maksimal 50 video per kreator.')
   .nullable();
 
 const budgetField = z.number({ error: 'Total anggaran wajib diisi angka.' }).positive('Total anggaran harus lebih besar dari Rp 0.');
@@ -63,7 +63,7 @@ export function CreateRewardSchema(options?: {
       cpm: cpmField,
       minViews: minViewsField,
       maxViews: maxViewsField,
-      maxSubmissionsPerPlatform: maxSubmissionsPerPlatformField,
+      maxSubmissions: maxSubmissionsField,
       budget: budgetField,
       startDate: startDateField,
       endDate: endDateField,

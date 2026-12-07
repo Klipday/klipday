@@ -48,7 +48,7 @@ function NormalizeAllowedPlatforms(rawPlatforms?: string[]): SocialPlatform[] {
 /**
  * Modern modal dialog orchestrator for the multi-platform video submission workflow.
  * Supports submitting clips across TikTok, Instagram Reels, and YouTube Shorts,
- * honoring per-platform submission quotas configured by the brand.
+ * honoring the campaign-wide submission quota configured by the brand.
  *
  * @param props - Component properties containing campaign, open state, and visibility toggle.
  * @returns Rendered submission modal dialog.
@@ -410,6 +410,7 @@ export function SubmissionDialog({
                   onSelectPlatform={HandleSelectPlatform}
                   connectedAccounts={connectedAccounts}
                   platformQuotas={platformQuotas}
+                  submissionQuota={mySubmissionData?.submissionQuota}
                   onAccountVerified={(acc) => {
                     setUserSelectedPlatform(acc.platform);
                     setSelectedVideo(null);

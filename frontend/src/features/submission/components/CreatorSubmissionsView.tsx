@@ -167,7 +167,7 @@ function CreatorSubmissionItemCard({
 /**
  * Creator submissions view rendered on the "Video Kamu" tab in Campaign Detail.
  * Displays all of the clipper's submitted videos across allowed platforms,
- * per-platform remaining quotas, and quick action to submit additional clips when permitted.
+ * the campaign-wide video quota with a per-platform breakdown, and quick action to submit additional clips when permitted.
  *
  * @param props - Component properties containing campaignId and submit dialog handler.
  * @returns The rendered creator submission progress element.
@@ -187,6 +187,8 @@ export function CreatorSubmissionsView({
   const isJoined = Boolean(mySubmissionData?.isJoined ?? allSubmissions.length > 0);
   const submittedItems = allSubmissions.filter((s) => s.submissionStatus !== 'JOINED');
   const canSubmitMore = Boolean(mySubmissionData?.canSubmitMore);
+  const submissionQuota = mySubmissionData?.submissionQuota;
+  const platformQuotas = mySubmissionData?.platformQuotas ?? [];
 
   if (isJoined && submittedItems.length === 0) {
     return (
@@ -225,14 +227,19 @@ export function CreatorSubmissionsView({
             <h3 className="text-sm font-semibold text-foreground">
               Video Pengajuan Kamu ({submittedItems.length})
             </h3>
-            {mySubmissionData?.platformQuotas && mySubmissionData.platformQuotas.length > 0 && (
+            {submissionQuota && (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground tabular-nums">
-                {mySubmissionData.platformQuotas.map((q) => (
-                  <span key={q.platform}>
-                    {PLATFORM_LABELS[q.platform]}: {q.submittedCount}
-                    {q.maxSubmissions === null ? ' video' : `/${q.maxSubmissions} video`}
-                  </span>
-                ))}
+                <span className="font-medium text-foreground">
+                  {submissionQuota.maxSubmissions === null
+                    ? `${submissionQuota.submittedCount} video terkirim`
+                    : `Jatah ${submissionQuota.submittedCount}/${submissionQuota.maxSubmissions} video`}
+                </span>
+                {platformQuotas.length > 1 &&
+                  platformQuotas.map((q) => (
+                    <span key={q.platform}>
+                      {PLATFORM_LABELS[q.platform]} {q.submittedCount}
+                    </span>
+                  ))}
               </div>
             )}
           </div>

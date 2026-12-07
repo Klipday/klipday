@@ -122,8 +122,8 @@ export const SUBMISSION_MESSAGES = {
   SOCIAL_ACCOUNT_ID_REQUIRED: 'Social account ID is required.',
   SOCIAL_ACCOUNT_ID_INVALID: 'Invalid social account ID.',
   PLATFORM_NOT_ALLOWED: 'Platform ini tidak diizinkan pada kampanye ini.',
-  PLATFORM_QUOTA_REACHED: (platformName: string, limit: number) =>
-    `Batas maksimal pengajuan untuk ${platformName} (${limit} video) telah tercapai.`,
+  SUBMISSION_QUOTA_REACHED: (limit: number) =>
+    `Kamu sudah mengirim ${limit} video, batas maksimal untuk kampanye ini dari semua platform.`,
   PENDING_REVIEW_CAP_REACHED: (limit: number) =>
     `Anda sudah memiliki ${limit} video yang menunggu tinjauan pada kampanye ini. Tunggu hasil tinjauan sebelum mengirim video baru.`,
   VIDEO_URL_PLATFORM_MISMATCH: 'Tautan video tidak sesuai dengan platform akun media sosial yang dipilih.',

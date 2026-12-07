@@ -43,11 +43,16 @@ export interface Submission {
   socialAccount?: CreatorSocialAccount | null;
 }
 
-export interface PlatformSubmissionQuota {
-  platform: SocialPlatform;
+export interface SubmissionQuota {
   submittedCount: number;
   maxSubmissions: number | null;
   remainingSlots: number | null;
+  canSubmit: boolean;
+}
+
+export interface PlatformSubmissionQuota {
+  platform: SocialPlatform;
+  submittedCount: number;
   canSubmit: boolean;
 }
 
@@ -58,7 +63,7 @@ export interface MySubmissionData {
   socialAccounts?: CreatorSocialAccount[];
   isJoined?: boolean;
   canSubmitMore?: boolean;
-  maxSubmissionsPerPlatform?: number | null;
+  submissionQuota?: SubmissionQuota;
   platformQuotas?: PlatformSubmissionQuota[];
 }
 
@@ -161,6 +166,7 @@ export interface SubmissionStep2AccountDialogProps {
   onSelectPlatform: (platform: SocialPlatform) => void;
   connectedAccounts: CreatorSocialAccount[];
   platformQuotas?: PlatformSubmissionQuota[];
+  submissionQuota?: SubmissionQuota;
   onAccountVerified?: (account: CreatorSocialAccount) => void;
   className?: string;
 }
@@ -186,6 +192,7 @@ export interface SocialPlatformRowProps {
   isSupported: boolean;
   isSelected: boolean;
   quota?: PlatformSubmissionQuota;
+  submissionQuota?: SubmissionQuota;
   connectedAccount?: CreatorSocialAccount | null;
   onSelect: () => void;
   onConnect: () => void;

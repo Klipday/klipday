@@ -59,7 +59,7 @@ describe('Submission Feature Module', () => {
     minViews: 1000,
     budget: 500000,
     platforms: [Platform.TIKTOK],
-    maxSubmissionsPerPlatform: 1,
+    maxSubmissions: 1,
     endDate: futureEndDate,
     status: Status.ACTIVE,
     campaignStatus: CampaignStatus.ACTIVE,
@@ -1471,7 +1471,7 @@ describe('Submission Feature Module', () => {
         const multiPlatformCampaign = {
           ...mockActiveCampaign,
           platforms: [Platform.TIKTOK, Platform.INSTAGRAM, Platform.YOUTUBE],
-          maxSubmissionsPerPlatform: 2,
+          maxSubmissions: 2,
         };
         const igAccount = {
           ...mockSocialAccount,
@@ -1546,6 +1546,65 @@ describe('Submission Feature Module', () => {
           }),
           message: SUBMISSION_MESSAGES.SUBMIT_SUCCESS,
         });
+      });
+
+      it('counts the submission limit across all platforms, not per platform (400)', async () => {
+        const fetchSpy = jest.spyOn(globalThis, 'fetch');
+        const multiPlatformCampaign = {
+          ...mockActiveCampaign,
+          platforms: [Platform.TIKTOK, Platform.INSTAGRAM, Platform.YOUTUBE],
+          maxSubmissions: 2,
+        };
+        const igAccount = {
+          ...mockSocialAccount,
+          id: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d',
+          platform: Platform.INSTAGRAM,
+          username: 'budi_ig',
+          platformUserId: 'ig-uid-1',
+        };
+        const existingTikTokApproved = {
+          ...mockSubmissionRow,
+          id: 'sub-tt-1',
+          platform: Platform.TIKTOK,
+          submissionStatus: SubmissionStatus.APPROVED,
+          campaign: multiPlatformCampaign,
+        };
+        const existingYouTubePending = {
+          ...mockSubmissionRow,
+          id: 'sub-yt-1',
+          platform: Platform.YOUTUBE,
+          submissionStatus: SubmissionStatus.PENDING_REVIEW,
+          campaign: multiPlatformCampaign,
+        };
+
+        const req = CreateMockRequest({
+          account: { sub: mockCreator.accountId, role: Role.CREATOR },
+          params: { id: multiPlatformCampaign.id },
+          body: {
+            liveVideoUrl: 'https://www.instagram.com/reel/DF5s0duxDts/',
+            videoCaption: 'Reel review #klipday',
+            socialAccountId: igAccount.id,
+          },
+        });
+        const { res, statusMock, jsonMock } = CreateMockResponse();
+        const next = CreateMockNext();
+
+        jest.spyOn(prisma.creator, 'findFirst').mockResolvedValue(mockCreator as never);
+        jest
+          .spyOn(prisma.submission, 'findMany')
+          .mockResolvedValue([existingTikTokApproved, existingYouTubePending] as never);
+        jest.spyOn(prisma.submission, 'aggregate').mockResolvedValue({ _sum: { earnings: 0 } } as never);
+        jest.spyOn(prisma.creatorSocialAccount, 'findFirst').mockResolvedValue(igAccount as never);
+
+        await FinalSubmitVideo(req, res, next);
+
+        expect(statusMock).toHaveBeenCalledWith(400);
+        expect(jsonMock).toHaveBeenCalledWith({
+          status: 'error',
+          data: null,
+          message: SUBMISSION_MESSAGES.SUBMISSION_QUOTA_REACHED(2),
+        });
+        expect(fetchSpy).not.toHaveBeenCalled();
       });
 
       it('rejects regular YouTube watch URLs (only YouTube Shorts allowed)', async () => {

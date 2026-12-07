@@ -22,11 +22,16 @@ export interface SubmissionDetailDto {
   socialAccount?: SocialAccountDto | null;
 }
 
-export interface PlatformSubmissionQuotaDto {
-  platform: Platform;
+export interface SubmissionQuotaDto {
   submittedCount: number;
   maxSubmissions: number | null;
   remainingSlots: number | null;
+  canSubmit: boolean;
+}
+
+export interface PlatformSubmissionQuotaDto {
+  platform: Platform;
+  submittedCount: number;
   canSubmit: boolean;
 }
 
@@ -37,7 +42,7 @@ export interface MySubmissionResponseData {
   socialAccounts?: SocialAccountDto[];
   isJoined?: boolean;
   canSubmitMore?: boolean;
-  maxSubmissionsPerPlatform?: number | null;
+  submissionQuota?: SubmissionQuotaDto;
   platformQuotas?: PlatformSubmissionQuotaDto[];
 }
 

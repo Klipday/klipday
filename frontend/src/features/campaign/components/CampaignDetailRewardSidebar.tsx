@@ -118,11 +118,11 @@ export function CampaignDetailRewardSidebar({
           {/* Campaign Schedule & Timeline */}
           <div className="border-t border-border/40 pt-5 space-y-2.5">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="text-muted-foreground font-medium">Batas Video per Platform</span>
+              <span className="text-muted-foreground font-medium">Batas Video per Kreator</span>
               <span className="font-semibold text-foreground">
-                {campaign.maxSubmissionsPerPlatform === null
+                {campaign.maxSubmissions === null
                   ? 'Tanpa Batas'
-                  : `${campaign.maxSubmissionsPerPlatform ?? 1} video`}
+                  : `${campaign.maxSubmissions ?? 1} video`}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2 text-xs">

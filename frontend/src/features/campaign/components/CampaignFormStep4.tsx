@@ -239,17 +239,17 @@ export function CampaignFormStep4() {
             />
           </div>
 
-          {/* Max Submissions per Platform */}
+          {/* Max Submissions per Creator across all platforms */}
           <Controller
-            name="maxSubmissionsPerPlatform"
+            name="maxSubmissions"
             control={form.control}
             render={({ field, fieldState }) => {
               const isUnlimited = field.value === null;
 
               return (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="maxSubmissionsPerPlatform">
-                    Batas Video per Platform (per Kreator)
+                  <FieldLabel htmlFor="maxSubmissions">
+                    Batas Video per Kreator
                   </FieldLabel>
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                     <div className="inline-flex w-fit overflow-hidden rounded-lg border border-border/60 divide-x divide-border/60 p-0">
@@ -282,7 +282,7 @@ export function CampaignFormStep4() {
                     {!isUnlimited && (
                       <div className="flex items-center gap-2 sm:max-w-[200px]">
                         <Input
-                          id="maxSubmissionsPerPlatform"
+                          id="maxSubmissions"
                           type="text"
                           inputMode="numeric"
                           placeholder="Contoh: 3"
@@ -291,12 +291,12 @@ export function CampaignFormStep4() {
                           onChange={(e) => HandleFormattedNumberChange(field.onChange, e)}
                           onBlur={field.onBlur}
                         />
-                        <span className="text-xs text-muted-foreground whitespace-nowrap">video / platform</span>
+                        <span className="text-xs text-muted-foreground whitespace-nowrap">video total</span>
                       </div>
                     )}
                   </div>
                   <FieldDescription>
-                    Jumlah maksimal video yang dapat diajukan oleh satu kreator pada masing-masing platform yang diizinkan (1–50 video atau tanpa batas).
+                    Total video yang bisa diajukan satu kreator di campaign ini, dihitung dari semua platform yang diizinkan. Misalnya batas 3 video dengan TikTok, Instagram dan YouTube berarti 3 video total, bukan 3 video di tiap platform. Isi 1 sampai 50 video atau pilih tanpa batas.
                   </FieldDescription>
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>

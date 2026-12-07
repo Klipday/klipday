@@ -373,8 +373,8 @@ model Campaign {
   // platforms lists the allowed social media platforms for the campaign (e.g. TIKTOK, INSTAGRAM, YOUTUBE).
   platforms Platform[] @default([TIKTOK]) @map("platforms")
 
-  // maxSubmissionsPerPlatform limits how many videos a creator can submit per allowed platform; null means unlimited.
-  maxSubmissionsPerPlatform Int? @default(1) @map("max_submissions_per_platform")
+  // maxSubmissions limits how many videos a creator can submit to the campaign in total across all allowed platforms; null means unlimited.
+  maxSubmissions Int? @default(1) @map("max_submissions")
 
   // mainMediaUrl is the URL of the main media for the campaign, and is optional. It can be a URL of a product, service or content.
   mainMediaUrl String? @map("main_media_url")

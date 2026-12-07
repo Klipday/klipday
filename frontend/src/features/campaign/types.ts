@@ -85,7 +85,7 @@ export interface Campaign {
   campaignCategory?: string;
   thumbnailUrl?: string | null;
   platforms?: string[];
-  maxSubmissionsPerPlatform?: number | null;
+  maxSubmissions?: number | null;
   mainMediaUrl?: string | null;
   cpm?: number | string | null;
   minViews?: number | null;
@@ -122,7 +122,7 @@ export interface CampaignEditInput {
   campaignCategory?: string;
   thumbnailUrl?: string;
   platforms?: string[];
-  maxSubmissionsPerPlatform?: number | null;
+  maxSubmissions?: number | null;
   mainMediaUrl?: string;
   materials?: Array<{
     type: string;
@@ -343,7 +343,7 @@ export interface CampaignCardItem {
   campaignCategory: string;
   thumbnailUrl: string | null;
   platforms: string[];
-  maxSubmissionsPerPlatform?: number | null;
+  maxSubmissions?: number | null;
   mainMediaUrl?: string | null;
   cpm: number | string | null;
   minViews?: number | null;

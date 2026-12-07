@@ -64,13 +64,13 @@ const platformsField = z
   .min(1, CAMPAIGN_MESSAGES.PLATFORMS_REQUIRED)
   .transform((items) => Array.from(new Set(items)));
 
-const maxSubmissionsPerPlatformField = z
-  .number({ error: CAMPAIGN_MESSAGES.MAX_SUBMISSIONS_PER_PLATFORM_INVALID })
-  .int(CAMPAIGN_MESSAGES.MAX_SUBMISSIONS_PER_PLATFORM_INVALID)
-  .min(1, CAMPAIGN_MESSAGES.MAX_SUBMISSIONS_PER_PLATFORM_INVALID)
+const maxSubmissionsField = z
+  .number({ error: CAMPAIGN_MESSAGES.MAX_SUBMISSIONS_INVALID })
+  .int(CAMPAIGN_MESSAGES.MAX_SUBMISSIONS_INVALID)
+  .min(1, CAMPAIGN_MESSAGES.MAX_SUBMISSIONS_INVALID)
   .max(
-    CAMPAIGN_FIELD_LIMITS.MAX_SUBMISSIONS_PER_PLATFORM_LIMIT,
-    CAMPAIGN_MESSAGES.MAX_SUBMISSIONS_PER_PLATFORM_INVALID,
+    CAMPAIGN_FIELD_LIMITS.MAX_SUBMISSIONS_LIMIT,
+    CAMPAIGN_MESSAGES.MAX_SUBMISSIONS_INVALID,
   )
   .nullable();
 
@@ -203,7 +203,7 @@ export const campaignEditSchema = z
     campaignCategory: z.enum(Category, { error: CAMPAIGN_MESSAGES.CAMPAIGN_CATEGORY_INVALID }).optional(),
     thumbnailUrl: thumbnailUrlField.optional(),
     platforms: platformsField.optional(),
-    maxSubmissionsPerPlatform: maxSubmissionsPerPlatformField.optional(),
+    maxSubmissions: maxSubmissionsField.optional(),
     mainMediaUrl: mainMediaUrlField.optional(),
     materials: campaignMaterialsSchema.optional(),
     brief: campaignBriefSchema.optional(),

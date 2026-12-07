@@ -41,9 +41,9 @@ export function CampaignReviewReward({ campaign, projections, onEdit }: Campaign
   const formattedMaxEarnings = FormatRupiah(projections.maxEarningsPerVideo);
   const fundedVideosDisplay = `~${projections.minFundedVideos} video`;
   const submissionLimitDisplay =
-    campaign.maxSubmissionsPerPlatform === null
-      ? 'Tanpa Batas / platform'
-      : `${campaign.maxSubmissionsPerPlatform ?? 1} video / platform`;
+    campaign.maxSubmissions === null
+      ? 'Tanpa Batas'
+      : `${campaign.maxSubmissions ?? 1} video total`;
 
   return (
     <Card className="border-border/60 shadow-xs">

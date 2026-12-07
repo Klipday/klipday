@@ -17,7 +17,7 @@ const PLATFORMS: ReadonlyArray<{ id: SocialPlatform; name: string }> = [
 /**
  * Step 2 dialog orchestrator: "Pilih Social Media".
  * Displays all supported platforms (TikTok, Instagram Reels, YouTube Shorts),
- * active campaign eligibility, per-platform submission quotas, and bio verification linkage.
+ * active campaign eligibility, the campaign-wide submission quota, and bio verification linkage.
  *
  * @param props - Step 2 properties including allowedPlatforms, selectedPlatform, connectedAccounts, and quotas.
  * @returns Rendered social media selection dialog step.
@@ -28,6 +28,7 @@ export function SubmissionStep2AccountDialog({
   onSelectPlatform,
   connectedAccounts,
   platformQuotas,
+  submissionQuota,
   onAccountVerified,
   className,
 }: SubmissionStep2AccountDialogProps) {
@@ -87,6 +88,7 @@ export function SubmissionStep2AccountDialog({
               isSupported={isSupported}
               isSelected={isSelected}
               quota={matchedQuota}
+              submissionQuota={submissionQuota}
               connectedAccount={matchedAccount}
               onSelect={() => onSelectPlatform(platform.id)}
               onConnect={() => HandleOpenConnectDialog(platform.id)}

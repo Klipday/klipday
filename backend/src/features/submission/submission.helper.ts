@@ -322,3 +322,28 @@ export function ExtractPlatformVideoId(platform: Platform, rawUrl: string): stri
   const tiktokId = ExtractTikTokVideoId(rawUrl);
   return tiktokId;
 }
+
+/**
+ * Tells whether a submission uses one of the creator's video slots on a campaign.
+ * Joined rows have no video yet and rejected videos give their slot back.
+ *
+ * @param submissionStatus - Lifecycle status of the submission row.
+ * @returns True when the row counts toward the campaign submission limit.
+ */
+export function IsQuotaCountedSubmission(submissionStatus: SubmissionStatus): boolean {
+  const isCounted =
+    submissionStatus !== SubmissionStatus.JOINED && submissionStatus !== SubmissionStatus.REJECTED;
+  return isCounted;
+}
+
+/**
+ * Resolves a campaign's submission limit, treating a missing value as the schema default of 1.
+ * The limit is shared by every allowed platform, so 3 means 3 videos in total, not 3 per platform.
+ *
+ * @param maxSubmissions - Stored campaign limit, null for unlimited, undefined when not selected.
+ * @returns Effective limit, or null when unlimited.
+ */
+export function ResolveCampaignMaxSubmissions(maxSubmissions: number | null | undefined): number | null {
+  const resolvedLimit = maxSubmissions === undefined ? 1 : maxSubmissions;
+  return resolvedLimit;
+}

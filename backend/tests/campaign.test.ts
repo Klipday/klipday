@@ -95,7 +95,7 @@ describe('Campaign Feature Module', () => {
     campaignType: CampaignType.PRODUCT,
     campaignCategory: Category.TECHNOLOGY_GADGETS,
     platforms: [Platform.TIKTOK],
-    maxSubmissionsPerPlatform: 1,
+    maxSubmissions: 1,
     cpm: 50000,
     budget: 500000,
     minViews: 1000,

@@ -10,7 +10,7 @@ import { RenderPlatformLogo } from './SocialPlatformIcons';
  * Individual social media platform card row.
  * Handles four visual states:
  * 1. Unsupported platform: Disabled, muted, locked icon.
- * 2. Quota reached: Muted state showing submitted count out of max allowed.
+ * 2. Quota reached: Muted state showing the campaign-wide submitted count out of max allowed.
  * 3. Supported & connected account: Selectable card with avatar/handle, quota indicator, "Ganti Akun" action.
  * 4. Supported & unconnected account: Clean prompt with "+ Hubungkan Akun" button.
  *
@@ -23,6 +23,7 @@ export function SocialPlatformRow({
   isSupported,
   isSelected,
   quota,
+  submissionQuota,
   connectedAccount,
   onSelect,
   onConnect,
@@ -59,13 +60,13 @@ export function SocialPlatformRow({
   }
 
   const isQuotaExhausted = Boolean(quota && !quota.canSubmit);
-  const quotaLabel = quota
-    ? quota.maxSubmissions === null
-      ? `${quota.submittedCount} video terkirim`
-      : `${quota.submittedCount}/${quota.maxSubmissions} video`
-    : null;
+  const quotaLabel = quota && quota.submittedCount > 0 ? `${quota.submittedCount} video terkirim` : null;
+  const totalQuotaLabel =
+    submissionQuota && submissionQuota.maxSubmissions !== null
+      ? `${submissionQuota.submittedCount}/${submissionQuota.maxSubmissions} video`
+      : null;
 
-  // Case 2: Platform supported, but creator already reached the campaign's per-platform video limit
+  // Case 2: Platform supported, but creator already used every video slot of the campaign across all platforms
   if (isQuotaExhausted) {
     return (
       <div
@@ -83,11 +84,11 @@ export function SocialPlatformRow({
                 {platformName}
               </h4>
               <span className="text-xs font-medium text-muted-foreground">
-                Batas Tercapai ({quotaLabel})
+                {totalQuotaLabel ? `Batas Tercapai (${totalQuotaLabel})` : 'Batas Tercapai'}
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
-              Kamu sudah mencapai batas maksimal pengajuan video untuk platform ini.
+              Jatah video kamu untuk campaign ini sudah habis di semua platform.
             </p>
           </div>
         </div>
