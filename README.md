@@ -85,7 +85,7 @@ Distinct interfaces tailored to user roles:
 ### Backend (`backend/`)
 - **Runtime & Language**: Node.js & TypeScript
 - **Framework**: Express 5.1
-- **Database & ORM**: PostgreSQL (Supabase) with Prisma ORM 7.9
+- **Database & ORM**: PostgreSQL (Railway) with Prisma ORM 7.9
 - **Validation & Security**: Zod 4.4, Helmet, CORS, Cookie-parser, Bcrypt, JWT
 - **Architecture**: Modular feature packages (`backend/src/features/`) with fast-fail security guards, single-query tenant ownership checks, and standardized API envelopes (`SendSuccess`, `SendError`).
 
@@ -147,7 +147,7 @@ klipday/
 ### Prerequisites
 - Node.js (>= 20.x)
 - npm (>= 10.x)
-- PostgreSQL database (local instance or Supabase)
+- PostgreSQL database (local instance for development)
 
 ### 1. Clone the Repository
 ```bash
@@ -163,9 +163,9 @@ npm install
 # Configure environment variables
 cp .env.example .env
 # Edit .env with your DATABASE_URL, JWT_SECRET, and SUPABASE credentials
-# Database: on Railway, point DATABASE_URL and DIRECT_URL at the private host
-# (postgres.railway.internal), which connects without TLS over Railway's encrypted private network.
-# Any other host in production requires DATABASE_CA_CERT_PATH so TLS is verified (verify-full).
+# Database: locally, set NODE_ENV=development and point DATABASE_URL and DIRECT_URL at a local Postgres.
+# In production both must use Railway's private host (postgres.railway.internal), which connects
+# without TLS over Railway's encrypted private network; any other host is refused at startup.
 # Storage: create a public bucket (SUPABASE_PUBLIC_BUCKET) for logos/avatars/thumbnails and a
 # private bucket with zero policies (SUPABASE_PRIVATE_BUCKET) for financial proofs. Proofs are
 # stored as /files/private/<scope>/<ownerId>/<file> URLs and opened via a 60-second signed URL
@@ -220,7 +220,8 @@ Production deploys from the `production` branch.
 |---|---|---|
 | Frontend (`https://klipday.com`, `www`) | Cloudflare Pages | Root `frontend`, build `npm run build`, output `dist`, `NODE_VERSION=22`. `VITE_*` variables are read at build time, so redeploy after changing them. No `404.html`, so Pages serves the SPA fallback. |
 | Backend API (`https://api.klipday.com`) | Railway | Root `backend`, region Singapore, Serverless off, single replica. Build `npm run build`, pre-deploy `npx prisma migrate deploy`, start `npm start`, healthcheck `/health`. Variables listed in `backend/.env.example`. |
-| Database & Storage | Supabase (`ap-southeast-1`) | Verified TLS via `backend/certs/supabase-ca.crt`, least-privilege `prisma` role, RLS on all tables, `klipday-public` + private `klipday-private` buckets. |
+| Database | Railway Postgres | Same project and region as the backend, reached only via `postgres.railway.internal` (public TCP proxy off). App and migrations connect as the non-superuser `klipday` role. Keep scheduled backups on in the Postgres Backups tab. |
+| Storage | Supabase (`ap-southeast-1`) | `klipday-public` + private `klipday-private` buckets. |
 | DNS | Cloudflare | `api` is **DNS only** (proxying breaks per-IP auth rate limiting); `klipday.com`/`www` are proxied by Pages. |
 
 ---
