@@ -11,7 +11,7 @@ export default defineConfig({
     seed: "tsx prisma/seed.ts",
   },
   datasource: {
-    // Supabase: use the direct (non-pooled) connection for Prisma CLI/migrations.
+    // Direct (non-pooled) connection for Prisma CLI/migrations. On Railway this is the same private URL as DATABASE_URL.
     url: process.env["DIRECT_URL"],
   },
 });
