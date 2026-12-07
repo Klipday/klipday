@@ -52,7 +52,7 @@ import {
   CreateMockResponse,
 } from './helpers/mock-express.js';
 
-describe('12-Hour Automated Metrics & Escrow Calculation Cron Engine', () => {
+describe('Daily Automated Metrics & Escrow Calculation Cron Engine', () => {
   describe('1. Exact Reward & FIFO Math Invariants', () => {
     it('calculates target reward with zero IEEE-754 floating-point drift', () => {
       // 1,140 views with Rp 1,000 CPM:
@@ -295,10 +295,10 @@ describe('12-Hour Automated Metrics & Escrow Calculation Cron Engine', () => {
   });
 
   describe('4. Scheduler Configuration & Live Status', () => {
-    it('returns configured 06:00 and 18:00 WIB schedule and timezone in runtime snapshot', () => {
+    it('returns configured daily 00:00 WIB schedule and timezone in runtime snapshot', () => {
       const status = GetCronSchedulerStatus();
       expect(status.cronExpression).toBe(DEFAULT_METRICS_CRON_EXPRESSION);
-      expect(status.cronExpression).toBe('0 6,18 * * *');
+      expect(status.cronExpression).toBe('0 0 * * *');
       expect(status.timezone).toBe(DEFAULT_CRON_TIMEZONE);
       expect(status.timezone).toBe('Asia/Jakarta');
       expect(status.isRunning).toBe(false);
@@ -361,7 +361,7 @@ describe('12-Hour Automated Metrics & Escrow Calculation Cron Engine', () => {
         expect.objectContaining({
           status: 'success',
           data: expect.objectContaining({
-            cronExpression: '0 6,18 * * *',
+            cronExpression: '0 0 * * *',
             timezone: 'Asia/Jakarta',
             recentRuns: expect.any(Array),
           }),
@@ -470,6 +470,98 @@ describe('12-Hour Automated Metrics & Escrow Calculation Cron Engine', () => {
       findCreatorMock.mockRestore();
       findExistingSubmissionMock.mockRestore();
       aggregateMock.mockRestore();
+    });
+
+    it('rejects JoinCampaign when remaining escrow is at or below 10% of the budget (BUDGET_ALMOST_FULL)', async () => {
+      const campaignMock = {
+        id: 'camp-1',
+        budget: new Prisma.Decimal(100_000),
+        cpm: new Prisma.Decimal(1000),
+        minViews: 1000,
+        endDate: new Date(Date.now() + 86400000),
+      };
+
+      const findCampaignMock = jest
+        .spyOn(prisma.campaign, 'findFirst')
+        .mockResolvedValue(campaignMock as never);
+      const findCreatorMock = jest
+        .spyOn(prisma.creator, 'findFirst')
+        .mockResolvedValue({ id: 'creator-1', accountId: 'creator-acc' } as never);
+      const findExistingSubmissionMock = jest
+        .spyOn(prisma.submission, 'findFirst')
+        .mockResolvedValue(null);
+      const aggregateMock = jest
+        .spyOn(prisma.submission, 'aggregate')
+        .mockResolvedValue({ _sum: { earnings: new Prisma.Decimal(90_000) } } as never);
+      const createSubmissionMock = jest.spyOn(prisma.submission, 'create');
+
+      const req = CreateMockRequest({
+        account: { sub: 'creator-acc', role: Role.CREATOR },
+        params: { id: 'camp-1' },
+      });
+      const { res, statusMock, jsonMock } = CreateMockResponse();
+      const next = CreateMockNext();
+
+      await JoinCampaign(req, res, next);
+
+      expect(statusMock).toHaveBeenCalledWith(400);
+      expect(jsonMock).toHaveBeenCalledWith(
+        expect.objectContaining({ message: SUBMISSION_MESSAGES.CAMPAIGN_BUDGET_ALMOST_FULL }),
+      );
+      expect(createSubmissionMock).not.toHaveBeenCalled();
+
+      findCampaignMock.mockRestore();
+      findCreatorMock.mockRestore();
+      findExistingSubmissionMock.mockRestore();
+      aggregateMock.mockRestore();
+      createSubmissionMock.mockRestore();
+    });
+
+    it('allows JoinCampaign when remaining escrow is just above 10% of the budget', async () => {
+      const campaignMock = {
+        id: 'camp-1',
+        budget: new Prisma.Decimal(100_000),
+        cpm: new Prisma.Decimal(1000),
+        minViews: 1000,
+        endDate: new Date(Date.now() + 86400000),
+        platforms: ['TIKTOK'],
+      };
+
+      const findCampaignMock = jest
+        .spyOn(prisma.campaign, 'findFirst')
+        .mockResolvedValue(campaignMock as never);
+      const findCreatorMock = jest
+        .spyOn(prisma.creator, 'findFirst')
+        .mockResolvedValue({ id: 'creator-1', accountId: 'creator-acc' } as never);
+      const findExistingSubmissionMock = jest
+        .spyOn(prisma.submission, 'findFirst')
+        .mockResolvedValue(null);
+      const aggregateMock = jest
+        .spyOn(prisma.submission, 'aggregate')
+        .mockResolvedValue({ _sum: { earnings: new Prisma.Decimal(89_999) } } as never);
+      const createSubmissionMock = jest
+        .spyOn(prisma.submission, 'create')
+        .mockResolvedValue({ id: 'sub-new' } as never);
+
+      const req = CreateMockRequest({
+        account: { sub: 'creator-acc', role: Role.CREATOR },
+        params: { id: 'camp-1' },
+      });
+      const { res, jsonMock } = CreateMockResponse();
+      const next = CreateMockNext();
+
+      await JoinCampaign(req, res, next);
+
+      expect(createSubmissionMock).toHaveBeenCalled();
+      expect(jsonMock).not.toHaveBeenCalledWith(
+        expect.objectContaining({ message: SUBMISSION_MESSAGES.CAMPAIGN_BUDGET_ALMOST_FULL }),
+      );
+
+      findCampaignMock.mockRestore();
+      findCreatorMock.mockRestore();
+      findExistingSubmissionMock.mockRestore();
+      aggregateMock.mockRestore();
+      createSubmissionMock.mockRestore();
     });
 
     it('rejects FinalSubmitVideo when campaign budget is already 100% allocated', async () => {

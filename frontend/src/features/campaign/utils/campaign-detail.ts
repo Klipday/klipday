@@ -5,6 +5,25 @@
  */
 import { CalculateExactRewardRupiah } from './campaign-reward';
 
+// Mirrors the backend JoinCampaign gate: views only sync once a day, so new clippers are stopped
+// before the remaining budget runs dry on videos that have not been counted yet.
+export const JOIN_MIN_REMAINING_BUDGET_PERCENT = 10;
+
+/**
+ * Checks whether a campaign has too little budget left to accept new clippers.
+ *
+ * @param remainingBudgetPercent - Remaining budget percentage (0-100) from the campaign payload.
+ * @returns True when the remaining budget is at or below the join threshold.
+ */
+export function IsCampaignClosedForNewJoins(remainingBudgetPercent?: number | null): boolean {
+  if (typeof remainingBudgetPercent !== 'number') {
+    return false;
+  }
+
+  const isClosed = remainingBudgetPercent <= JOIN_MIN_REMAINING_BUDGET_PERCENT;
+  return isClosed;
+}
+
 /**
  * Calculates remaining active days for a campaign based on its end date.
  *

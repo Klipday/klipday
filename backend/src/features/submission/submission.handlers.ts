@@ -22,6 +22,7 @@ import {
   ALL_STATUS_FILTER,
   DEFAULT_LIMIT,
   DEFAULT_PAGE,
+  JOIN_MIN_REMAINING_BUDGET_PERCENT,
   MAX_CONCURRENT_PENDING_REVIEW_PER_CAMPAIGN,
   MAX_REVISION_ROUNDS,
   SUBMISSION_MESSAGES,
@@ -304,6 +305,15 @@ export async function JoinCampaign(req: Request, res: Response, next: NextFuncti
 
       if (currentBudget > 0 && remainingEscrow <= 0) {
         SendError(res, SUBMISSION_MESSAGES.CAMPAIGN_BUDGET_FULL, 400);
+        return;
+      }
+
+      const isBudgetAlmostFull =
+        currentBudget > 0 &&
+        remainingEscrow * 100 <= currentBudget * JOIN_MIN_REMAINING_BUDGET_PERCENT;
+
+      if (isBudgetAlmostFull) {
+        SendError(res, SUBMISSION_MESSAGES.CAMPAIGN_BUDGET_ALMOST_FULL, 400);
         return;
       }
 

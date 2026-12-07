@@ -10,6 +10,8 @@ export const CPM_VIEW_DIVISOR = 1000;
 export const BUDGET_DECIMAL_PLACES = 2;
 export const MAX_CONCURRENT_PENDING_REVIEW_PER_CAMPAIGN = 5;
 export const MAX_REVISION_ROUNDS = 2;
+// Views only sync once a day, so a campaign near its cap can run dry before a new clipper's video is counted.
+export const JOIN_MIN_REMAINING_BUDGET_PERCENT = 10;
 
 export const ALLOWED_TIKTOK_VIDEO_HOSTS = [
   'tiktok.com',
@@ -95,6 +97,8 @@ export const SUBMISSION_MESSAGES = {
   CAMPAIGN_ENDED: 'This campaign has ended and is no longer accepting new submissions.',
   CAMPAIGN_BUDGET_FULL:
     'Anggaran kampanye ini telah habis dialokasikan dan tidak lagi menerima pengajuan baru.',
+  CAMPAIGN_BUDGET_ALMOST_FULL:
+    'Budget kampanye ini tinggal sedikit, jadi sudah tidak menerima kreator baru.',
   BUDGET_BELOW_MINIMUM: 'Campaign budget is below the minimum required payout.',
   CREATOR_NOT_FOUND: 'Creator profile not found.',
   SUBMISSION_NOT_FOUND: 'Campaign submission record not found.',

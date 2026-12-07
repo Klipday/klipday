@@ -35,11 +35,11 @@ Klipday solves this disconnect with an escrow-backed, performance-based marketpl
 5. **Settlement**: Approved videos earn per verified view until the campaign budget is exhausted or the deadline arrives. Any remaining unspent escrow returns to your wallet.
 
 ### Clipper Workflow
-1. **Discover Campaigns**: Browse active marketplace campaigns, review creative briefs, check CPM rates, and download raw media assets.
+1. **Discover Campaigns**: Browse active marketplace campaigns, review creative briefs, check CPM rates, and download raw media assets. Campaigns stop accepting new clippers once 10% or less of the budget is left, since views sync once a day at 00:00 WIB and a nearly spent budget could run out before a new video is counted.
 2. **Verify TikTok Handle**: Link your TikTok account using a quick, one-time profile bio verification handshake (`KD-XXXX` code). Once verified, the code can be removed from your bio immediately.
 3. **Produce & Post Video**: Edit your clip using brand guidelines and required hashtags, then publish the video directly to your verified TikTok account.
 4. **Submit Clip**: Open the campaign page and submit your live video using the in-context submission dialog (select directly from your recent TikTok feed or paste the video link).
-5. **Earn & Withdraw**: Once approved by the brand, your video accrues earnings as verified views grow. Request withdrawals to your Indonesian bank account or e-wallet once your balance reaches the minimum threshold (Rp50,000).
+5. **Earn & Withdraw**: Once approved by the brand, your video accrues earnings as verified views grow (views are refreshed once a day at 00:00 WIB). Request withdrawals to your Indonesian bank account or e-wallet once your balance reaches the minimum threshold (Rp50,000).
 
 ---
 

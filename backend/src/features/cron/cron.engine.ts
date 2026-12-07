@@ -90,7 +90,7 @@ export interface SchedulerRuntimeSnapshot {
 let activeCronJob: Cron | null = null;
 
 /**
- * Resolves the configured cron schedule expression from environment variables or defaults to `0 6,18 * * *`.
+ * Resolves the configured cron schedule expression from environment variables or defaults to `0 0 * * *` (00:00 WIB).
  *
  * @returns Cron expression string.
  */
@@ -942,7 +942,7 @@ export async function ExecuteCampaignMetricsSync(
 
 /**
  * Starts the in-process `croner` scheduler for 12-hour campaign metrics synchronization
- * (`0 6,18 * * *` in `Asia/Jakarta` WIB by default). Skips background timers in Jest (`NODE_ENV === 'test'`).
+ * (`0 0 * * *` in `Asia/Jakarta`, 00:00 WIB, by default). Skips background timers in Jest (`NODE_ENV === 'test'`).
  *
  * @returns Active `Cron` instance, or `null` if disabled or running under automated tests.
  */

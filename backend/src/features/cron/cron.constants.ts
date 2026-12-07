@@ -1,7 +1,7 @@
 import { Status, SubmissionStatus } from '../../generated/prisma/enums.js';
 import { FIFO_SUBMISSION_ORDER_BY } from '../admin/admin.constants.js';
 
-export const DEFAULT_METRICS_CRON_EXPRESSION = '0 6,18 * * *';
+export const DEFAULT_METRICS_CRON_EXPRESSION = '0 0 * * *';
 export const DEFAULT_CRON_TIMEZONE = 'Asia/Jakarta';
 export const CRON_JOB_NAME = 'klipday-campaign-metrics-sync';
 

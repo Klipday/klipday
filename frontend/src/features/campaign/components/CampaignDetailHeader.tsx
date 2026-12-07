@@ -20,6 +20,7 @@ import {
   GetCampaignCategoryBadgeLabel,
   GetCampaignStatusBadge,
   GetCampaignTypeBadgeLabel,
+  IsCampaignClosedForNewJoins,
 } from '../utils';
 import { CampaignDetailHeroMedia } from './CampaignDetailHeroMedia';
 
@@ -82,6 +83,7 @@ export function CampaignDetailHeader({
     mySubmissionData?.submissions?.some((s) => s.submissionStatus === 'REVISION_REQUESTED') ||
       submissionStatus === 'REVISION_REQUESTED',
   );
+  const isClosedForNewJoins = IsCampaignClosedForNewJoins(campaign.remainingBudgetPercent);
   const campaignPlatforms = campaign.platforms?.length ? campaign.platforms : ['TIKTOK'];
 
   const HandleJoinClick = async () => {
@@ -169,6 +171,10 @@ export function CampaignDetailHeader({
                   <Skeleton className="h-9 w-36 rounded-lg" />
                   <Skeleton className="h-9 w-28 rounded-lg" />
                 </div>
+              ) : !isJoined && isClosedForNewJoins ? (
+                <p className="text-xs text-muted-foreground">
+                  Budget kampanye ini tinggal sedikit, jadi sudah tidak menerima kreator baru.
+                </p>
               ) : !isJoined ? (
                 <>
                   <Button
