@@ -49,7 +49,7 @@ export const WALLET_MESSAGES = {
   INVALID_AMOUNT_RANGE: 'Nominal top-up harus antara Rp 50.000 dan Rp 100.000.000.',
   INVALID_QUERY_PARAMS: 'Parameter query riwayat transaksi tidak valid.',
   CONTENT_LENGTH_REQUIRED: 'Header Content-Length diperlukan untuk unggahan berkas.',
-  STORAGE_CONFIG_MISSING: 'Konfigurasi cloud storage Supabase belum diatur.',
+  STORAGE_CONFIG_MISSING: 'Penyimpanan file belum dikonfigurasi di server.',
   STORAGE_UPLOAD_FAILED: 'Gagal mengunggah bukti transfer ke cloud storage.',
   UNSUPPORTED_FILE_TYPE: 'Format file tidak didukung. Harap unggah gambar JPG, PNG, atau WEBP.',
   INVALID_IMAGE_SIGNATURE: 'Isi berkas gambar tidak sesuai dengan format yang dipilih (JPG, PNG, atau WEBP).',
@@ -81,7 +81,6 @@ export const WALLET_MESSAGES = {
 export const CREATOR_PAYOUT_LIMITS = {
   MAX_ACCOUNTS: 5,
   MAX_PROOF_SIZE_BYTES: 5 * 1024 * 1024,
-  IMAGE_SIGNATURE_HEADER_BYTES: 12,
   MAX_SEARCH_LENGTH: 100,
   MIN_PROVIDER_LENGTH: 2,
   MIN_ACCOUNT_NUMBER_LENGTH: 4,

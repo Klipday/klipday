@@ -1,4 +1,5 @@
 import type { Prisma } from '../../generated/prisma/client.js';
+import { IsOwnPublicFileUrl } from '../storage/storage.helper.js';
 import { Platform, Status, SubmissionStatus } from '../../generated/prisma/enums.js';
 import {
   ALL_STATUS_FILTER,
@@ -259,31 +260,25 @@ export function DoesVideoUrlMatchPlatform(rawUrl: string, platform: Platform): b
 }
 
 /**
- * Validates that a thumbnail URL is an HTTPS link from an allowlisted social CDN
- * or the configured Supabase Storage host to prevent SSRF via server-side fetch.
+ * Validates that a thumbnail URL is one of this API's stored public files or an HTTPS link from an
+ * allowlisted social CDN, to prevent SSRF via server-side fetch.
  *
  * @param rawUrl - Candidate thumbnail URL string.
  * @returns True if the thumbnail URL is safe to fetch server-side.
  */
 export function IsAllowedThumbnailUrl(rawUrl: string): boolean {
+  // Already-stored thumbnails are never fetched server-side, so they are safe even over http in local dev.
+  const isOwnPublicFile = IsOwnPublicFileUrl(rawUrl);
+  if (isOwnPublicFile) {
+    return true;
+  }
+
   try {
     const parsed = new URL(rawUrl);
     if (parsed.protocol !== 'https:') {
       return false;
     }
     const hostname = parsed.hostname.toLowerCase();
-
-    const configuredSupabaseUrl = process.env.SUPABASE_URL;
-    if (configuredSupabaseUrl) {
-      try {
-        const supabaseHost = new URL(configuredSupabaseUrl).hostname.toLowerCase();
-        if (hostname === supabaseHost) {
-          return true;
-        }
-      } catch {
-        // Ignore malformed env var and fall through to static allowlist
-      }
-    }
 
     const isAllowed = ALLOWED_THUMBNAIL_HOST_SUFFIXES.some(
       (suffix) => hostname === suffix || hostname.endsWith(`.${suffix}`),

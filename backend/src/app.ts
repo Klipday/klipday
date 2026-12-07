@@ -14,8 +14,8 @@ import { campaignSubmissionRouter, submissionRouter } from './features/submissio
 import { creatorWalletRouter } from './features/wallet/creator-wallet.routes.js';
 import { walletRouter } from './features/wallet/wallet.routes.js';
 import { notificationRouter } from './features/notification/notification.routes.js';
-import { PRIVATE_FILE_ROUTE_PREFIX } from './features/storage/storage.constants.js';
-import { privateFileRouter } from './features/storage/storage.routes.js';
+import { PRIVATE_FILE_ROUTE_PREFIX, PUBLIC_FILE_ROUTE_PREFIX } from './features/storage/storage.constants.js';
+import { privateFileRouter, publicFileRouter } from './features/storage/storage.routes.js';
 import { ErrorHandler } from './middleware/error.middleware.js';
 import { VerifyCsrfOrigin } from './middleware/csrf.middleware.js';
 import { SendSuccess } from './utils/api-response.js';
@@ -80,6 +80,7 @@ export function CreateApp() {
   app.use('/wallet', walletRouter);
   app.use('/notifications', notificationRouter);
   app.use(PRIVATE_FILE_ROUTE_PREFIX, privateFileRouter);
+  app.use(PUBLIC_FILE_ROUTE_PREFIX, publicFileRouter);
 
   app.use(ErrorHandler);
 

@@ -58,7 +58,7 @@ Self-contained campaign builder walking brands through:
 - **Escrow Checkout**: Instant budget lock from the brand wallet.
 
 ### Anti-Hijacking TikTok Bio Verification
-Account linking system using a one-time ownership challenge token (`KD-XXXX`, 10-minute expiry) verified via profile scrapers. Enforces database-level uniqueness (`@@unique([platform, username])`) to prevent account squatting, while saving social avatars permanently to Supabase Storage to avoid expiring CDN URLs.
+Account linking system using a one-time ownership challenge token (`KD-XXXX`, 10-minute expiry) verified via profile scrapers. Enforces database-level uniqueness (`@@unique([platform, username])`) to prevent account squatting, while saving social avatars permanently to object storage to avoid expiring CDN URLs.
 
 ### In-Context Post-First Submission Dialog
 Two-column modal dialog embedded directly in the campaign detail page:
@@ -162,14 +162,15 @@ npm install
 
 # Configure environment variables
 cp .env.example .env
-# Edit .env with your DATABASE_URL, JWT_SECRET, and SUPABASE credentials
+# Edit .env with your DATABASE_URL, JWT_SECRET, and object storage (AWS_*) credentials
 # Database: locally, set NODE_ENV=development and point DATABASE_URL and DIRECT_URL at a local Postgres.
 # In production both must use Railway's private host (postgres.railway.internal), which connects
 # without TLS over Railway's encrypted private network; any other host is refused at startup.
-# Storage: create a public bucket (SUPABASE_PUBLIC_BUCKET) for logos/avatars/thumbnails and a
-# private bucket with zero policies (SUPABASE_PRIVATE_BUCKET) for financial proofs. Proofs are
-# stored as /files/private/<scope>/<ownerId>/<file> URLs and opened via a 60-second signed URL
-# after the API checks that the viewer is an admin or the owning tenant.
+# Storage: one private Railway Bucket (AWS_* variables) with two prefixes. public/ holds logos,
+# avatars and thumbnails, stored as <API_PUBLIC_URL>/files/public/<path> URLs that redirect to a
+# presigned URL fixed per day so browsers can cache them. private/ holds financial proofs, stored as
+# /files/private/<scope>/<ownerId>/<file> URLs and opened via a 60-second presigned URL after the
+# API checks that the viewer is an admin or the owning tenant.
 
 # Generate Prisma client and apply migrations (never use `prisma db push`)
 npx prisma generate
@@ -221,7 +222,7 @@ Production deploys from the `production` branch.
 | Frontend (`https://klipday.com`, `www`) | Cloudflare Pages | Root `frontend`, build `npm run build`, output `dist`, `NODE_VERSION=22`. `VITE_*` variables are read at build time, so redeploy after changing them. No `404.html`, so Pages serves the SPA fallback. |
 | Backend API (`https://api.klipday.com`) | Railway | Root `backend`, region Singapore, Serverless off, single replica. Build `npm run build`, pre-deploy `npx prisma migrate deploy`, start `npm start`, healthcheck `/health`. Variables listed in `backend/.env.example`. |
 | Database | Railway Postgres | Same project and region as the backend, reached only via `postgres.railway.internal` (public TCP proxy off). App and migrations connect as the non-superuser `klipday` role. Keep scheduled backups on in the Postgres Backups tab. |
-| Storage | Supabase (`ap-southeast-1`) | `klipday-public` + private `klipday-private` buckets. |
+| Storage | Railway Bucket | Private S3-compatible bucket in the same project, connected with the AWS SDK variable preset. `public/` and `private/` prefixes served through `/files/public/*` and `/files/private/*`. No automatic backups or versioning. |
 | DNS | Cloudflare | `api` is **DNS only** (proxying breaks per-IP auth rate limiting); `klipday.com`/`www` are proxied by Pages. |
 
 ---

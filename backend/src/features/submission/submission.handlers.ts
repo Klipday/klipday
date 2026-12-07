@@ -10,7 +10,8 @@ import {
   GetYouTubeShortDetails,
   type SocialVideoItem,
 } from '../../services/scrape-creators.js';
-import { IsSupabaseStorageUrl, PersistVideoThumbnailToStorage } from '../../services/supabase.js';
+import { IsOwnPublicFileUrl } from '../storage/storage.helper.js';
+import { PersistVideoThumbnailToStorage } from '../storage/storage.remote-images.js';
 import {
   NotifySubmissionApproved,
   NotifySubmissionReceived,
@@ -620,7 +621,7 @@ export async function SaveDraftSubmission(req: Request, res: Response, next: Nex
     if (
       resolvedThumbnailUrl &&
       IsAllowedThumbnailUrl(resolvedThumbnailUrl) &&
-      !IsSupabaseStorageUrl(resolvedThumbnailUrl)
+      !IsOwnPublicFileUrl(resolvedThumbnailUrl)
     ) {
       const storedThumbnail = await PersistVideoThumbnailToStorage(
         resolvedThumbnailUrl,
@@ -956,7 +957,7 @@ export async function FinalSubmitVideo(req: Request, res: Response, next: NextFu
         ? serverThumbnailCandidate
         : undefined;
 
-    if (resolvedThumbnailUrl && !IsSupabaseStorageUrl(resolvedThumbnailUrl)) {
+    if (resolvedThumbnailUrl && !IsOwnPublicFileUrl(resolvedThumbnailUrl)) {
       const thumbnailSlug = targetExistingSubmission
         ? `submission-${targetExistingSubmission.id}`
         : `submission-${campaignId}-${Date.now()}`;

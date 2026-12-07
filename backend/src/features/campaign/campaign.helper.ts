@@ -1,13 +1,20 @@
-import { Readable } from 'node:stream';
-import { TransformStream } from 'node:stream/web';
 import type { Request } from 'express';
 import { Prisma } from '../../generated/prisma/client.js';
 import { CampaignStatus, PaymentStatus, Role, Status, WalletTransactionType } from '../../generated/prisma/enums.js';
 import type { AuthPayload } from '../../middleware/auth.middleware.js';
-import { ResolvePrivateStorageBucket, ResolvePublicStorageBucket } from '../../services/supabase.js';
-import { BuildPrivateFileUrl } from '../storage/storage.helper.js';
 import {
-  CAMPAIGN_FIELD_LIMITS,
+  BuildPrivateObjectKey,
+  BuildPublicObjectKey,
+  DeleteObject,
+  IsObjectStorageConfigured,
+} from '../../services/object-storage.js';
+import {
+  BuildPrivateFileUrl,
+  BuildPublicFileUrl,
+  ExtractPublicFilePath,
+  StreamImageUploadToStorage,
+} from '../storage/storage.helper.js';
+import {
   CAMPAIGN_MESSAGES,
   SCALAR_FIELDS,
   WALLET_PAYMENT_DESTINATION_ACCOUNT,
@@ -422,144 +429,41 @@ export function EnrichCampaignEscrowMetrics<
 }
 
 /**
- * Inspects initial file bytes to identify genuine JPEG, PNG, or WEBP signatures,
- * blocking Content-Type spoofing (e.g. HTML, SVG, or executable payloads labeled as `image/png`).
- *
- * @param bytes - Leading header bytes buffered from the upload stream.
- * @returns Detected canonical extension (`jpg` | `png` | `webp`), or `null` when unrecognized.
- */
-export function DetectImageMagicBytes(bytes: Uint8Array): 'jpg' | 'png' | 'webp' | null {
-  // JPEG SOI marker: FF D8 FF
-  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
-    return 'jpg';
-  }
-
-  // PNG signature: 89 50 4E 47 0D 0A 1A 0A
-  if (
-    bytes.length >= 8 &&
-    bytes[0] === 0x89 &&
-    bytes[1] === 0x50 &&
-    bytes[2] === 0x4e &&
-    bytes[3] === 0x47 &&
-    bytes[4] === 0x0d &&
-    bytes[5] === 0x0a &&
-    bytes[6] === 0x1a &&
-    bytes[7] === 0x0a
-  ) {
-    return 'png';
-  }
-
-  // WEBP RIFF container: "RIFF" (0..3) + "WEBP" (8..11)
-  if (
-    bytes.length >= 12 &&
-    bytes[0] === 0x52 &&
-    bytes[1] === 0x49 &&
-    bytes[2] === 0x46 &&
-    bytes[3] === 0x46 &&
-    bytes[8] === 0x57 &&
-    bytes[9] === 0x45 &&
-    bytes[10] === 0x42 &&
-    bytes[11] === 0x50
-  ) {
-    return 'webp';
-  }
-
-  return null;
-}
-
-/**
- * Concatenates small buffered header chunks into a single Uint8Array for magic-byte verification.
- *
- * @param chunks - Array of header chunks captured before reaching header inspection threshold.
- * @param totalLength - Combined byte count across all chunks.
- * @returns Single contiguous Uint8Array containing the header bytes.
- */
-function MergeHeaderChunks(chunks: Uint8Array[], totalLength: number): Uint8Array {
-  const merged = new Uint8Array(totalLength);
-  let offset = 0;
-  for (const chunk of chunks) {
-    merged.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return merged;
-}
-
-/**
- * Extracts a safe nested Supabase object path for a given campaign folder when a public URL
- * belongs to this application's Supabase Storage bucket.
+ * Extracts the public file path of a campaign asset when the URL is one of this API's public files
+ * and sits inside that campaign's folder.
  *
  * @param publicUrl - Candidate public asset URL stored on a campaign record.
  * @param campaignId - Owning campaign identifier used to scope deletions strictly to that campaign folder.
- * @returns Relative storage object path when valid and scoped, otherwise null.
+ * @returns Public file path when valid and scoped, otherwise null.
  */
-export function ExtractSupabaseObjectPath(publicUrl: string | null | undefined, campaignId: string): string | null {
-  if (!publicUrl) {
-    return null;
-  }
-
-  const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/+$/, '');
-  const bucket = ResolvePublicStorageBucket();
-
-  if (!supabaseUrl) {
-    return null;
-  }
-
-  const publicPrefix = `${supabaseUrl}/storage/v1/object/public/${bucket}/`;
-  if (!publicUrl.startsWith(publicPrefix)) {
-    return null;
-  }
-
-  const relativePath = publicUrl.slice(publicPrefix.length);
+export function ExtractCampaignAssetPath(publicUrl: string | null | undefined, campaignId: string): string | null {
+  const filePath = ExtractPublicFilePath(publicUrl);
   const campaignPrefix = `campaigns/${campaignId}/`;
 
-  if (!relativePath.startsWith(campaignPrefix) || relativePath.includes('..')) {
+  if (!filePath || !filePath.startsWith(campaignPrefix)) {
     return null;
   }
 
-  return relativePath;
+  return filePath;
 }
 
 /**
- * Best-effort asynchronous deletion of an orphaned image asset from Supabase Storage
- * when a campaign thumbnail is replaced on the same campaign. Never throws on network errors.
+ * Best-effort deletion of an orphaned campaign image when its thumbnail is replaced. Never throws.
  *
  * @param previousUrl - Previously stored thumbnail public URL.
  * @param campaignId - Campaign identifier scoping allowed object deletions.
  */
-export async function DeleteSupabaseObjectIfInBucket(
+export async function DeleteCampaignAssetIfOwned(
   previousUrl: string | null | undefined,
   campaignId: string,
 ): Promise<void> {
-  const objectPath = ExtractSupabaseObjectPath(previousUrl, campaignId);
-  if (!objectPath) {
+  const filePath = ExtractCampaignAssetPath(previousUrl, campaignId);
+  if (!filePath) {
     return;
   }
 
-  const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/+$/, '');
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const bucket = ResolvePublicStorageBucket();
-
-  if (!supabaseUrl || !serviceRoleKey) {
-    return;
-  }
-
-  try {
-    const deleteUrl = `${supabaseUrl}/storage/v1/object/${bucket}/${objectPath}`;
-    const response = await fetch(deleteUrl, {
-      method: 'DELETE',
-      headers: {
-        Authorization: `Bearer ${serviceRoleKey}`,
-        apikey: serviceRoleKey,
-      },
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text().catch(() => '');
-      console.warn(`[Supabase Storage Cleanup] Failed (${response.status}) for ${objectPath}:`, errorText);
-    }
-  } catch (cleanupError) {
-    console.warn(`[Supabase Storage Cleanup] Error deleting ${objectPath}:`, cleanupError);
-  }
+  const objectKey = BuildPublicObjectKey(filePath);
+  await DeleteObject(objectKey);
 }
 
 /**
@@ -589,11 +493,11 @@ function ExtractStreamValidationCode(error: unknown): 'FILE_SIZE_EXCEEDED' | 'IN
 }
 
 /**
- * Zero-dependency binary stream uploader to Supabase Storage with Content-Type validation,
+ * Streams a campaign image into object storage with Content-Type validation,
  * Content-Length enforcement, byte-limit DoS protection, and magic-byte header verification.
  *
  * @param req - Incoming Express request stream.
- * @param options - Upload validation and Supabase folder configuration.
+ * @param options - Upload validation and storage folder configuration.
  * @returns Discriminated result containing either the uploaded `fileUrl` (public URL for thumbnails,
  *   access-controlled private file URL for payment proofs) or HTTP error details.
  */
@@ -629,13 +533,12 @@ export async function StreamCampaignImageUpload(
     };
   }
 
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  // Payment receipts contain bank details, so they go to the private bucket; thumbnails stay public.
+  // Payment receipts contain bank details, so they go to the private area; thumbnails stay public.
   const isPrivateUpload = options.folderPrefix === 'payment-proof';
-  const bucket = isPrivateUpload ? ResolvePrivateStorageBucket() : ResolvePublicStorageBucket();
+  const storagePath = `campaigns/${options.campaignId}/${options.folderPrefix}-${Date.now()}.${fileExtension}`;
+  const fileUrl = isPrivateUpload ? BuildPrivateFileUrl(req, storagePath) : BuildPublicFileUrl(storagePath);
 
-  if (!supabaseUrl || !serviceRoleKey || !bucket) {
+  if (!IsObjectStorageConfigured() || !fileUrl) {
     return {
       ok: false,
       statusCode: 500,
@@ -643,84 +546,18 @@ export async function StreamCampaignImageUpload(
     };
   }
 
-  let bytesReceived = 0;
-  let headerValidated = false;
-  let headerBufferedLength = 0;
-  let headerChunks: Uint8Array[] = [];
-
-  const streamValidator = new TransformStream<Uint8Array, Uint8Array>({
-    transform(chunk, controller) {
-      bytesReceived += chunk.byteLength;
-      if (bytesReceived > options.maxSizeBytes) {
-        controller.error(new Error('FILE_SIZE_EXCEEDED'));
-        return;
-      }
-
-      if (headerValidated) {
-        controller.enqueue(chunk);
-        return;
-      }
-
-      headerChunks.push(chunk);
-      headerBufferedLength += chunk.byteLength;
-
-      if (headerBufferedLength >= CAMPAIGN_FIELD_LIMITS.IMAGE_SIGNATURE_HEADER_BYTES) {
-        const mergedHeader = MergeHeaderChunks(headerChunks, headerBufferedLength);
-        const detectedExt = DetectImageMagicBytes(mergedHeader);
-        if (detectedExt !== fileExtension) {
-          controller.error(new Error('INVALID_IMAGE_SIGNATURE'));
-          return;
-        }
-
-        headerValidated = true;
-        headerChunks = [];
-        controller.enqueue(mergedHeader);
-      }
-    },
-    flush(controller) {
-      if (headerValidated) {
-        return;
-      }
-
-      if (headerBufferedLength === 0) {
-        controller.error(new Error('INVALID_IMAGE_SIGNATURE'));
-        return;
-      }
-
-      const mergedHeader = MergeHeaderChunks(headerChunks, headerBufferedLength);
-      const detectedExt = DetectImageMagicBytes(mergedHeader);
-      if (detectedExt !== fileExtension) {
-        controller.error(new Error('INVALID_IMAGE_SIGNATURE'));
-        return;
-      }
-
-      headerValidated = true;
-      headerChunks = [];
-      controller.enqueue(mergedHeader);
-    },
-  });
-
   try {
-    const webStream = Readable.toWeb(req).pipeThrough(streamValidator);
-    const storagePath = `campaigns/${options.campaignId}/${options.folderPrefix}-${Date.now()}.${fileExtension}`;
-    const cleanSupabaseUrl = supabaseUrl.replace(/\/+$/, '');
-    const targetUrl = `${cleanSupabaseUrl}/storage/v1/object/${bucket}/${storagePath}`;
+    const objectKey = isPrivateUpload ? BuildPrivateObjectKey(storagePath) : BuildPublicObjectKey(storagePath);
+    const uploadOptions = {
+      objectKey,
+      contentType: rawContentType,
+      fileExtension,
+      contentLength,
+      maxSizeBytes: options.maxSizeBytes,
+    };
+    const isUploaded = await StreamImageUploadToStorage(req, uploadOptions);
 
-    const supabaseResponse = await fetch(targetUrl, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${serviceRoleKey}`,
-        apikey: serviceRoleKey,
-        'Content-Type': rawContentType,
-        'x-upsert': 'true',
-      },
-      body: webStream,
-      duplex: 'half',
-    });
-
-    if (!supabaseResponse.ok) {
-      const errorDetail = await supabaseResponse.text();
-      console.error('[Supabase Storage Upload Error]', supabaseResponse.status, errorDetail);
+    if (!isUploaded) {
       return {
         ok: false,
         statusCode: 502,
@@ -728,8 +565,6 @@ export async function StreamCampaignImageUpload(
       };
     }
 
-    const publicUrl = `${cleanSupabaseUrl}/storage/v1/object/public/${bucket}/${storagePath}`;
-    const fileUrl = isPrivateUpload ? BuildPrivateFileUrl(req, storagePath) : publicUrl;
     return { ok: true, fileUrl };
   } catch (error) {
     const validationCode = ExtractStreamValidationCode(error);

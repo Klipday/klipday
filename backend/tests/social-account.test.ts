@@ -26,9 +26,9 @@ jest.unstable_mockModule('../src/services/scrape-creators.js', () => ({
   SCRAPECREATORS_BASE_URL: 'https://api.scrapecreators.com',
 }));
 
-jest.unstable_mockModule('../src/services/supabase.js', () => ({
+jest.unstable_mockModule('../src/features/storage/storage.remote-images.js', () => ({
   PersistSocialAvatarToStorage: mockPersistSocialAvatarToStorage,
-  UploadToSupabaseStorage: jest.fn(),
+  PersistVideoThumbnailToStorage: jest.fn(),
 }));
 
 // Dynamic imports after unstable_mockModule
@@ -75,7 +75,7 @@ describe('Social Account Feature Module', () => {
     platform: Platform.TIKTOK,
     username: 'valid_creator',
     platformUserId: '1092837465',
-    avatarUrl: 'https://storage.supabase.co/avatar.jpg',
+    avatarUrl: 'https://cdn.example.com/avatar.jpg',
     followersCount: 5000,
     isVerified: true,
     verifiedAt: new Date(),
@@ -572,7 +572,7 @@ describe('Social Account Feature Module', () => {
         avatarUrl: 'https://p16-sign.tiktokcdn.com/avatar.jpg',
         bioDescription: 'Welcome! Code: KD-GOOD here.',
       });
-      mockPersistSocialAvatarToStorage.mockResolvedValue('https://supabase.co/storage/v1/object/avatar.jpg');
+      mockPersistSocialAvatarToStorage.mockResolvedValue('https://api.klipday.com/files/public/avatars/avatar.jpg');
 
       const expectedCreatedAccount = {
         id: 'new-verified-account-id',
@@ -580,7 +580,7 @@ describe('Social Account Feature Module', () => {
         platform: Platform.TIKTOK,
         username: 'test_creator',
         platformUserId: '987654321',
-        avatarUrl: 'https://supabase.co/storage/v1/object/avatar.jpg',
+        avatarUrl: 'https://api.klipday.com/files/public/avatars/avatar.jpg',
         followersCount: 8888,
         isVerified: true,
         status: Status.ACTIVE,

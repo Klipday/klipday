@@ -50,6 +50,7 @@ import {
   BuildMockPrivateFileUrl,
   MOCK_API_ORIGIN_REQUEST,
 } from './helpers/mock-express.js';
+import { MockS3Send, SetMockObjectStorageEnv } from './helpers/mock-object-storage.js';
 
 const MOCK_PAYMENT_PROOF_URL = BuildMockPrivateFileUrl('campaigns/camp-123/payment-proof-1.jpeg');
 
@@ -1837,8 +1838,8 @@ describe('Campaign Feature Module', () => {
       });
 
       it('rejects spoofed HTML payload disguised as image/png via magic-byte check (400)', async () => {
-        process.env.SUPABASE_URL = 'https://test.supabase.co';
-        process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-key';
+        SetMockObjectStorageEnv();
+        MockS3Send();
 
         const htmlBytes = Buffer.from('<html><script>alert(1)</script></html>');
         const streamReq = Readable.from([htmlBytes]) as unknown as Parameters<typeof UploadCampaignThumbnail>[0];
@@ -1856,15 +1857,6 @@ describe('Campaign Feature Module', () => {
           id: sampleCompleteCampaign.id,
           campaignStatus: CampaignStatus.DRAFT,
         } as never);
-
-        globalThis.fetch = (async (_input: unknown, init?: RequestInit) => {
-          const reader = (init?.body as ReadableStream<Uint8Array>).getReader();
-          while (true) {
-            const { done } = await reader.read();
-            if (done) break;
-          }
-          return new Response('ok', { status: 200 });
-        }) as typeof fetch;
 
         await UploadCampaignThumbnail(streamReq, res, next);
 

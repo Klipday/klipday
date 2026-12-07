@@ -104,7 +104,7 @@ export async function SubmitCampaign(id: string): Promise<Campaign> {
  * @param id - The UUID of the campaign.
  * @param file - The image File to stream to the backend.
  * @param onProgress - Optional callback notifying upload progress (0-100).
- * @returns The public URL of the uploaded thumbnail in Supabase Storage.
+ * @returns The public file URL of the uploaded thumbnail.
  * @throws Error if id is missing or standardized API error if upload fails.
  */
 export async function UploadCampaignThumbnail(id: string, file: File, onProgress?: (percent: number) => void): Promise<string> {
@@ -260,7 +260,7 @@ export async function PayCampaignWithWallet(id: string, data?: WalletPaymentPayl
 }
 
 /**
- * Streams payment receipt image directly to Supabase Storage.
+ * Streams payment receipt image directly to object storage.
  *
  * @param id - The UUID of the campaign.
  * @param file - The image receipt File to upload.

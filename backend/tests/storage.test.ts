@@ -4,8 +4,15 @@ import type { Request, Response } from 'express';
 import { Role } from '../src/generated/prisma/enums.js';
 import { UploadTopUpProof } from '../src/features/wallet/wallet.handlers.js';
 import { PRIVATE_FILE_SCOPES, STORAGE_MESSAGES } from '../src/features/storage/storage.constants.js';
-import { GetPrivateFile } from '../src/features/storage/storage.handlers.js';
-import { ParsePrivateFilePath, ResolveOwnedPrivateFileUrl } from '../src/features/storage/storage.helper.js';
+import { GetPrivateFile, GetPublicFile } from '../src/features/storage/storage.handlers.js';
+import {
+  BuildPublicFileUrl,
+  ExtractPublicFilePath,
+  IsValidPublicFilePath,
+  ParsePrivateFilePath,
+  ResolveOwnedPrivateFileUrl,
+  ResolvePublicSigningDate,
+} from '../src/features/storage/storage.helper.js';
 import { prisma } from '../src/utils/prisma.js';
 import {
   BuildMockPrivateFileUrl,
@@ -14,6 +21,14 @@ import {
   CreateMockResponse,
   MOCK_API_ORIGIN_REQUEST,
 } from './helpers/mock-express.js';
+import {
+  ClearMockObjectStorageEnv,
+  GetSentObjectKey,
+  MOCK_API_PUBLIC_URL,
+  MOCK_STORAGE_BUCKET,
+  MockS3Send,
+  SetMockObjectStorageEnv,
+} from './helpers/mock-object-storage.js';
 
 /**
  * Creates a mock Response that also spies on `set` and `redirect`, used by the private file route.
@@ -29,28 +44,13 @@ function CreateRedirectMockResponse() {
   return { ...base, res, setMock, redirectMock };
 }
 
-/**
- * Mocks the Supabase sign endpoint with a successful signed URL response.
- *
- * @returns The fetch spy.
- */
-function MockSignedUrlFetch() {
-  const signedPayload = { signedURL: '/object/sign/klipday-private/path?token=abc' };
-  const fetchSpy = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
-    ok: true,
-    json: async () => signedPayload,
-    text: async () => '',
-  } as unknown as globalThis.Response);
-  return fetchSpy;
-}
+const BUCKET_URL_PREFIX = `https://${MOCK_STORAGE_BUCKET}.t3.storageapi.dev/`;
 
-describe('Private File Storage', () => {
+describe('File Storage', () => {
   const originalEnv = { ...process.env };
 
   beforeEach(() => {
-    process.env.SUPABASE_URL = 'https://project-ref.supabase.co';
-    process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-test-key';
-    process.env.SUPABASE_PRIVATE_BUCKET = 'klipday-private';
+    SetMockObjectStorageEnv();
   });
 
   afterEach(() => {
@@ -108,10 +108,9 @@ describe('Private File Storage', () => {
       expect(resolved).toBeNull();
     });
 
-    it('rejects external and public bucket URLs', () => {
+    it('rejects external and public file URLs', () => {
       const externalUrl = 'https://evil.example.com/files/private-ish/wallet/acc-1/top-up-proof-1.png';
-      const publicBucketUrl =
-        'https://project-ref.supabase.co/storage/v1/object/public/klipday-public/wallet/acc-1/top-up-proof-1.png';
+      const publicBucketUrl = `${MOCK_API_PUBLIC_URL}/files/public/wallet/acc-1/top-up-proof-1.png`;
 
       expect(ResolveOwnedPrivateFileUrl(req, externalUrl, PRIVATE_FILE_SCOPES.WALLET, 'acc-1')).toBeNull();
       expect(ResolveOwnedPrivateFileUrl(req, publicBucketUrl, PRIVATE_FILE_SCOPES.WALLET, 'acc-1')).toBeNull();
@@ -145,39 +144,45 @@ describe('Private File Storage', () => {
       return req as unknown as Request;
     }
 
-    it('uploads to the private bucket and returns an access-controlled file URL', async () => {
-      process.env.SUPABASE_PUBLIC_BUCKET = 'klipday-public';
-      const fetchSpy = jest.spyOn(globalThis, 'fetch').mockImplementation(async (_input, init) => {
-        // Drain the streamed body so the validation stream runs like a real upload.
-        await new globalThis.Response(init?.body as BodyInit).arrayBuffer();
-        return { ok: true, text: async () => '' } as unknown as globalThis.Response;
-      });
+    it('uploads under the private prefix and returns an access-controlled file URL', async () => {
+      const sendSpy = MockS3Send();
       const { res, statusMock, jsonMock } = CreateMockResponse();
 
       await UploadTopUpProof(CreatePngUploadRequest(), res, CreateMockNext());
 
-      const targetUrl = String(fetchSpy.mock.calls[0]?.[0]);
-      expect(targetUrl).toMatch(
-        /^https:\/\/project-ref\.supabase\.co\/storage\/v1\/object\/klipday-private\/wallet\/acc-brand-1\/top-up-proof-\d+\.png$/,
-      );
+      expect(GetSentObjectKey(sendSpy)).toMatch(/^private\/wallet\/acc-brand-1\/top-up-proof-\d+\.png$/);
       expect(statusMock).toHaveBeenCalledWith(200);
       const body = jsonMock.mock.calls[0]?.[0] as { data: { url: string } };
       expect(body.data.url).toMatch(
         /^https:\/\/api\.klipday\.test\/files\/private\/wallet\/acc-brand-1\/top-up-proof-\d+\.png$/,
       );
-      expect(body.data.url).not.toContain('supabase.co');
+      expect(body.data.url).not.toContain('storageapi.dev');
     });
 
-    it('fails closed instead of falling back to the public bucket when the private bucket is missing', async () => {
-      delete process.env.SUPABASE_PRIVATE_BUCKET;
-      process.env.SUPABASE_PUBLIC_BUCKET = 'klipday-public';
-      const fetchSpy = jest.spyOn(globalThis, 'fetch');
+    it('fails closed with 500 when storage is not configured', async () => {
+      ClearMockObjectStorageEnv();
+      const sendSpy = MockS3Send();
       const { res, statusMock } = CreateMockResponse();
 
       await UploadTopUpProof(CreatePngUploadRequest(), res, CreateMockNext());
 
       expect(statusMock).toHaveBeenCalledWith(500);
-      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(sendSpy).not.toHaveBeenCalled();
+    });
+
+    it('rejects a body whose bytes are not the declared image type', async () => {
+      MockS3Send();
+      const htmlBytes = Buffer.from('<html><script>alert(1)</script></html>');
+      const req = Object.assign(Readable.from([htmlBytes]), {
+        ...MOCK_API_ORIGIN_REQUEST,
+        account: { sub: 'acc-brand-1', role: Role.BRAND },
+        headers: { 'content-type': 'image/png', 'content-length': String(htmlBytes.byteLength) },
+      }) as unknown as Request;
+      const { res, statusMock } = CreateMockResponse();
+
+      await UploadTopUpProof(req, res, CreateMockNext());
+
+      expect(statusMock).toHaveBeenCalledWith(400);
     });
   });
 
@@ -197,13 +202,12 @@ describe('Private File Storage', () => {
         account: { sub: 'acc-1', role: Role.ADMIN },
         params: { filePath: ['wallet', '..', 'top-up-proof-1.png'] },
       });
-      const { res, statusMock } = CreateRedirectMockResponse();
-      const fetchSpy = MockSignedUrlFetch();
+      const { res, statusMock, redirectMock } = CreateRedirectMockResponse();
 
       await GetPrivateFile(req, res, CreateMockNext());
 
       expect(statusMock).toHaveBeenCalledWith(404);
-      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(redirectMock).not.toHaveBeenCalled();
     });
 
     it("returns 404 when a brand requests another account's top-up proof", async () => {
@@ -212,13 +216,11 @@ describe('Private File Storage', () => {
         params: { filePath: ['wallet', 'acc-2', 'top-up-proof-1.png'] },
       });
       const { res, statusMock, redirectMock } = CreateRedirectMockResponse();
-      const fetchSpy = MockSignedUrlFetch();
 
       await GetPrivateFile(req, res, CreateMockNext());
 
       expect(statusMock).toHaveBeenCalledWith(404);
       expect(redirectMock).not.toHaveBeenCalled();
-      expect(fetchSpy).not.toHaveBeenCalled();
     });
 
     it("returns 404 when a brand requests a campaign receipt it does not own", async () => {
@@ -242,7 +244,6 @@ describe('Private File Storage', () => {
 
     it('redirects the owning creator to a short-lived signed URL without caching', async () => {
       jest.spyOn(prisma.creator, 'findFirst').mockResolvedValue({ id: 'creator-1' } as never);
-      const fetchSpy = MockSignedUrlFetch();
       const req = CreateMockRequest({
         account: { sub: 'acc-creator', role: Role.CREATOR },
         params: { filePath: ['creators', 'creator-1', 'payout-proof-1.jpeg'] },
@@ -251,20 +252,16 @@ describe('Private File Storage', () => {
 
       await GetPrivateFile(req, res, CreateMockNext());
 
-      expect(fetchSpy).toHaveBeenCalledWith(
-        'https://project-ref.supabase.co/storage/v1/object/sign/klipday-private/creators/creator-1/payout-proof-1.jpeg',
-        expect.objectContaining({ method: 'POST' }),
-      );
       expect(setMock).toHaveBeenCalledWith('Cache-Control', 'private, no-store');
-      expect(redirectMock).toHaveBeenCalledWith(
-        302,
-        'https://project-ref.supabase.co/storage/v1/object/sign/klipday-private/path?token=abc',
-      );
+      const redirectUrl = String(redirectMock.mock.calls[0]?.[1]);
+      expect(redirectMock.mock.calls[0]?.[0]).toBe(302);
+      expect(redirectUrl.startsWith(`${BUCKET_URL_PREFIX}private/creators/creator-1/payout-proof-1.jpeg?`)).toBe(true);
+      expect(redirectUrl).toContain('X-Amz-Expires=60');
+      expect(redirectUrl).toContain('X-Amz-Signature=');
     });
 
     it('lets admins open any proof without an ownership query', async () => {
       const brandSpy = jest.spyOn(prisma.brand, 'findFirst');
-      MockSignedUrlFetch();
       const req = CreateMockRequest({
         account: { sub: 'acc-admin', role: Role.ADMIN },
         params: { filePath: ['brands', 'brand-1', 'payout-proof-1.jpeg'] },
@@ -274,11 +271,11 @@ describe('Private File Storage', () => {
       await GetPrivateFile(req, res, CreateMockNext());
 
       expect(brandSpy).not.toHaveBeenCalled();
-      expect(redirectMock).toHaveBeenCalledWith(302, expect.stringContaining('token=abc'));
+      expect(redirectMock).toHaveBeenCalledWith(302, expect.stringContaining('private/brands/brand-1/payout-proof-1.jpeg'));
     });
 
-    it('returns 404 when the private bucket is not configured', async () => {
-      delete process.env.SUPABASE_PRIVATE_BUCKET;
+    it('returns 503 when storage is not configured', async () => {
+      ClearMockObjectStorageEnv();
       const req = CreateMockRequest({
         account: { sub: 'acc-1', role: Role.BRAND },
         params: { filePath: ['wallet', 'acc-1', 'top-up-proof-1.png'] },
@@ -286,6 +283,79 @@ describe('Private File Storage', () => {
       const { res, statusMock, redirectMock } = CreateRedirectMockResponse();
 
       await GetPrivateFile(req, res, CreateMockNext());
+
+      expect(statusMock).toHaveBeenCalledWith(503);
+      expect(redirectMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Public file URLs', () => {
+    it('builds public URLs on the configured API origin and reads them back', () => {
+      const fileUrl = BuildPublicFileUrl('brands/brand-1/logo-1.png');
+
+      expect(fileUrl).toBe(`${MOCK_API_PUBLIC_URL}/files/public/brands/brand-1/logo-1.png`);
+      expect(ExtractPublicFilePath(fileUrl)).toBe('brands/brand-1/logo-1.png');
+    });
+
+    it('does not treat foreign hosts or private file URLs as our public files', () => {
+      expect(ExtractPublicFilePath('https://evil.example.com/files/public/brands/brand-1/logo-1.png')).toBeNull();
+      expect(ExtractPublicFilePath(`${MOCK_API_PUBLIC_URL}/files/private/wallet/acc-1/top-up-proof-1.png`)).toBeNull();
+    });
+
+    it('refuses to build public URLs in production without API_PUBLIC_URL', () => {
+      delete process.env.API_PUBLIC_URL;
+      process.env.NODE_ENV = 'production';
+
+      expect(BuildPublicFileUrl('brands/brand-1/logo-1.png')).toBeNull();
+    });
+
+    it.each([
+      ['traversal', 'brands/../logo-1.png'],
+      ['single segment', 'logo-1.png'],
+      ['too deep', 'a/b/c/d/e.png'],
+      ['encoded slash', 'brands/brand-1/logo%2F1.png'],
+    ])('rejects %s paths', (_label, filePath) => {
+      expect(IsValidPublicFilePath(filePath)).toBe(false);
+    });
+
+    it('keeps the signing date fixed within one day so redirect targets stay cacheable', () => {
+      const morning = ResolvePublicSigningDate(new Date('2026-12-07T01:00:00Z'));
+      const evening = ResolvePublicSigningDate(new Date('2026-12-07T22:00:00Z'));
+      const nextDay = ResolvePublicSigningDate(new Date('2026-12-08T01:00:00Z'));
+
+      expect(morning.getTime()).toBe(evening.getTime());
+      expect(nextDay.getTime()).toBeGreaterThan(morning.getTime());
+    });
+  });
+
+  describe('GetPublicFile Handler', () => {
+    it('redirects to a presigned public object URL with a cacheable redirect', async () => {
+      const req = CreateMockRequest({ params: { filePath: ['brands', 'brand-1', 'logo-1.png'] } });
+      const { res, setMock, redirectMock } = CreateRedirectMockResponse();
+
+      await GetPublicFile(req, res, CreateMockNext());
+
+      const redirectUrl = String(redirectMock.mock.calls[0]?.[1]);
+      expect(redirectUrl.startsWith(`${BUCKET_URL_PREFIX}public/brands/brand-1/logo-1.png?`)).toBe(true);
+      expect(setMock).toHaveBeenCalledWith('Cache-Control', 'public, max-age=3600');
+    });
+
+    it('returns the same URL for repeated requests on the same day', async () => {
+      const first = CreateRedirectMockResponse();
+      const second = CreateRedirectMockResponse();
+      const params = { filePath: ['submissions', 'thumbnails', 'video-1.jpeg'] };
+
+      await GetPublicFile(CreateMockRequest({ params }), first.res, CreateMockNext());
+      await GetPublicFile(CreateMockRequest({ params }), second.res, CreateMockNext());
+
+      expect(first.redirectMock.mock.calls[0]?.[1]).toBe(second.redirectMock.mock.calls[0]?.[1]);
+    });
+
+    it('returns 404 for a malformed path', async () => {
+      const req = CreateMockRequest({ params: { filePath: ['brands', '..', 'logo-1.png'] } });
+      const { res, statusMock, redirectMock } = CreateRedirectMockResponse();
+
+      await GetPublicFile(req, res, CreateMockNext());
 
       expect(statusMock).toHaveBeenCalledWith(404);
       expect(redirectMock).not.toHaveBeenCalled();

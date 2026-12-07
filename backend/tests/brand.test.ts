@@ -46,7 +46,7 @@ describe('Brand Profile and KYC Payout Feature Module', () => {
     companyName: 'PT Brand Keren Nusantara',
     phoneNumber: '6281299887766',
     industry: Industry.TECHNOLOGY,
-    logoUrl: 'https://storage.supabase.co/logo.jpg',
+    logoUrl: 'https://cdn.example.com/logo.jpg',
     location: 'Jakarta Selatan',
     website: 'https://brandkeren.com',
     description: 'Brand teknologi terdepan',
@@ -317,7 +317,7 @@ describe('Brand Profile and KYC Payout Feature Module', () => {
           provider: 'BCA',
           accountNumber: '1234567890',
           accountHolderName: 'PT Brand Keren',
-          proofUrl: 'https://storage.supabase.co/proof1.jpg',
+          proofUrl: 'https://cdn.example.com/proof1.jpg',
           isPrimary: true,
           verificationStatus: VerificationStatus.VERIFIED,
           rejectionReason: null,
@@ -347,7 +347,7 @@ describe('Brand Profile and KYC Payout Feature Module', () => {
           provider: 'BCA',
           accountNumber: '12345', // BCA requires exactly 10 digits
           accountHolderName: 'PT Brand Keren',
-          proofUrl: 'https://storage.supabase.co/proof.jpg',
+          proofUrl: 'https://cdn.example.com/proof.jpg',
         },
       });
       const { res, statusMock, jsonMock } = CreateMockResponse();
@@ -371,7 +371,7 @@ describe('Brand Profile and KYC Payout Feature Module', () => {
           provider: 'MANDIRI',
           accountNumber: '1234567890123',
           accountHolderName: 'PT Brand Keren',
-          proofUrl: 'https://storage.supabase.co/proof.jpg',
+          proofUrl: 'https://cdn.example.com/proof.jpg',
         },
       });
       const { res, statusMock, jsonMock } = CreateMockResponse();
@@ -956,7 +956,7 @@ describe('Brand Profile and KYC Payout Feature Module', () => {
       jest.spyOn(prisma.brand, 'findFirst').mockResolvedValue({
         id: 'brand-test-888',
         companyName: 'PT Brand Keren Nusantara',
-        logoUrl: 'https://storage.supabase.co/logo.jpg',
+        logoUrl: 'https://cdn.example.com/logo.jpg',
       } as never);
 
       jest.spyOn(prisma.wallet, 'findFirst').mockResolvedValue({

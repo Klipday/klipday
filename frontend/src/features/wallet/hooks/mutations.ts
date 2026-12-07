@@ -61,7 +61,7 @@ export function UseCreateTopUpMutation(): UseMutationResult<
 }
 
 /**
- * Mutation hook for streaming top-up payment proof image directly to Supabase storage.
+ * Mutation hook for streaming top-up payment proof image directly to object storage.
  *
  * @returns TanStack Query mutation object for UploadTopUpProof.
  */

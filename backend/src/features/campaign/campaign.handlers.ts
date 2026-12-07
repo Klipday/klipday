@@ -33,7 +33,7 @@ import {
   BuildCampaignsOrderBy,
   BuildCampaignsWhereClause,
   CampaignTransactionError,
-  DeleteSupabaseObjectIfInBucket,
+  DeleteCampaignAssetIfOwned,
   EnrichCampaignEscrowMetrics,
   ExecuteBankTransferConfirmInTx,
   ExecuteCampaignSubmissionInTx,
@@ -292,7 +292,7 @@ export async function EditCampaign(req: Request, res: Response, next: NextFuncti
       ownedCampaign.thumbnailUrl &&
       input.thumbnailUrl !== ownedCampaign.thumbnailUrl
     ) {
-      void DeleteSupabaseObjectIfInBucket(ownedCampaign.thumbnailUrl, ownedCampaign.id);
+      void DeleteCampaignAssetIfOwned(ownedCampaign.thumbnailUrl, ownedCampaign.id);
     }
 
     SendSuccess(res, updated, CAMPAIGN_MESSAGES.UPDATE_SUCCESS);
@@ -713,7 +713,7 @@ export async function SubmitCampaign(req: Request, res: Response, next: NextFunc
 
 /**
  * Handles `POST /campaigns/:id/thumbnail`: streams the raw binary image payload
- * directly to Supabase Storage and returns the public asset URL without updating the database.
+ * directly to object storage and returns the public asset URL without updating the database.
  *
  * @param req - Express request with the authenticated account from `RequireAuth`.
  * @param res - Express response object.
@@ -1140,7 +1140,7 @@ export async function PayCampaignWithWallet(req: Request, res: Response, next: N
 
 /**
  * Handles `POST /campaigns/:id/payment/proof`: streams the raw binary transfer proof
- * directly to Supabase Storage and returns the public asset URL without updating the database.
+ * directly to object storage and returns the public asset URL without updating the database.
  *
  * @param req - Express request with authenticated brand account.
  * @param res - Express response object.

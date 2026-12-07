@@ -1,9 +1,4 @@
-import { Readable } from 'node:stream';
-import {
-  CreateImageValidationStream,
-  ExtractStreamValidationErrorCode,
-} from '../../utils/image-stream.js';
-import { TransformStream } from 'node:stream/web';
+import { ExtractStreamValidationErrorCode } from '../../utils/image-stream.js';
 import type { NextFunction, Request, Response } from 'express';
 import { Prisma } from '../../generated/prisma/client.js';
 import {
@@ -19,8 +14,17 @@ import { NotifyAdminPendingItem } from '../../services/notification/notification
 import { SendError, SendSuccess } from '../../utils/api-response.js';
 import { prisma } from '../../utils/prisma.js';
 import { PRIVATE_FILE_SCOPES, STORAGE_MESSAGES } from '../storage/storage.constants.js';
-import { BuildPrivateFileUrl, ResolveOwnedPrivateFileUrl } from '../storage/storage.helper.js';
-import { ResolvePrivateStorageBucket, ResolvePublicStorageBucket } from '../../services/supabase.js';
+import {
+  BuildPrivateFileUrl,
+  BuildPublicFileUrl,
+  ResolveOwnedPrivateFileUrl,
+  StreamImageUploadToStorage,
+} from '../storage/storage.helper.js';
+import {
+  BuildPrivateObjectKey,
+  BuildPublicObjectKey,
+  IsObjectStorageConfigured,
+} from '../../services/object-storage.js';
 import {
   ALLOWED_IMAGE_MIME_TYPES,
   BRAND_DASHBOARD_ACTIVE_CAMPAIGN_SELECT,
@@ -255,7 +259,7 @@ export async function UpdateBrandProfile(
 }
 
 /**
- * Handles `POST /brand/profile/logo`: streams brand logo image directly to Supabase storage.
+ * Handles `POST /brand/profile/logo`: streams brand logo image directly to object storage.
  *
  * @param req - Express request with raw image stream.
  * @param res - Express response object.
@@ -311,43 +315,28 @@ export async function UploadBrandLogo(
       return;
     }
 
-    const supabaseUrl = process.env.SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const bucket = ResolvePublicStorageBucket();
+    const storagePath = `brands/${brand.id}/logo-${Date.now()}.${fileExtension}`;
+    const publicUrl = BuildPublicFileUrl(storagePath);
 
-    if (!supabaseUrl || !serviceRoleKey) {
+    if (!IsObjectStorageConfigured() || !publicUrl) {
       SendError(res, BRAND_MESSAGES.STORAGE_CONFIG_MISSING, 500);
       return;
     }
 
-    const streamValidator = CreateImageValidationStream(
-      BRAND_LIMITS.MAX_LOGO_SIZE_BYTES,
+    const objectKey = BuildPublicObjectKey(storagePath);
+    const uploadOptions = {
+      objectKey,
+      contentType: rawContentType,
       fileExtension,
-    );
-    const webStream = Readable.toWeb(req).pipeThrough(streamValidator);
-    const storagePath = `brands/${brand.id}/logo-${Date.now()}.${fileExtension}`;
-    const targetUrl = `${supabaseUrl.replace(/\/+$/, '')}/storage/v1/object/${bucket}/${storagePath}`;
+      contentLength,
+      maxSizeBytes: BRAND_LIMITS.MAX_LOGO_SIZE_BYTES,
+    };
+    const isUploaded = await StreamImageUploadToStorage(req, uploadOptions);
 
-    const supabaseResponse = await fetch(targetUrl, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${serviceRoleKey}`,
-        apikey: serviceRoleKey,
-        'Content-Type': rawContentType,
-        'x-upsert': 'true',
-      },
-      body: webStream,
-      duplex: 'half',
-    });
-
-    if (!supabaseResponse.ok) {
-      const errorDetail = await supabaseResponse.text();
-      console.error('[Supabase Storage Upload Brand Logo Error]', supabaseResponse.status, errorDetail);
+    if (!isUploaded) {
       SendError(res, BRAND_MESSAGES.STORAGE_UPLOAD_FAILED, 502);
       return;
     }
-
-    const publicUrl = `${supabaseUrl.replace(/\/+$/, '')}/storage/v1/object/public/${bucket}/${storagePath}`;
 
     await prisma.brand.update({
       where: { id: brand.id },
@@ -370,7 +359,7 @@ export async function UploadBrandLogo(
 }
 
 /**
- * Handles `POST /brand/payout-accounts/proof`: streams KYC proof image directly to Supabase storage.
+ * Handles `POST /brand/payout-accounts/proof`: streams KYC proof image directly to object storage.
  *
  * @param req - Express request with raw image stream.
  * @param res - Express response object.
@@ -426,38 +415,24 @@ export async function UploadBrandPayoutProof(
       return;
     }
 
-    const supabaseUrl = process.env.SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const bucket = ResolvePrivateStorageBucket();
+    const storagePath = `brands/${brand.id}/payout-proof-${Date.now()}.${fileExtension}`;
 
-    if (!supabaseUrl || !serviceRoleKey || !bucket) {
+    if (!IsObjectStorageConfigured()) {
       SendError(res, BRAND_MESSAGES.STORAGE_CONFIG_MISSING, 500);
       return;
     }
 
-    const streamValidator = CreateImageValidationStream(
-      BRAND_LIMITS.MAX_PROOF_SIZE_BYTES,
+    const objectKey = BuildPrivateObjectKey(storagePath);
+    const uploadOptions = {
+      objectKey,
+      contentType: rawContentType,
       fileExtension,
-    );
-    const webStream = Readable.toWeb(req).pipeThrough(streamValidator);
-    const storagePath = `brands/${brand.id}/payout-proof-${Date.now()}.${fileExtension}`;
-    const targetUrl = `${supabaseUrl.replace(/\/+$/, '')}/storage/v1/object/${bucket}/${storagePath}`;
+      contentLength,
+      maxSizeBytes: BRAND_LIMITS.MAX_PROOF_SIZE_BYTES,
+    };
+    const isUploaded = await StreamImageUploadToStorage(req, uploadOptions);
 
-    const supabaseResponse = await fetch(targetUrl, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${serviceRoleKey}`,
-        apikey: serviceRoleKey,
-        'Content-Type': rawContentType,
-        'x-upsert': 'true',
-      },
-      body: webStream,
-      duplex: 'half',
-    });
-
-    if (!supabaseResponse.ok) {
-      const errorDetail = await supabaseResponse.text();
-      console.error('[Supabase Storage Upload Brand Payout Proof Error]', supabaseResponse.status, errorDetail);
+    if (!isUploaded) {
       SendError(res, BRAND_MESSAGES.STORAGE_UPLOAD_FAILED, 502);
       return;
     }

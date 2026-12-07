@@ -44,7 +44,6 @@ export const ALLOWED_THUMBNAIL_HOST_SUFFIXES = [
   'ytimg.com',
   'ggpht.com',
   'googleusercontent.com',
-  'supabase.co',
 ] as const;
 
 export const SUBMISSION_PLATFORM_DISPLAY_NAMES: Record<Platform, string> = {

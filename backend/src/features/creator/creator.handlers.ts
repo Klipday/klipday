@@ -1,5 +1,3 @@
-import { Readable } from 'node:stream';
-import { TransformStream } from 'node:stream/web';
 import type { NextFunction, Request, Response } from 'express';
 import { Prisma } from '../../generated/prisma/client.js';
 import {
@@ -13,7 +11,8 @@ import {
 } from '../../generated/prisma/enums.js';
 import { SendError, SendSuccess } from '../../utils/api-response.js';
 import { prisma } from '../../utils/prisma.js';
-import { ResolvePublicStorageBucket } from '../../services/supabase.js';
+import { BuildPublicObjectKey, IsObjectStorageConfigured } from '../../services/object-storage.js';
+import { BuildPublicFileUrl, StreamImageUploadToStorage } from '../storage/storage.helper.js';
 import { CalculateTargetReward } from '../admin/admin.helper.js';
 import {
   ALLOWED_AVATAR_MIME_TYPES,
@@ -275,63 +274,6 @@ export async function UpdateCreatorProfile(
 }
 
 /**
- * Inspects initial file bytes to identify genuine JPEG, PNG, or WEBP signatures
- * to prevent Content-Type spoofing on creator avatar uploads.
- *
- * @param bytes - Leading header bytes buffered from the upload stream.
- * @returns Detected canonical extension ('jpg' | 'png' | 'webp'), or null if unrecognized.
- */
-function DetectAvatarImageMagicBytes(bytes: Uint8Array): 'jpg' | 'png' | 'webp' | null {
-  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
-    return 'jpg';
-  }
-  if (
-    bytes.length >= 8 &&
-    bytes[0] === 0x89 &&
-    bytes[1] === 0x50 &&
-    bytes[2] === 0x4e &&
-    bytes[3] === 0x47 &&
-    bytes[4] === 0x0d &&
-    bytes[5] === 0x0a &&
-    bytes[6] === 0x1a &&
-    bytes[7] === 0x0a
-  ) {
-    return 'png';
-  }
-  if (
-    bytes.length >= 12 &&
-    bytes[0] === 0x52 &&
-    bytes[1] === 0x49 &&
-    bytes[2] === 0x46 &&
-    bytes[3] === 0x46 &&
-    bytes[8] === 0x57 &&
-    bytes[9] === 0x45 &&
-    bytes[10] === 0x42 &&
-    bytes[11] === 0x50
-  ) {
-    return 'webp';
-  }
-  return null;
-}
-
-/**
- * Concatenates buffered header chunks into a single Uint8Array for magic-byte inspection.
- *
- * @param chunks - Header chunks buffered from the stream.
- * @param totalLength - Combined byte length across chunks.
- * @returns Single contiguous Uint8Array.
- */
-function MergeAvatarHeaderChunks(chunks: Uint8Array[], totalLength: number): Uint8Array {
-  const merged = new Uint8Array(totalLength);
-  let offset = 0;
-  for (const chunk of chunks) {
-    merged.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return merged;
-}
-
-/**
  * Unwraps stream validation error tokens (including Undici fetch cause wrappers).
  *
  * @param error - Unknown caught error object.
@@ -358,7 +300,7 @@ function ExtractAvatarStreamValidationCode(
 
 /**
  * Handles `POST /creator/profile/avatar`:
- * Streams custom avatar photo directly to Supabase Storage with chunk-based byte counting (DoS defense).
+ * Streams custom avatar photo directly to object storage with chunk-based byte counting (DoS defense).
  *
  * @param req - Express request with raw image stream.
  * @param res - Express response.
@@ -416,96 +358,28 @@ export async function UploadCreatorAvatar(
       return;
     }
 
-    const supabaseUrl = process.env.SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const bucket = ResolvePublicStorageBucket();
+    const storagePath = `creators/${creator.id}/avatar-${Date.now()}.${fileExtension}`;
+    const publicUrl = BuildPublicFileUrl(storagePath);
 
-    if (!supabaseUrl || !serviceRoleKey) {
+    if (!IsObjectStorageConfigured() || !publicUrl) {
       SendError(res, CREATOR_MESSAGES.STORAGE_CONFIG_MISSING, 500);
       return;
     }
 
-    let bytesReceived = 0;
-    let headerValidated = false;
-    let headerBufferedLength = 0;
-    let headerChunks: Uint8Array[] = [];
+    const objectKey = BuildPublicObjectKey(storagePath);
+    const uploadOptions = {
+      objectKey,
+      contentType: rawContentType,
+      fileExtension,
+      contentLength,
+      maxSizeBytes: CREATOR_LIMITS.MAX_AVATAR_SIZE_BYTES,
+    };
+    const isUploaded = await StreamImageUploadToStorage(req, uploadOptions);
 
-    const streamValidator = new TransformStream<Uint8Array, Uint8Array>({
-      transform(chunk, controller) {
-        bytesReceived += chunk.byteLength;
-        if (bytesReceived > CREATOR_LIMITS.MAX_AVATAR_SIZE_BYTES) {
-          controller.error(new Error('FILE_SIZE_EXCEEDED'));
-          return;
-        }
-
-        if (headerValidated) {
-          controller.enqueue(chunk);
-          return;
-        }
-
-        headerChunks.push(chunk);
-        headerBufferedLength += chunk.byteLength;
-
-        if (headerBufferedLength >= CREATOR_LIMITS.IMAGE_SIGNATURE_HEADER_BYTES) {
-          const mergedHeader = MergeAvatarHeaderChunks(headerChunks, headerBufferedLength);
-          const detectedExt = DetectAvatarImageMagicBytes(mergedHeader);
-          if (detectedExt !== fileExtension) {
-            controller.error(new Error('INVALID_IMAGE_SIGNATURE'));
-            return;
-          }
-
-          headerValidated = true;
-          headerChunks = [];
-          controller.enqueue(mergedHeader);
-        }
-      },
-      flush(controller) {
-        if (headerValidated) {
-          return;
-        }
-
-        if (headerBufferedLength === 0) {
-          controller.error(new Error('INVALID_IMAGE_SIGNATURE'));
-          return;
-        }
-
-        const mergedHeader = MergeAvatarHeaderChunks(headerChunks, headerBufferedLength);
-        const detectedExt = DetectAvatarImageMagicBytes(mergedHeader);
-        if (detectedExt !== fileExtension) {
-          controller.error(new Error('INVALID_IMAGE_SIGNATURE'));
-          return;
-        }
-
-        headerValidated = true;
-        headerChunks = [];
-        controller.enqueue(mergedHeader);
-      },
-    });
-
-    const webStream = Readable.toWeb(req).pipeThrough(streamValidator);
-    const storagePath = `creators/${creator.id}/avatar-${Date.now()}.${fileExtension}`;
-    const targetUrl = `${supabaseUrl.replace(/\/+$/, '')}/storage/v1/object/${bucket}/${storagePath}`;
-
-    const supabaseResponse = await fetch(targetUrl, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${serviceRoleKey}`,
-        apikey: serviceRoleKey,
-        'Content-Type': rawContentType,
-        'x-upsert': 'true',
-      },
-      body: webStream,
-      duplex: 'half',
-    });
-
-    if (!supabaseResponse.ok) {
-      const errorDetail = await supabaseResponse.text();
-      console.error('[Supabase Storage Upload Creator Avatar Error]', supabaseResponse.status, errorDetail);
+    if (!isUploaded) {
       SendError(res, CREATOR_MESSAGES.STORAGE_UPLOAD_FAILED, 502);
       return;
     }
-
-    const publicUrl = `${supabaseUrl.replace(/\/+$/, '')}/storage/v1/object/public/${bucket}/${storagePath}`;
 
     const updateAvatarQuery = {
       where: { id: creator.id },

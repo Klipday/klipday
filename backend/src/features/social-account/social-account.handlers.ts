@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { Platform, Role, Status } from '../../generated/prisma/enums.js';
 import { SendError, SendSuccess } from '../../utils/api-response.js';
 import { prisma } from '../../utils/prisma.js';
-import { PersistSocialAvatarToStorage } from '../../services/supabase.js';
+import { PersistSocialAvatarToStorage } from '../storage/storage.remote-images.js';
 import {
   GetInstagramRecentReels,
   GetInstagramUserProfile,

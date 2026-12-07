@@ -144,7 +144,7 @@ export const BRAND_MESSAGES = {
   UNSUPPORTED_FILE_TYPE: 'Format file tidak didukung. Harap unggah gambar JPG, PNG, atau WEBP.',
   INVALID_IMAGE_SIGNATURE: 'Isi berkas gambar tidak sesuai dengan format yang dipilih (JPG, PNG, atau WEBP).',
   CONTENT_LENGTH_REQUIRED: 'Header Content-Length diperlukan untuk unggahan berkas.',
-  STORAGE_CONFIG_MISSING: 'Konfigurasi cloud storage Supabase belum diatur.',
+  STORAGE_CONFIG_MISSING: 'Penyimpanan file belum dikonfigurasi di server.',
   STORAGE_UPLOAD_FAILED: 'Gagal mengunggah berkas ke cloud storage.',
   INVALID_INPUT: 'Data input tidak valid.',
   COMPANY_NAME_MIN_LENGTH: 'Nama brand minimal 2 karakter.',

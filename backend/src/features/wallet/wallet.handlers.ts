@@ -1,9 +1,4 @@
-import { Readable } from 'node:stream';
-import {
-  CreateImageValidationStream,
-  ExtractStreamValidationErrorCode,
-} from '../../utils/image-stream.js';
-import { TransformStream } from 'node:stream/web';
+import { ExtractStreamValidationErrorCode } from '../../utils/image-stream.js';
 import type { NextFunction, Request, Response } from 'express';
 import { Prisma } from '../../generated/prisma/client.js';
 import {
@@ -20,8 +15,12 @@ import {
 import { SendError, SendSuccess } from '../../utils/api-response.js';
 import { prisma } from '../../utils/prisma.js';
 import { PRIVATE_FILE_SCOPES, STORAGE_MESSAGES } from '../storage/storage.constants.js';
-import { BuildPrivateFileUrl, ResolveOwnedPrivateFileUrl } from '../storage/storage.helper.js';
-import { ResolvePrivateStorageBucket } from '../../services/supabase.js';
+import {
+  BuildPrivateFileUrl,
+  ResolveOwnedPrivateFileUrl,
+  StreamImageUploadToStorage,
+} from '../storage/storage.helper.js';
+import { BuildPrivateObjectKey, IsObjectStorageConfigured } from '../../services/object-storage.js';
 import { NotifyAdminPendingItem } from '../../services/notification/notification.dispatcher.js';
 import {
   ALLOWED_PROOF_MIME_TYPES,
@@ -426,7 +425,7 @@ export async function GetBrandTransactions(
 
 /**
  * Handles `POST /wallet/top-up/proof`: streams and uploads top-up payment proof image
- * directly to Supabase storage with byte size limit guard.
+ * directly to object storage with byte size limit guard.
  *
  * @param req - Express request with raw image stream.
  * @param res - Express response object.
@@ -470,38 +469,24 @@ export async function UploadTopUpProof(
       return;
     }
 
-    const supabaseUrl = process.env.SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const bucket = ResolvePrivateStorageBucket();
+    const storagePath = `wallet/${account.sub}/top-up-proof-${Date.now()}.${fileExtension}`;
 
-    if (!supabaseUrl || !serviceRoleKey || !bucket) {
+    if (!IsObjectStorageConfigured()) {
       SendError(res, WALLET_MESSAGES.STORAGE_CONFIG_MISSING, 500);
       return;
     }
 
-    const streamValidator = CreateImageValidationStream(
-      TOP_UP_LIMITS.MAX_PROOF_SIZE_BYTES,
+    const objectKey = BuildPrivateObjectKey(storagePath);
+    const uploadOptions = {
+      objectKey,
+      contentType: rawContentType,
       fileExtension,
-    );
-    const webStream = Readable.toWeb(req).pipeThrough(streamValidator);
-    const storagePath = `wallet/${account.sub}/top-up-proof-${Date.now()}.${fileExtension}`;
-    const targetUrl = `${supabaseUrl.replace(/\/+$/, '')}/storage/v1/object/${bucket}/${storagePath}`;
+      contentLength,
+      maxSizeBytes: TOP_UP_LIMITS.MAX_PROOF_SIZE_BYTES,
+    };
+    const isUploaded = await StreamImageUploadToStorage(req, uploadOptions);
 
-    const supabaseResponse = await fetch(targetUrl, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${serviceRoleKey}`,
-        apikey: serviceRoleKey,
-        'Content-Type': rawContentType,
-        'x-upsert': 'true',
-      },
-      body: webStream,
-      duplex: 'half',
-    });
-
-    if (!supabaseResponse.ok) {
-      const errorDetail = await supabaseResponse.text();
-      console.error('[Supabase Storage Upload Top-Up Proof Error]', supabaseResponse.status, errorDetail);
+    if (!isUploaded) {
       SendError(res, WALLET_MESSAGES.STORAGE_UPLOAD_FAILED, 502);
       return;
     }
