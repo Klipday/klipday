@@ -28,7 +28,7 @@ export function HelpHeader({ activeTab, onTabChange, className = '' }: HelpHeade
           FAQ &amp; Peraturan Klipday
         </h1>
         <p className="mx-auto max-w-xl text-xs leading-relaxed text-zinc-400 sm:text-sm">
-          Pelajari standar layanan terkelola, hak dan kewajiban Brand maupun Clipper, target SLA, serta jawaban atas pertanyaan umum ekosistem Klipday.
+          Pelajari aturan yang berlaku bagi Brand dan Clipper, cara views dan reward dihitung, serta jawaban atas pertanyaan yang sering muncul.
         </p>
       </div>
 

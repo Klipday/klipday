@@ -3,7 +3,7 @@ import type { LegalDocumentSection } from '../types';
 /**
  * Last revision date for the Privacy Policy.
  */
-export const PRIVACY_LAST_UPDATED = '23 November 2026';
+export const PRIVACY_LAST_UPDATED = '7 Desember 2026';
 
 /**
  * Official privacy and data protection contact email.
@@ -11,234 +11,262 @@ export const PRIVACY_LAST_UPDATED = '23 November 2026';
 export const PRIVACY_CONTACT_EMAIL = 'privacy@klipday.com';
 
 /**
- * Structured sections for Klipday Privacy Policy (Kebijakan Privasi),
- * aligned with UU PDP No. 27 Tahun 2022 and KlipDay — Model Bisnis dan Standar Operasional (BM-001).
+ * Structured sections for the Klipday Privacy Policy (Kebijakan Privasi), aligned with
+ * UU PDP No. 27 Tahun 2022. Every clause mirrors the data the platform actually stores,
+ * who can see it, and which services receive it, so update it together with the code.
  */
 export const PRIVACY_SECTIONS: readonly LegalDocumentSection[] = [
   {
     id: 'pernyataan-umum',
-    title: '1. Pernyataan Umum & Kepatuhan Regulasi',
+    title: '1. Pernyataan Umum',
     shortTitle: '1. Pernyataan Umum',
-    description:
-      'Komitmen Klipday sebagai agensi dan platform layanan clipping terkelola dalam melindungi data pribadi sesuai UU PDP No. 27/2022.',
+    description: 'Dasar hukum dan ruang lingkup kebijakan privasi Klipday.',
     clauses: [
       {
         id: 'privacy-1-1',
         title: '1.1 Kepatuhan terhadap UU No. 27 Tahun 2022 (UU PDP)',
         content:
-          'Klipday berkomitmen penuh melindungi privasi dan kerahasiaan data seluruh Clipper, Klien/Brand, maupun pengunjung platform. Kebijakan Privasi ini disusun mengacu pada Undang-Undang Republik Indonesia Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP), dengan Klipday bertindak sebagai Pengendali Data Pribadi.',
+          'Kebijakan Privasi ini disusun mengacu pada Undang-Undang Republik Indonesia Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi. Klipday bertindak sebagai Pengendali Data Pribadi atas data yang diproses di platform.',
       },
       {
         id: 'privacy-1-2',
-        title: '1.2 Ruang Lingkup Penerapan',
+        title: '1.2 Ruang Lingkup',
         content:
-          'Kebijakan ini berlaku atas pemrosesan data pribadi selama proses onboarding mitra clipper, pendaftaran dan pengelolaan kampanye Brand, QA konten, pelacakan performa tayangan, validasi rekening pencairan, serta administrasi perpajakan dan pembayaran.',
+          'Kebijakan ini berlaku bagi Brand, Clipper, dan pengunjung situs Klipday, mencakup pendaftaran akun, pembuatan dan pembayaran kampanye, pengiriman dan review video, penghitungan views dan reward, serta dompet dan penarikan saldo.',
       },
     ],
-    callout: {
-      title: 'Prinsip Kerahasiaan Data & Perlindungan Antar-Pihak',
-      description:
-        'Data pribadi dan finansial clipper disimpan secara privat oleh tim operasional Klipday dan tidak dibagikan ke Brand untuk keperluan di luar pelaporan kinerja kampanye yang sah.',
-    },
   },
   {
     id: 'data-yang-dikumpulkan',
-    title: '2. Data Pribadi & Operasional yang Dikumpulkan',
+    title: '2. Data yang Dikumpulkan',
     shortTitle: '2. Data Dikumpulkan',
-    description:
-      'Kategori data yang dikumpulkan secara terukur sesuai kebutuhan operasional layanan terkelola Klipday (BM-001 Bab 10, 13 & 14).',
+    description: 'Jenis data yang disimpan Klipday sesuai fitur yang kamu gunakan.',
     clauses: [
       {
         id: 'privacy-2-1',
-        title: '2.1 Data Identitas, Profil Mitra & Kinerja',
-        content:
-          'Data identitas dan profil operasional dikumpulkan untuk keperluan kontrak, verifikasi usia dewasa, dan penempatan kampanye:',
+        title: '2.1 Data Akun',
+        content: 'Data yang dibutuhkan untuk membuat dan mengamankan akun:',
         bulletPoints: [
-          'Nama lengkap sesuai identitas resmi atau nama badan usaha klien.',
-          'Tanggal lahir untuk memverifikasi kelayakan usia minimum 18 tahun.',
-          'Riwayat verifikasi akun, skor kinerja, dan tier keanggotaan dalam jaringan clipper terkurasi.',
+          'Alamat email dan kata sandi yang disimpan dalam bentuk hash, bukan teks asli.',
+          'Peran akun sebagai Brand atau Clipper serta status verifikasi email.',
         ],
       },
       {
         id: 'privacy-2-2',
-        title: '2.2 Data Kontak & Koordinasi Account Management',
-        content:
-          'Data komunikasi digunakan untuk pengiriman OTP, koordinasi Account Manager, penyampaian statement pendapatan, dan pemberitahuan revisi atau sanggah:',
+        title: '2.2 Data Profil Clipper',
+        content: 'Data yang diisi Clipper di halaman profil:',
         bulletPoints: [
-          'Alamat email aktif untuk autentikasi akun dan pengiriman dokumen/invoice/statement.',
-          'Nomor telepon seluler atau WhatsApp resmi (format awalan kode negara 62).',
+          'Nama lengkap, foto profil, nomor WhatsApp berawalan 62, lokasi, bio, dan kategori konten.',
+          'Tanggal lahir, yang hanya dipakai untuk memastikan usia minimal 18 tahun.',
         ],
       },
       {
         id: 'privacy-2-3',
-        title: '2.3 Data Finansial, Validasi Rekening & Perpajakan',
+        title: '2.3 Data Profil Brand',
         content:
-          'Data keuangan dikumpulkan secara terpusat sebelum payout untuk mencegah kesalahan transfer dan memenuhi kewajiban pajak:',
-        bulletPoints: [
-          'Nama bank nasional atau penyedia uang elektronik (e-wallet) serta nomor rekening/akun tujuan payout.',
-          'Nama resmi pemilik rekening yang wajib cocok dengan identitas akun terdaftar.',
-          'Foto bukti kepemilikan rekening (halaman buku tabungan atau tangkapan layar profil e-wallet) untuk validasi KYC terpusat.',
-          'Informasi administratif perpajakan yang diperlukan untuk pemotongan serta penerbitan bukti potong PPh Pasal 21 dan PPh Pasal 23.',
-        ],
+          'Nama perusahaan, logo, industri, lokasi, nomor telepon berawalan 62, situs web, deskripsi, serta akun media sosial resmi yang diisi Brand.',
       },
       {
         id: 'privacy-2-4',
-        title: '2.4 Data Akun Media Sosial & Bukti Pelacakan Tayangan',
-        content:
-          'Data media sosial yang diproses selama pelaksanaan kampanye:',
+        title: '2.4 Data Akun Media Sosial & Video',
+        content: 'Data yang diproses saat Clipper menghubungkan akun dan mengirim video:',
         bulletPoints: [
-          'Nama pengguna (username) dan tautan profil publik pada TikTok, Instagram Reels, atau YouTube Shorts.',
-          'Token verifikasi kepemilikan sementara (KD-XXXX) atau bukti kepemilikan akun saat proses verifikasi.',
-          'Tautan unggahan klip, statistik tayangan, interaksi publik, serta tangkapan layar bukti performa dashboard saat cut-off.',
+          'Username, ID pengguna, foto profil, dan jumlah pengikut dari akun TikTok, Instagram, atau YouTube yang dihubungkan.',
+          'Isi bio publik dan kode verifikasi KD-XXXX selama proses verifikasi akun.',
+          'Daftar video publik terbaru di akun tersebut saat Clipper memilih video untuk dikirim.',
+          'Tautan, caption, thumbnail, dan jumlah views dari video yang dikirim ke kampanye.',
         ],
       },
       {
         id: 'privacy-2-5',
-        title: '2.5 Data Teknis & Log Keamanan Sistem',
-        content:
-          'Informasi teknis yang tercatat otomatis untuk menjaga integritas sistem, keamanan akun, dan pencegahan manipulasi trafik:',
+        title: '2.5 Data Keuangan',
+        content: 'Data yang dibutuhkan untuk pembayaran, top up, dan penarikan saldo:',
         bulletPoints: [
-          'Alamat Protokol Internet (IP address), jenis peramban, dan perangkat akses.',
-          'Catatan waktu login, perubahan data pembayaran, dan log audit investigasi anti-fraud.',
+          'Nama bank atau e-wallet, nomor rekening, dan nama pemilik rekening tujuan penarikan.',
+          'Foto bukti kepemilikan rekening untuk verifikasi oleh Admin.',
+          'Nama bank pengirim, nama pemilik rekening pengirim, dan foto bukti transfer untuk top up dan pembayaran kampanye.',
+          'Riwayat saldo, transaksi, reward, dan penarikan di dompet Klipday.',
         ],
+      },
+      {
+        id: 'privacy-2-6',
+        title: '2.6 Data Teknis',
+        content:
+          'Alamat IP diproses untuk membatasi percobaan masuk dan permintaan yang berlebihan. Klipday tidak memasang alat analitik atau pelacak iklan pihak ketiga di situsnya.',
       },
     ],
   },
   {
     id: 'tujuan-pengolahan',
-    title: '3. Dasar Hukum & Tujuan Pengolahan Data',
+    title: '3. Tujuan Pengolahan Data',
     shortTitle: '3. Tujuan Pengolahan',
-    description:
-      'Tujuan sah pengolahan data dalam penyelenggaraan kampanye terkelola, QA, rekonsiliasi keuangan, dan kepatuhan hukum.',
+    description: 'Untuk apa saja data tersebut digunakan.',
     clauses: [
       {
         id: 'privacy-3-1',
-        title: '3.1 Pelaksanaan Kampanye Terkelola & Pelaporan Kinerja',
+        title: '3.1 Menjalankan Layanan',
         content:
-          'Mengelola onboarding Brand dan Clipper, mencocokkan profil clipper dengan vertikal kampanye, memverifikasi tautan klip melalui QA reviewer, serta mengunci statistik performa saat cut-off untuk menyusun BAST/laporan kepada Brand.',
+          'Data digunakan untuk membuat dan mengamankan akun, memverifikasi email dan kepemilikan akun media sosial, menampilkan kampanye, memproses pengiriman dan review video, serta mengirim notifikasi dan email terkait aktivitas akun.',
       },
       {
         id: 'privacy-3-2',
-        title: '3.2 Audit Keaslian Tayangan, Masa Sanggah & Anti-Fraud',
+        title: '3.2 Menghitung Views & Reward',
         content:
-          'Memeriksa keaslian pertumbuhan tayangan dan interaksi guna mendeteksi trafik bot, view farm, boosting berbayar tidak sah, atau duplikasi akun, serta menindaklanjuti klaim keberatan selama masa sanggah.',
+          'Tautan video dan akun media sosial digunakan untuk memastikan video diunggah oleh akun Clipper, mencegah video yang sama dikirim dua kali, serta memperbarui jumlah views setiap hari untuk menghitung reward.',
       },
       {
         id: 'privacy-3-3',
-        title: '3.3 Eksekusi Pembayaran & Administrasi Perpajakan',
+        title: '3.3 Memproses Pembayaran & Penarikan',
         content:
-          'Memvalidasi kecocokan identitas rekening/e-wallet sebelum disbursement, mengeksekusi transfer massal atau payout berkala beserta slip rincian pembayaran, dan memenuhi kewajiban pelaporan serta pemotongan PPh Pasal 21/23 sesuai ketentuan fiskal Indonesia.',
+          'Data keuangan digunakan untuk mencocokkan pembayaran Brand, memverifikasi kepemilikan rekening, memeriksa kecocokan nama pemilik rekening dengan nama di profil, dan mentransfer saldo yang ditarik.',
+      },
+      {
+        id: 'privacy-3-4',
+        title: '3.4 Memeriksa Batas Usia',
+        content:
+          'Tanggal lahir Clipper hanya digunakan untuk memastikan pengguna berusia minimal 18 tahun dan tidak ditampilkan kepada Brand maupun publik.',
+      },
+    ],
+  },
+  {
+    id: 'pihak-yang-melihat-data',
+    title: '4. Siapa yang Dapat Melihat Data',
+    shortTitle: '4. Akses Data',
+    description: 'Data yang terlihat oleh Brand, Admin, dan publik.',
+    clauses: [
+      {
+        id: 'privacy-4-1',
+        title: '4.1 Yang Dilihat Brand',
+        content:
+          'Untuk video yang dikirim ke kampanyenya, Brand dapat melihat nama lengkap dan foto profil Clipper, username akun media sosial, tautan dan caption video, serta jumlah views dan reward. Brand tidak dapat melihat email, nomor WhatsApp, tanggal lahir, rekening, maupun dokumen keuangan Clipper.',
+      },
+      {
+        id: 'privacy-4-2',
+        title: '4.2 Yang Dilihat Admin',
+        content:
+          'Admin Klipday dapat melihat data akun, profil, rekening, dan bukti transfer sejauh dibutuhkan untuk memeriksa kampanye, memverifikasi pembayaran dan rekening, menyelesaikan kampanye, dan memproses penarikan.',
+      },
+      {
+        id: 'privacy-4-3',
+        title: '4.3 Yang Terlihat Publik',
+        content:
+          'Informasi kampanye seperti judul, nama dan logo Brand, brief, tarif CPM, dan sisa budget dapat dilihat oleh Clipper yang menjelajahi kampanye. Video yang dikirim Clipper memang sudah publik di platform media sosial masing masing.',
       },
     ],
   },
   {
     id: 'penyimpanan-keamanan',
-    title: '4. Penyimpanan, Retensi & Keamanan Data',
-    shortTitle: '4. Keamanan Data',
-    description:
-      'Standar enkripsi kredensial, penyimpanan terisolasi untuk dokumen verifikasi keuangan, serta perlindungan privasi antar-pengguna.',
+    title: '5. Penyimpanan & Keamanan Data',
+    shortTitle: '5. Keamanan Data',
+    description: 'Lokasi penyimpanan, cara Klipday melindungi data, dan masa penyimpanan.',
     clauses: [
       {
-        id: 'privacy-4-1',
-        title: '4.1 Enkripsi Kredensial, Token & Jalur Transmisi',
+        id: 'privacy-5-1',
+        title: '5.1 Lokasi Penyimpanan',
         content:
-          'Kata sandi akun diamankan dengan algoritma hash kriptografis bcrypt, seluruh pertukaran data melalui TLS terenkripsi, dan token autentikasi/OTP di-hash menggunakan SHA-256 dengan masa berlaku singkat.',
+          'Server dan database Klipday berjalan di layanan cloud Railway wilayah Singapura, dan file disimpan di penyimpanan Railway. Dengan menggunakan Klipday, pengguna memahami bahwa datanya diproses di luar wilayah Indonesia dengan perlindungan sebagaimana dijelaskan dalam kebijakan ini.',
       },
       {
-        id: 'privacy-4-2',
-        title: '4.2 Penyimpanan Privat Dokumen Verifikasi Rekening (KYC)',
+        id: 'privacy-5-2',
+        title: '5.2 Perlindungan Data',
         content:
-          'Foto bukti kepemilikan rekening bank atau profil e-wallet disimpan di cloud storage privat tanpa akses publik dan hanya dapat ditinjau secara terbatas oleh tim operasional/Administrator berwenang untuk proses verifikasi keuangan.',
+          'Kata sandi disimpan dalam bentuk hash, kode verifikasi email dan token atur ulang kata sandi disimpan dalam bentuk hash dengan masa berlaku singkat, dan seluruh komunikasi dengan situs berjalan melalui koneksi terenkripsi HTTPS. Database hanya dapat diakses melalui jaringan privat server Klipday.',
       },
       {
-        id: 'privacy-4-3',
-        title: '4.3 Perlindungan Data Clipper terhadap Klien & Jaminan Tanpa Penjualan Data',
+        id: 'privacy-5-3',
+        title: '5.3 Penyimpanan Bukti Keuangan',
         content:
-          'Sesuai standar operasional BM-001 Bab 13.5.7, Klipday membatasi akses data pribadi clipper dan melarang keras pihak Brand menghubungi clipper secara langsung di luar jalur Klipday untuk mengubah kesepakatan kampanye. Klipday tidak pernah menjual, menyewakan, atau memperdagangkan data pribadi pengguna kepada pihak ketiga mana pun.',
+          'Bukti kepemilikan rekening dan bukti transfer disimpan di penyimpanan privat yang tidak dapat diakses publik. Setiap kali dibuka, sistem memeriksa ulang bahwa yang membuka adalah pemilik data atau Admin, lalu memberi tautan sementara yang berlaku 60 detik. Foto profil, logo, dan thumbnail video disimpan sebagai file publik.',
       },
       {
-        id: 'privacy-4-4',
-        title: '4.4 Masa Retensi Data Operasional & Fiskal',
+        id: 'privacy-5-4',
+        title: '5.4 Masa Penyimpanan',
         content:
-          'Data profil disimpan selama akun berstatus aktif. Catatan transaksi keuangan, rekonsiliasi invoice, bukti transfer disbursement, serta bukti potong pajak disimpan sekurang-kurangnya 5 (lima) tahun atau sesuai batas waktu ketentuan pembukuan dan perpajakan di Indonesia.',
+          'Data profil disimpan selama akun aktif. Catatan kampanye, video, dan transaksi keuangan tetap disimpan setelah akun ditutup karena dibutuhkan untuk pembukuan dan penyelesaian perselisihan.',
+      },
+      {
+        id: 'privacy-5-5',
+        title: '5.5 Tidak Ada Penjualan Data',
+        content:
+          'Klipday tidak menjual, menyewakan, atau memperdagangkan data pribadi pengguna kepada pihak mana pun.',
       },
     ],
   },
   {
     id: 'pembagian-data',
-    title: '5. Pembagian Data kepada Mitra Resmi & Pihak Berwenang',
-    shortTitle: '5. Pembagian Data',
-    description:
-      'Lingkup terbatas pembagian data yang diperlukan untuk pembayaran, pelaporan klien, dan kepatuhan regulasi.',
+    title: '6. Layanan Pihak Ketiga & Pihak Berwenang',
+    shortTitle: '6. Pihak Ketiga',
+    description: 'Layanan pihak ketiga yang menerima data untuk menjalankan fitur Klipday.',
     clauses: [
       {
-        id: 'privacy-5-1',
-        title: '5.1 Bank Korporat & Penyedia Jasa Pembayaran Berizin',
-        content:
-          'Data rekening/e-wallet dan nominal pembayaran diteruskan secara aman melalui rekonsiliasi CSV terenkripsi atau integrasi resmi kepada perbankan korporat (seperti BCA BizChannel atau Mandiri MCM) maupun penyedia layanan disbursement dan payment gateway berizin Bank Indonesia (seperti Xendit, Midtrans, atau Oy!) semata-mata untuk mengeksekusi pencairan atau penerimaan dana.',
+        id: 'privacy-6-1',
+        title: '6.1 Layanan yang Digunakan',
+        content: 'Klipday membagikan data seperlunya kepada layanan berikut:',
+        bulletPoints: [
+          'Railway, sebagai penyedia server, database, dan penyimpanan file.',
+          'ScrapeCreators, untuk membaca data publik akun media sosial dan video, seperti bio, daftar video, dan jumlah views, berdasarkan username atau tautan video.',
+          'Penyedia layanan email, untuk mengirim kode verifikasi, tautan atur ulang kata sandi, dan notifikasi.',
+        ],
       },
       {
-        id: 'privacy-5-2',
-        title: '5.2 Pelaporan Performa Kampanye kepada Brand',
+        id: 'privacy-6-2',
+        title: '6.2 Transfer Dana',
         content:
-          'Brand hanya menerima laporan performa kampanye yang relevan berupa username publik sosial media yang berpartisipasi, tautan unggahan klip, dan statistik tayangan tanpa menyertakan dokumen KYC privat, nomor rekening, atau kontak pribadi clipper.',
+          'Penarikan saldo ditransfer oleh Admin ke rekening tujuan melalui bank. Data rekening tujuan dan nominal penarikan digunakan untuk keperluan transfer tersebut.',
       },
       {
-        id: 'privacy-5-3',
-        title: '5.3 Kewajiban Pajak & Perintah Hukum yang Sah',
+        id: 'privacy-6-3',
+        title: '6.3 Perintah Hukum',
         content:
-          'Data transaksi yang diwajibkan hukum dapat diproses dalam rangka pelaporan perpajakan (PPh 21/23) oleh konsultan atau otoritas pajak resmi, maupun dibuka apabila terdapat perintah sah dari pengadilan atau lembaga penegak hukum Republik Indonesia.',
+          'Data dapat dibuka apabila terdapat perintah yang sah dari pengadilan atau lembaga penegak hukum Republik Indonesia.',
       },
     ],
   },
   {
     id: 'hak-subjek-data',
-    title: '6. Hak Subjek Data Pribadi (Pasal 5–14 UU PDP)',
-    shortTitle: '6. Hak Subjek Data',
-    description:
-      'Hak pengguna untuk mengakses, memperbaiki, menghapus, maupun menarik persetujuan pemrosesan data.',
+    title: '7. Hak Pemilik Data',
+    shortTitle: '7. Hak Pemilik Data',
+    description: 'Hak pengguna atas data pribadinya menurut UU PDP.',
     clauses: [
       {
-        id: 'privacy-6-1',
-        title: '6.1 Hak Informasi, Akses & Perbaikan Data',
+        id: 'privacy-7-1',
+        title: '7.1 Akses & Perbaikan Data',
         content:
-          'Pengguna berhak memperoleh kejelasan tujuan pemrosesan data, mengakses salinan ringkasan data profilnya, serta memperbaiki atau memperbarui data kontak dan informasi rekening yang tidak akurat (perubahan data rekening diproses maksimal 2 hari kerja).',
+          'Pengguna dapat melihat dan memperbarui data profil serta rekening penarikan langsung di halaman profil dan dompet. Rekening yang baru ditambahkan perlu diverifikasi ulang oleh Admin.',
       },
       {
-        id: 'privacy-6-2',
-        title: '6.2 Hak Penghapusan Data & Penarikan Persetujuan',
+        id: 'privacy-7-2',
+        title: '7.2 Penghapusan Data & Penarikan Persetujuan',
         content:
-          'Pengguna dapat mengajukan penutupan akun, penghapusan data pribadi, atau penarikan persetujuan pemrosesan data tertentu dengan menghubungi Klipday, sepanjang tidak bertentangan dengan kewajiban penyelesaian kontrak kampanye aktif serta retensi pembukuan dan pajak yang diwajibkan undang-undang.',
+          'Pengguna dapat meminta penutupan akun, penghapusan data pribadi, atau penarikan persetujuan pemrosesan data dengan menghubungi Klipday, sepanjang tidak bertentangan dengan kampanye yang masih berjalan, saldo yang belum diselesaikan, atau catatan keuangan yang wajib disimpan.',
       },
     ],
   },
   {
     id: 'penggunaan-cookies',
-    title: '7. Penggunaan Kuki (Cookies) & Penyimpanan Sesi',
-    shortTitle: '7. Kuki & Sesi',
-    description:
-      'Penggunaan kuki autentikasi esensial untuk menjaga keamanan sesi pengguna.',
+    title: '8. Kuki (Cookies)',
+    shortTitle: '8. Kuki',
+    description: 'Kuki yang digunakan untuk menjaga sesi masuk.',
     clauses: [
       {
-        id: 'privacy-7-1',
-        title: '7.1 Kuki Esensial & Keamanan Sesi',
+        id: 'privacy-8-1',
+        title: '8.1 Kuki Sesi',
         content:
-          'Klipday menggunakan kuki HTTP-only dan penyimpanan sesi esensial untuk menjaga keamanan sesi masuk serta melindungi akun dari penyalahgunaan lintas situs, tanpa memasang kuki pelacak iklan pihak ketiga.',
+          'Klipday menggunakan kuki HTTP only untuk menyimpan sesi masuk selama 24 jam. Klipday tidak menggunakan kuki pelacak iklan atau analitik pihak ketiga.',
       },
     ],
   },
   {
     id: 'kontak-privasi',
-    title: '8. Kontak & SLA Permohonan Privasi',
-    shortTitle: '8. Kontak Privasi',
-    description:
-      'Saluran resmi korespondensi privasi dan target waktu tanggapan tim Klipday.',
+    title: '9. Kontak Privasi',
+    shortTitle: '9. Kontak Privasi',
+    description: 'Cara menghubungi Klipday terkait data pribadi.',
     clauses: [
       {
-        id: 'privacy-8-1',
-        title: '8.1 Saluran Permohonan Data & Waktu Tanggapan',
+        id: 'privacy-9-1',
+        title: '9.1 Saluran Permohonan',
         content:
-          'Permohonan pelaksanaan hak subjek data, klarifikasi privasi, atau pengaduan keamanan informasi dapat dikirimkan melalui pos elektronik resmi: privacy@klipday.com. Setelah identitas pemohon diverifikasi, tim Klipday memberikan tanggapan awal dalam waktu maksimal 3 (tiga) hari kerja (Senin–Jumat, di luar hari libur nasional).',
+          'Permohonan terkait hak atas data pribadi, pertanyaan privasi, atau laporan keamanan dapat dikirim ke privacy@klipday.com. Klipday akan memverifikasi identitas pemohon sebelum menindaklanjuti permohonan.',
       },
     ],
   },

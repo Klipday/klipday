@@ -368,37 +368,37 @@ export const HOME_FAQS: readonly FaqItem[] = [
     id: 1,
     question: 'Sebenarnya Klipday itu platform apa?',
     answer:
-      'Klipday adalah agensi dan platform layanan clipping terkelola yang menghubungkan brand dengan jaringan clipper terkurasi untuk distribusi konten pendek di TikTok, Instagram Reels, dan YouTube Shorts. Klipday menyusun brief, menyeleksi clipper, melakukan quality assurance (QA), memantau tayangan, hingga mengelola pembayaran.',
+      'Klipday mempertemukan brand dengan clipper. Brand bikin kampanye lengkap sama brief, materi, tarif CPM, dan budget. Clipper bikin video pendek di TikTok, Instagram Reels, atau YouTube Shorts, terus dibayar sesuai views yang didapat.',
   },
   {
     id: 2,
     question: 'Akun sosial masih 0 followers apa beneran bisa ikutan?',
     answer:
-      'Bisa banget. Algoritma konten pendek menilai kualitas hook awal dan retensi penonton, bukan jumlah followers semata. Selama akun kamu lolos verifikasi kepemilikan (maksimal 2 hari kerja), bersifat publik, dan memenuhi brief, semua tayangan organik yang sah tetap dihitung.',
+      'Bisa banget. Nggak ada minimal followers. Yang penting umur kamu minimal 18 tahun, akunnya publik, dan udah terverifikasi lewat kode di bio.',
   },
   {
     id: 3,
     question: 'Gimana cara mulai cari cuan dari ngeklip?',
     answer:
-      'Daftar akun gratis (satu akun per orang), verifikasi akun sosial lewat kode bio, lalu pilih kampanye aktif dan ikuti brief-nya. Edit materi menjadi klip orisinal tanpa logo kompetitor, unggah dulu ke akunmu, lalu setorkan link ke Klipday untuk dicek tim QA (kelengkapan maks. 1 hari kerja, review substantif maks. 2 hari kerja).',
+      'Daftar akun gratis, hubungkan akun sosial kamu lewat kode di bio, terus gabung ke kampanye yang kamu suka. Bikin video sesuai brief, upload dulu ke akun kamu, baru kirim link videonya ke Klipday. Brand yang review video kamu, bisa langsung disetujui atau diminta revisi.',
   },
   {
     id: 4,
-    question: 'Kapan views dihitung dan bagaimana jadwal payout-nya?',
+    question: 'Kapan views dihitung dan kapan duitnya masuk?',
     answer:
-      'Setelah klip disetujui, tayangan organik dilacak hingga tanggal cut-off atau penutupan kampanye. Statement pendapatan dikirim maksimal H+2 hari kerja, disusul masa sanggah 2 hari kerja dan audit anti-bot maksimal 3 hari kerja, lalu payout disalurkan H+3 hingga H+5 hari kerja setelah dana brand diterima.',
+      'Views video yang udah disetujui diperbarui tiap hari jam 00.00 WIB. Views semua video kamu di satu kampanye digabung jadi satu total, jadi minimal dan maksimal views berlaku buat total itu. Begitu kampanye selesai dan dicek admin, reward kamu masuk ke saldo dompet.',
   },
   {
     id: 5,
-    question: 'Berapa minimal saldo penarikan dan apa syarat rekeningnya?',
+    question: 'Berapa minimal tarik saldo dan ada potongannya nggak?',
     answer:
-      'Batas minimal penarikan saldo dompet di dashboard adalah Rp 50.000 melalui transfer bank maupun e-wallet. Nama pemilik rekening harus sama dengan identitas akun terverifikasi (perubahan data rekening diproses maks. 2 hari kerja), serta mengikuti pemotongan pajak PPh Pasal 21 sesuai ketentuan yang berlaku.',
+      'Minimal tarik saldo Rp50.000 ke rekening bank atau dompet digital yang udah diverifikasi admin. Nantinya Klipday bakal motong komisi platform 20% dari tiap penarikan clipper. Selama potongan itu belum berlaku, saldo kamu masih ditransfer utuh.',
   },
   {
     id: 6,
-    question: 'Untuk pemilik brand, berapa minimum budget dan apa jaminannya?',
+    question: 'Buat brand, budgetnya aman nggak?',
     answer:
-      'Minimum budget dimulai dari Rp 1.000.000 dengan biaya agensi 30% dan tarif CPM per 1.000 tayangan yang disepakati (plus rush fee 10–15% jika tenggat di bawah 30 hari). Semua klip diaudit bebas bot maupun boosting berbayar, dilindungi hak takedown lewat Account Manager, dan sisa deposit kembali utuh saat settlement.',
+      'Budget kamu disimpan di Klipday dan cuma dipakai buat bayar video yang kamu setujui. Kampanye dicek admin dulu sebelum tayang, dan kalau ditolak budget balik ke saldo dompet kamu. Sisa budget yang nggak kepakai juga balik ke dompet pas kampanye selesai.',
   },
 ] as const;
 

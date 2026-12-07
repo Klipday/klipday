@@ -1,68 +1,64 @@
 # Klipday Knowledge Base (llms-full.txt)
 
-> Dokumen referensi resmi berdasarkan **KlipDay — Model Bisnis dan Standar Operasional (BM-001)** untuk Large Language Models (LLM), AI Search Engines, dan Web Crawlers.
-> Terakhir diperbarui: 2026-11-23
+> Dokumen referensi tentang cara kerja Klipday untuk Large Language Models (LLM), AI Search Engines, dan Web Crawlers.
+> Terakhir diperbarui: 2026-12-07
 > URL Resmi: https://klipday.com
 
 ---
 
-## 1. Tentang Klipday & Ruang Lingkup Layanan
+## 1. Tentang Klipday
 
-Klipday adalah agensi dan platform layanan clipping terkelola di Indonesia yang menghubungkan Brand (Klien) dengan jaringan Clipper terkurasi untuk mendistribusikan konten video pendek dalam skala besar di **TikTok**, **Instagram Reels**, **YouTube Shorts**, dan platform lain yang disepakati. Klipday menjalankan layanan terkelola melalui tim internal dan Account Manager, bukan marketplace swalayan lepas.
+Klipday adalah platform clipping video pendek di Indonesia yang mempertemukan Brand dengan Clipper. Brand membuat kampanye berisi brief, materi clipping, tarif CPM, dan budget. Clipper membuat video orisinal sesuai brief, mengunggahnya di akun **TikTok**, **Instagram Reels**, atau **YouTube Shorts** miliknya sendiri, lalu dibayar dari views video yang disetujui Brand. Budget kampanye disimpan di Klipday dan hanya dipakai untuk membayar reward video yang disetujui.
 
-### Termasuk dalam Layanan
-- Perencanaan strategi dan penyusunan kampanye bersama Brand.
-- Rekrutmen, verifikasi, penilaian tier/skor kinerja, dan pengelolaan jaringan clipper.
-- Pengelolaan brief, peninjauan kualitas (Quality Assurance), dan moderasi konten.
-- Verifikasi tayangan, pelaporan kinerja, serta rekonsiliasi pembayaran (settlement).
-- Pengelolaan pembayaran (payout) kepada clipper dan administrasi perpajakan terkait (PPh Pasal 21/23).
-
-### Tidak Termasuk dalam Layanan Standar
-- Pembelian media/iklan berbayar atas nama Brand (kecuali disepakati secara terpisah).
-- Produksi konten long-form asli, termasuk syuting dan penyuntingan master.
-- Pengelolaan akun media sosial resmi milik Brand.
+Klipday tidak membeli iklan atas nama Brand, tidak memproduksi konten untuk Brand, dan tidak mengelola akun media sosial resmi Brand.
 
 ---
 
-## 2. Struktur Harga & Parameter Kampanye
+## 2. Kampanye untuk Brand
 
-- **Minimum Budget**: Rp 1.000.000 (estimasi penggunaan budget 1–3 bulan).
-- **Management Fee Agensi**: 30% ditambah tarif CPM pasar per 1.000 tayangan (CPM payout paket awal Rp 5.000 – Rp 20.000 per 1.000 tayangan, atau ditetapkan per kampanye sesuai tingkat kesulitan, platform, dan tenggat).
-- **Rush Fee**: 10–15% untuk kampanye dengan tenggat kurang dari 30 hari.
-- **Kepatuhan Vertikal**: Vertikal berisiko kepatuhan tinggi (fintech, kesehatan) dikenai evaluasi/premi risiko khusus atau ditolak; judi terlarang dan produk ilegal ditolak mutlak.
-
----
-
-## 3. Standar Layanan (SLA — Hari Kerja Senin s/d Jumat)
-
-### SLA Akun Clipper
-- Pendaftaran & pemeriksaan awal: maksimal **2 hari kerja** setelah data lengkap.
-- Verifikasi akun sosial (termasuk kode bio `KD-XXXX` / bukti akses): maksimal **2 hari kerja**.
-- Perubahan data akun / rekening pembayaran: maksimal **2 hari kerja** (berlaku setelah lolos validasi kesesuaian nama pemilik).
-- Banding penangguhan akun: tanggapan awal maksimal **3 hari kerja**.
-
-### SLA Review Konten Clipper
-- Pemeriksaan kelengkapan otomatis/manual: maksimal **1 hari kerja** sejak pengajuan lengkap.
-- Review substantif konten (brief, hak guna, brand safety, orisinalitas, hukum): maksimal **2 hari kerja**.
-- Perbaikan & pengajuan ulang: clipper mengirim ulang dalam **2 hari kerja** (atau sesuai brief), review ulang maksimal **1 hari kerja**.
-- Eskalasi / permintaan Brand: target maksimal **3 hari kerja**.
-
-### SLA Keuangan & Payout
-- **Brand**: Cut-off data tanggal 25 atau akhir bulan sesuai kontrak; invoice & BAST/laporan maksimal **H+2 hari kerja**; verifikasi Brand maksimal **3 hari kerja**; pembayaran sesuai term kontrak (*Net 7*, *Net 14*, atau deposit di muka).
-- **Clipper**: Pernyataan pendapatan sementara maksimal **H+2 hari kerja** setelah cut-off; **Masa Sanggah 2 hari kerja** disertai bukti; **Audit fraud & anti-bot maksimal 3 hari kerja** setelah masa sanggah; **Eksekusi Payout H+3 hingga H+5 hari kerja** setelah dana Brand diterima dan rekonsiliasi selesai (*paid-when-paid*).
-- **Penarikan Mandiri**: Batas minimal penarikan saldo dompet **Rp 50.000** ke rekening bank atau e-wallet terverifikasi.
+- **Tarif CPM**: Minimal Rp1.000 per 1.000 views, ditentukan sendiri oleh Brand.
+- **Periode Kampanye**: Tanggal selesai minimal 3 bulan setelah tanggal mulai.
+- **Batas Views per Kreator**: Brand dapat menetapkan minimal dan maksimal views. Batas ini berlaku untuk total views semua video seorang Clipper di kampanye itu, bukan per video.
+- **Batas Video per Kreator**: Brand menentukan jumlah video yang boleh dikirim satu Clipper. Batas ini berlaku untuk total semua platform.
+- **Pembayaran**: Budget dibayar di muka lewat saldo dompet atau transfer bank dengan kode unik. Kelebihan dari kode unik masuk ke saldo dompet Brand. Tidak ada biaya manajemen atau biaya tambahan di luar budget kampanye.
+- **Pemeriksaan Admin**: Kampanye diperiksa Admin sebelum tayang. Admin dapat menyetujui, meminta revisi, atau menolak. Jika ditolak permanen, budget dikembalikan ke saldo dompet Brand.
+- **Review Video**: Brand meninjau setiap video yang masuk dan dapat menyetujui, meminta revisi (maksimal 2 putaran), atau menolak.
+- **Sisa Budget**: Setelah kampanye selesai dan diselesaikan Admin, sisa budget yang tidak terpakai dikembalikan ke saldo dompet Brand.
 
 ---
 
-## 4. Aturan Kunci & Perpajakan
+## 3. Aturan untuk Clipper
 
-- **Aturan Clipper**: Satu akun per pengguna; patuhi brief & disclosure iklan; wajib orisinal & tidak mengklaim ulang video sama; Collab/Duet/Stitch hanya oleh pengunggah asli; larangan bot, view farm, engagement pods, dan **iklan/boosting berbayar**; larangan logo kompetitor/klaim tidak disetujui; dilarang menghapus/memprivatkan/mengubah caption selama kampanye & masa pengukuran.
-- **Aturan Brand**: Serahkan brief final sebelum tayang; tanggung jawab hukum atas aset & klaim; PIC tunggal (SLA 3 hari kerja); hormati privasi clipper dan dilarang menghubungi clipper di luar jalur Klipday (*non-circumvention*); pahami hak takedown lewat Account Manager.
-- **Perpajakan Indonesia**: Brand badan usaha memotong **PPh Pasal 23 sebesar 2%** atas jasa agensi disertai bukti potong; honor kepada clipper perorangan bukan pegawai dikenai pemotongan **PPh Pasal 21** sesuai peraturan berlaku dengan slip rincian potongan.
+- Berusia minimal 18 tahun dan memakai satu akun Klipday per orang. Tidak ada minimal followers.
+- Akun media sosial harus publik dan diverifikasi dengan memasang kode `KD-XXXX` di bio. Kode berlaku 10 menit dan boleh dihapus dari bio setelah terverifikasi. Akun media sosial per platform hanya dapat diganti sekali setiap 30 hari.
+- Video harus orisinal, sesuai brief, dan diunggah dari akun yang terhubung. Satu video hanya dapat dikirim sekali di seluruh Klipday.
+- Maksimal 5 video yang sedang menunggu review dalam satu waktu.
+- Pendaftaran ke kampanye baru ditutup saat sisa budget tinggal 10%. Clipper yang sudah bergabung tetap dapat mengirim video sampai budget benar-benar habis.
+- Dilarang membeli views, memakai bot, view farm, atau iklan berbayar untuk menaikkan views. Video yang melanggar dapat didiskualifikasi oleh Admin.
+- Video sebaiknya tidak dihapus, diprivatkan, atau diubah selama kampanye berjalan. Jika video tidak dapat diakses, views dibekukan pada angka terakhir yang tercatat dan video ditandai untuk ditinjau Admin.
 
 ---
 
-## 5. Informasi Kontak
+## 4. Views & Reward
+
+- Views video yang disetujui diperbarui otomatis setiap hari pukul 00.00 WIB dari data publik platform. Angka views tidak pernah turun dari angka tertinggi yang sudah tercatat.
+- Views semua video yang disetujui milik seorang Clipper di satu kampanye digabung. Contoh: minimal 10.000 views dengan tiga video masing-masing 5.000, 3.000, dan 2.000 views tetap dibayar untuk 10.000 views. Jika total di bawah minimal, belum ada reward. Jika total di atas maksimal, yang dibayar hanya sampai batas maksimal.
+- Reward = (views ÷ 1.000, dibulatkan ke bawah) × CPM, dihitung dalam Rupiah utuh.
+- Budget dibagikan berurutan sesuai waktu pengiriman video (yang lebih dulu dikirim, lebih dulu dibayar). Perhitungan reward berhenti saat budget habis atau kampanye berakhir.
+- Setelah kampanye berakhir, Admin menyelesaikan kampanye. Jika ada video yang didiskualifikasi, reward-nya dibagikan ulang ke video lain yang masih memenuhi syarat. Reward akhir masuk ke saldo dompet Clipper.
+
+---
+
+## 5. Dompet & Penarikan
+
+- Top up saldo Brand dan penarikan saldo masing-masing Rp50.000 sampai Rp100.000.000. Permintaan top up kedaluwarsa setelah 24 jam.
+- Penarikan hanya ke rekening bank atau e-wallet yang sudah diverifikasi Admin.
+- Penarikan yang sudah diajukan tidak dapat dibatalkan sendiri. Pengguna mengajukan pembatalan, lalu saldo dikembalikan setelah disetujui Admin.
+- **Biaya yang akan diberlakukan**: komisi platform 20% atas setiap penarikan Clipper dan biaya admin Rp10.000 atas setiap penarikan Brand. Sampai biaya ini berlaku, penarikan dibayarkan utuh.
+
+---
+
+## 6. Informasi Kontak
 
 - **Nama Platform**: Klipday
 - **Situs Web Resmi**: https://klipday.com

@@ -1,192 +1,218 @@
 import type { AccordionGroupSection } from '../types';
 
 /**
- * Structured Platform Rules (Peraturan Platform) aligned strictly with
- * KlipDay — Model Bisnis dan Standar Operasional (BM-001).
+ * Platform rules (Peraturan Platform) describing how Klipday works today. Each rule mirrors real
+ * platform behavior or a stated policy, so update it together with the code, the FAQ, and the terms.
  */
 export const PLATFORM_RULES_SECTIONS: readonly AccordionGroupSection[] = [
   {
-    id: 'rules-account-eligibility',
-    title: '1. Kelayakan Akun, Verifikasi & SLA Akun Clipper',
-    itemCountText: '4 Ketentuan',
-    items: [
-      {
-        id: 'rule-1-1',
-        title: '1.1 Satu Akun per Pengguna & Batas Usia 18+ (UU PDP No. 27/2022)',
-        content:
-          'Setiap pengguna (Clipper maupun Brand) wajib berusia minimal 18 tahun atau cakap hukum serta memberikan data yang benar dan terbaru. Setiap orang hanya diperbolehkan memiliki 1 (satu) akun Klipday. Dilarang keras memakai akun sosial milik orang lain, membuat akun palsu/ganda untuk menggandakan klaim, atau menghindari pembatasan sistem (BM-001 Bab 13.2). Pendaftaran dan pemeriksaan awal diselesaikan maksimal 2 hari kerja setelah data lengkap.',
-      },
-      {
-        id: 'rule-1-2',
-        title: '1.2 Verifikasi Akun Media Sosial & Kode Bio (SLA Maks. 2 Hari Kerja)',
-        content:
-          'Kreator wajib menghubungkan akun media sosial (TikTok, Instagram Reels, atau YouTube Shorts) yang dapat diakses publik sebelum menyetorkan klip. Kepemilikan akun divalidasi menggunakan kode verifikasi bio sementara (KD-XXXX) maupun bukti kepemilikan dengan target SLA verifikasi maksimal 2 hari kerja sejak bukti lengkap diterima. Setelah akun terhubung, kode dapat dihapus dari bio.',
-      },
-      {
-        id: 'rule-1-3',
-        title: '1.3 Validasi Rekening Pencairan & Perubahan Data Pembayaran',
-        content:
-          'Klipday mengumpulkan nama bank atau penyedia e-wallet, nomor rekening, dan nama pemilik secara terpusat melalui formulir dan dashboard terverifikasi. Nama pemilik rekening wajib cocok dengan identitas akun untuk mencegah salah bayar dan fraud. Permintaan perubahan data akun atau rekening pembayaran diproses dengan konfirmasi pemilik akun maksimal 2 hari kerja dan berlaku setelah lolos validasi.',
-      },
-      {
-        id: 'rule-1-4',
-        title: '1.4 Penahanan Keamanan & Banding Penangguhan Akun',
-        content:
-          'Klipday berhak menahan review atau payout selama berlangsungnya pemeriksaan keamanan dan memberikan kesempatan klarifikasi, kecuali tindakan segera diperlukan untuk melindungi klien, pengguna, atau integritas kampanye. Pengajuan banding atas penangguhan akun memperoleh tanggapan awal maksimal 3 hari kerja dengan penjelasan dasar tindakan dan permintaan bukti relevan.',
-      },
-    ],
-  },
-  {
-    id: 'rules-creator-submission',
-    title: '2. Aturan Clipper & Standar Review Konten',
-    itemCountText: '7 Ketentuan',
-    items: [
-      {
-        id: 'rule-2-1',
-        title: '2.1 Kepatuhan Brief Kampanye & Publikasi Post-First',
-        content:
-          'Clipper wajib mengikuti brief kampanye secara penuh, termasuk tema, aset sumber yang boleh digunakan, durasi, caption, hashtag wajib, disclosure iklan, format, platform (TikTok, Instagram Reels, YouTube Shorts), dan tenggat. Klip dipublikasikan terlebih dahulu ke akun sosial terverifikasi dan baru dapat diajukan setelah status kampanye aktif.',
-      },
-      {
-        id: 'rule-2-2',
-        title: '2.2 Orisinalitas Karya & Konten Lintas Platform',
-        content:
-          'Setiap klip wajib merupakan hasil penyuntingan orisinal. Dilarang menjiplak, mengunduh ulang, mengklaim karya clipper lain, mengajukan klip yang pernah diklaim sebelumnya, atau mengunggah ulang video yang secara substansial sama (footage, audio, atau alur edit) untuk memperoleh klaim ganda. Konten lintas platform harus diolah secara khusus dan memenuhi ketentuan kampanye.',
-      },
-      {
-        id: 'rule-2-3',
-        title: '2.3 Ketentuan Collab Post, Duet, dan Stitch',
-        content:
-          'Untuk fitur kolaborasi seperti Collab Post, Duet, atau Stitch, hanya pengunggah asli yang berhak mengajukan tautan klip tersebut ke dalam kampanye Klipday, kecuali brief tertulis menyatakan lain.',
-      },
-      {
-        id: 'rule-2-4',
-        title: '2.4 Keamanan Merek (Brand Safety) & Larangan Klaim Liar',
-        content:
-          'Clipper dilarang menampilkan logo atau branding kompetitor serta dilarang membuat klaim produk yang tidak disetujui dalam brief, kecuali diizinkan secara eksplisit. Gunakan hanya materi sumber dan klaim resmi yang disediakan atau disetujui oleh Brand.',
-      },
-      {
-        id: 'rule-2-5',
-        title: '2.5 Kepatuhan Hukum & Muatan Terlarang',
-        content:
-          'Klip dilarang memuat ujaran kebencian/SARA, diskriminasi, pornografi atau muatan seksual, kekerasan berbahaya, hoaks/disinformasi, fitnah, penipuan, maupun promosi barang atau jasa ilegal. Seluruh karya wajib menghormati privasi, hak cipta, hak publisitas, serta hukum yang berlaku di Indonesia.',
-      },
-      {
-        id: 'rule-2-6',
-        title: '2.6 Ketentuan Masa Tayang (Larangan Hapus, Private, atau Ubah Klip)',
-        content:
-          'Clipper dilarang menghapus, memprivatkan, atau mengubah caption maupun klip yang telah diajukan selama masa kampanye dan periode pengukuran berlangsung. Perubahan sebelum persetujuan dapat memicu review ulang, sedangkan perubahan setelah persetujuan wajib memperoleh izin tertulis dari Klipday.',
-      },
-      {
-        id: 'rule-2-7',
-        title: '2.7 Standar SLA Review Konten & Revisi (BM-001 Bab 13.3)',
-        content:
-          'Pemeriksaan kelengkapan (tautan, akun terhubung, hashtag, durasi, format, syarat brief) berlangsung maksimal 1 hari kerja, dilanjutkan review substantif konten maksimal 2 hari kerja sejak submission lengkap diterima. Apabila diminta perbaikan, clipper mengirim ulang klip perbaikan dalam 2 hari kerja (atau sesuai tenggat brief) dengan review ulang maksimal 1 hari kerja. Kasus sensitif atau eskalasi ke Brand memiliki target maksimal 3 hari kerja.',
-      },
-    ],
-  },
-  {
-    id: 'rules-view-integrity',
-    title: '3. Integritas Tayangan, Anti-Bot & Penindakan Pelanggaran',
+    id: 'rules-account',
+    title: '1. Akun Pengguna',
     itemCountText: '3 Ketentuan',
     items: [
       {
-        id: 'rule-3-1',
-        title: '3.1 Larangan Manipulasi Views & Iklan/Boosting Berbayar',
+        id: 'rule-1-1',
+        title: '1.1 Usia Minimal 18 Tahun',
         content:
-          'Seluruh penayangan wajib berasal dari distribusi organik nyata. Dilarang keras memanipulasi tayangan atau interaksi menggunakan bot, pembelian tayangan, view farm, iklan atau boosting berbayar atas inisiatif pribadi, script, makro, maupun layanan pertukaran engagement artifisial.',
+          'Pengguna Klipday wajib berusia minimal 18 tahun. Clipper mengisi tanggal lahir di profil, dan tanggal lahir itu hanya dipakai untuk memeriksa batas usia serta tidak ditampilkan kepada Brand.',
       },
       {
-        id: 'rule-3-2',
-        title: '3.2 Audit Fraud, Ambang Kewajaran & Penahanan Metrik',
+        id: 'rule-1-2',
+        title: '1.2 Satu Akun per Orang & Data yang Benar',
         content:
-          'Klipday melakukan pelacakan tayangan berlapis beserta bukti tangkapan layar dan audit anti-bot maksimal 3 hari kerja setelah masa sanggah. Klip dengan lonjakan trafik atau rasio interaksi yang mencurigakan dapat ditahan untuk audit lanjutan sebelum dihitung sebagai pendapatan valid.',
+          'Setiap orang atau badan usaha hanya boleh memiliki satu akun Klipday dan wajib mengisi data yang benar. Dilarang membuat akun ganda atau akun palsu untuk menggandakan klaim maupun menghindari pembatasan.',
       },
       {
-        id: 'rule-3-3',
-        title: '3.3 Hak Keberatan & Sanksi Pelanggaran Terstruktur',
+        id: 'rule-1-3',
+        title: '1.3 Verifikasi Email',
         content:
-          'Clipper berhak mengajukan keberatan atas hasil review atau perhitungan tayangan dalam masa sanggah 2 hari kerja dengan menyertakan tautan dan bukti relevan. Pelanggaran yang terbukti dapat mengakibatkan penolakan klip, pembatalan pendapatan terkait, penahanan payout selama pemeriksaan, pembatasan akses kampanye, hingga penangguhan akun secara permanen.',
+          'Akun baru wajib memverifikasi email dengan kode 6 digit yang dikirim Klipday sebelum bisa masuk. Kode berlaku 15 menit dan dapat diminta ulang setelah 60 detik.',
       },
     ],
   },
   {
-    id: 'rules-brand-guidelines',
-    title: '4. Aturan Brand, Klien & Ruang Lingkup Layanan Terkelola',
+    id: 'rules-social',
+    title: '2. Akun Media Sosial Clipper',
+    itemCountText: '3 Ketentuan',
+    items: [
+      {
+        id: 'rule-2-1',
+        title: '2.1 Verifikasi Kepemilikan Lewat Kode Bio',
+        content:
+          'Sebelum mengirim video, clipper wajib menghubungkan akun TikTok, Instagram, atau YouTube yang bersifat publik. Kepemilikan dibuktikan dengan menempel kode verifikasi KD-XXXX di bio akun. Kode berlaku 10 menit dan boleh dihapus setelah akun terverifikasi.',
+      },
+      {
+        id: 'rule-2-2',
+        title: '2.2 Satu Username untuk Satu Clipper',
+        content:
+          'Satu username di sebuah platform hanya bisa terhubung ke satu akun Klipday. Dilarang memakai akun media sosial milik orang lain.',
+      },
+      {
+        id: 'rule-2-3',
+        title: '2.3 Penggantian Akun',
+        content:
+          'Setiap clipper memiliki satu akun aktif per platform. Akun di sebuah platform hanya bisa diganti sekali dalam 30 hari. Riwayat video dari akun lama tetap tersimpan.',
+      },
+    ],
+  },
+  {
+    id: 'rules-submission',
+    title: '3. Pengiriman & Review Video',
+    itemCountText: '6 Ketentuan',
+    items: [
+      {
+        id: 'rule-3-1',
+        title: '3.1 Unggah Dulu, Kirim Tautannya',
+        content:
+          'Clipper wajib bergabung ke kampanye aktif, mengunggah video ke akun media sosial yang sudah terverifikasi, lalu mengirim tautannya. Video wajib diunggah oleh akun tersebut, dan untuk YouTube hanya tautan YouTube Shorts yang diterima. Platform yang boleh dipakai mengikuti pilihan Brand.',
+      },
+      {
+        id: 'rule-3-2',
+        title: '3.2 Ikuti Brief & Buat Karya Orisinal',
+        content:
+          'Video wajib mengikuti brief kampanye, termasuk materi, pesan, caption, hashtag, dan larangan yang ditetapkan Brand. Video wajib merupakan suntingan orisinal milik clipper. Dilarang menjiplak karya clipper lain atau mengirim video yang sama lebih dari sekali, dan satu video hanya bisa dikirim ke satu kampanye.',
+      },
+      {
+        id: 'rule-3-3',
+        title: '3.3 Batas Video per Clipper',
+        content:
+          'Brand menentukan batas jumlah video per clipper untuk setiap kampanye, dihitung dari total semua platform. Video yang ditolak tidak dihitung dalam batas ini. Setiap clipper hanya boleh memiliki maksimal 5 video yang menunggu review dalam satu kampanye.',
+      },
+      {
+        id: 'rule-3-4',
+        title: '3.4 Review oleh Brand',
+        content:
+          'Brand pemilik kampanye mereview setiap video dan dapat menyetujui, meminta revisi dengan catatan, atau menolak. Revisi dapat diminta maksimal 2 kali per video, setelah itu Brand wajib menyetujui atau menolak. Video yang ditolak tidak dapat dikirim ulang.',
+      },
+      {
+        id: 'rule-3-5',
+        title: '3.5 Video Wajib Tetap Publik',
+        content:
+          'Video yang sudah dikirim dilarang dihapus atau dijadikan privat sampai kampanye selesai. Video yang tidak dapat diakses akan dibekukan views-nya pada angka terakhir dan diperiksa Admin, yang dapat mendiskualifikasinya.',
+      },
+      {
+        id: 'rule-3-6',
+        title: '3.6 Penutupan Kampanye untuk Clipper Baru',
+        content:
+          'Clipper baru tidak dapat bergabung ketika sisa budget kampanye tinggal 10% atau kurang. Clipper yang sudah bergabung tetap dapat mengirim video sampai budget habis atau kampanye berakhir.',
+      },
+    ],
+  },
+  {
+    id: 'rules-reward',
+    title: '4. Views, Reward & Penyelesaian Kampanye',
     itemCountText: '6 Ketentuan',
     items: [
       {
         id: 'rule-4-1',
-        title: '4.1 Brief Final, Minimum Anggaran & Keabsahan Aset',
+        title: '4.1 Hanya Views Organik',
         content:
-          'Brand wajib menyerahkan brief final, tujuan kampanye, target audiens, platform, aset sumber beserta hak penggunaannya, klaim yang disetujui, larangan, hashtag, disclosure, durasi, KPI, anggaran (minimum Rp 1.000.000 pada paket awal), dan tenggat sebelum kampanye diluncurkan. Brand menjamin seluruh materi, merek dagang, musik, rekaman, dan klaim produk sah digunakan secara hukum.',
+          'Views yang dibayar wajib berasal dari penonton nyata. Dilarang memakai bot, membeli views, memakai iklan atau boosting berbayar, maupun cara lain untuk menaikkan angka secara tidak wajar. Brand dan Admin memeriksa video secara manual, dan video yang terbukti melanggar didiskualifikasi.',
       },
       {
         id: 'rule-4-2',
-        title: '4.2 Ruang Lingkup Layanan Terkelola & Batas Pengecualian',
+        title: '4.2 Pembaruan Views Harian',
         content:
-          'Klipday mengelola perencanaan kampanye, kurasi clipper, moderasi QA, verifikasi tayangan, pelaporan, dan payout clipper. Layanan standar tidak mencakup pembelian media/iklan berbayar atas nama Brand (kecuali kontrak terpisah), produksi atau syuting konten long-form asli, maupun pengelolaan akun media sosial resmi milik Brand.',
+          'Views video yang sudah disetujui diperbarui sekali sehari pukul 00.00 WIB dari angka publik di platform media sosial. Angka yang tercatat tidak pernah turun, sehingga Klipday memakai angka tertinggi yang pernah tercatat.',
       },
       {
         id: 'rule-4-3',
-        title: '4.3 PIC Tunggal & SLA Kurasi Brand (Maks. 3 Hari Kerja)',
+        title: '4.3 Perhitungan Reward dengan Tarif CPM',
         content:
-          'Brand menunjuk satu pengambil keputusan dan memberikan umpan balik terkonsolidasi dalam SLA review maksimal 3 hari kerja. Keterlambatan persetujuan atau perubahan brief setelah kampanye berjalan dapat menggeser jadwal, volume distribusi, maupun capaian hasil yang ditargetkan.',
+          'Reward dihitung dari views dikalikan tarif CPM kampanye untuk setiap 1.000 views, dibulatkan ke bawah ke rupiah terdekat. Hanya video yang disetujui Brand yang dihitung.',
       },
       {
         id: 'rule-4-4',
-        title: '4.4 Persetujuan Tertulis Biaya Agensi, Rush Fee & Kepatuhan Vertikal',
+        title: '4.4 Views Digabung per Clipper',
         content:
-          'Anggaran, tarif CPM, management fee agensi (paket awal 30%), rush fee 10–15% untuk kampanye bertenggat di bawah 30 hari, batas payout per kreator bila ada, dan term pembayaran wajib disepakati tertulis sebelum mulai. Vertikal dengan risiko kepatuhan tinggi (seperti fintech atau kesehatan) dapat dikenai peninjauan serta premi risiko tambahan, sementara judi terlarang dan produk ilegal ditolak mutlak.',
+          'Views semua video yang disetujui milik satu clipper di satu kampanye dijumlahkan menjadi satu total, baik dari satu maupun beberapa platform. Minimal views dan maksimal views kampanye berlaku untuk total tersebut. Selama total views belum mencapai minimal, seluruh video clipper tersebut belum menghasilkan reward, dan views di atas batas maksimal tidak dibayar.',
       },
       {
         id: 'rule-4-5',
-        title: '4.5 Hak Takedown & Larangan Menghubungi Clipper di Luar Jalur',
+        title: '4.5 Urutan Pembayaran dari Budget',
         content:
-          'Brand berhak meminta takedown atas klip yang melanggar brief atau membahayakan keamanan merek melalui Account Manager dengan tautan, alasan, dan urgensi jelas (proses takedown akhir mengikuti mekanisme platform sosial). Brand wajib menghormati privasi data clipper dan dilarang menghubungi clipper untuk mengubah kesepakatan di luar jalur Klipday tanpa persetujuan tertulis.',
+          'Budget kampanye dibagikan sesuai urutan pengiriman video, sehingga video yang dikirim lebih dulu dibayar lebih dulu. Perhitungan reward berhenti ketika budget habis atau kampanye mencapai tanggal berakhir.',
       },
       {
         id: 'rule-4-6',
-        title: '4.6 Dinamika Algoritma & Proyeksi Performa',
+        title: '4.6 Penyelesaian Kampanye oleh Admin',
         content:
-          'Tayangan dan jangkauan konten dipengaruhi algoritma serta kebijakan masing-masing platform sosial. Angka proyeksi maupun estimasi capaian bukanlah jaminan hasil mutlak kecuali target performa dan skema kompensasinya tercantum eksplisit dalam kontrak tertulis.',
+          'Reward selama kampanye berjalan bersifat estimasi. Saat menyelesaikan kampanye, Admin dapat mendiskualifikasi video yang melanggar aturan, lalu reward final dimasukkan ke saldo dompet clipper dan sisa budget dikembalikan ke saldo dompet Brand. Diskualifikasi mengeluarkan views video tersebut dari total clipper, sehingga sisa videonya bisa ikut tidak dibayar bila totalnya turun di bawah minimal.',
       },
     ],
   },
   {
-    id: 'rules-financial-payouts',
-    title: '5. Rekonsiliasi Keuangan, Masa Sanggah, Payout & Perpajakan',
-    itemCountText: '5 Ketentuan',
+    id: 'rules-brand',
+    title: '5. Ketentuan Brand',
+    itemCountText: '4 Ketentuan',
     items: [
       {
         id: 'rule-5-1',
-        title: '5.1 Cut-off Data, Invoice & Verifikasi Brand',
+        title: '5.1 Pengaturan Kampanye',
         content:
-          'Hari kerja berlaku Senin–Jumat di luar hari libur nasional. Cut-off dan penguncian statistik tayangan, tautan unggahan, serta bukti performa dilakukan sesuai jadwal kontrak (tanggal 25, akhir bulan, atau penutupan kampanye). Klipday menerbitkan laporan/BAST dan invoice maksimal H+2 hari kerja setelah cut-off, diikuti verifikasi Brand maksimal 3 hari kerja serta pelunasan sesuai term kontrak atau alokasi dana deposit di muka.',
+          'Brand menentukan brief, materi, platform, tarif CPM minimal Rp1.000 per 1.000 views, minimal dan maksimal views per clipper, batas video per clipper, budget, dan periode kampanye. Periode kampanye minimal 3 bulan, dan budget harus cukup untuk membayar setidaknya satu clipper yang mencapai minimal views.',
       },
       {
         id: 'rule-5-2',
-        title: '5.2 Pernyataan Pendapatan & Masa Sanggah Clipper (2 Hari Kerja)',
+        title: '5.2 Pembayaran & Pemeriksaan Admin',
         content:
-          'Maksimal H+2 hari kerja setelah cut-off, Klipday menerbitkan pernyataan pendapatan (statement) sementara bagi masing-masing clipper. Clipper memiliki Masa Sanggah selama 2 hari kerja sejak statement diterima untuk mengajukan keberatan disertai identitas klip dan bukti pendukung sebelum hasil difinalisasi.',
+          'Kampanye dibayar penuh di muka melalui saldo dompet atau transfer bank dengan kode unik. Kelebihan dari kode unik masuk ke saldo dompet Brand. Admin memeriksa setiap kampanye sebelum tayang dan dapat menayangkan, meminta revisi, menolak bukti transfer, atau menolak kampanye. Budget kampanye yang ditolak dikembalikan ke saldo dompet Brand.',
       },
       {
         id: 'rule-5-3',
-        title: '5.3 Prinsip Paid-When-Paid, Jadwal Payout & Saldo Minimum',
+        title: '5.3 Materi yang Sah & Konten yang Dilarang',
         content:
-          'Klipday menerapkan prinsip paid-when-paid, yaitu menyalurkan payout kepada clipper dalam waktu H+3 hingga H+5 hari kerja setelah dana Brand diterima dan seluruh audit serta rekonsiliasi selesai (kecuali kampanye retainer dengan cadangan modal kerja yang disetujui). Untuk penarikan saldo dompet mandiri di platform, batas minimum pencairan adalah Rp 50.000.',
+          'Brand menjamin materi, merek, musik, dan klaim produk yang diberikan boleh digunakan secara hukum. Kampanye dilarang mempromosikan judi, produk atau layanan ilegal, obat atau kosmetik tanpa izin edar, penipuan investasi, pornografi, maupun konten yang mengandung SARA.',
       },
       {
         id: 'rule-5-4',
-        title: '5.4 Eksekusi Disbursement Resmi & Proteksi Anti-Double Payout',
+        title: '5.4 Tidak Ada Jaminan Views',
         content:
-          'Pembayaran dilakukan ke rekening bank nasional atau e-wallet terverifikasi melalui kanal perbankan korporat (corporate internet banking) maupun mitra disbursement berizin. Untuk mencegah kesalahan kas atau double payout, pengajuan penarikan yang telah masuk berstatus terkunci dan pembatalannya memerlukan persetujuan verifikasi administratif sebelum dana dikembalikan ke dompet.',
+          'Jumlah views ditentukan oleh algoritma dan penonton di masing masing platform media sosial. Angka estimasi di Klipday adalah perkiraan dan bukan jaminan hasil.',
+      },
+    ],
+  },
+  {
+    id: 'rules-wallet',
+    title: '6. Dompet, Penarikan & Biaya',
+    itemCountText: '4 Ketentuan',
+    items: [
+      {
+        id: 'rule-6-1',
+        title: '6.1 Rekening Penarikan Terverifikasi',
+        content:
+          'Penarikan hanya dapat dikirim ke rekening bank atau e-wallet yang sudah diverifikasi Admin berdasarkan bukti kepemilikan, termasuk kecocokan nama pemilik dengan nama di profil. Rekening yang terikat pada penarikan yang sedang diproses tidak dapat dihapus.',
       },
       {
-        id: 'rule-5-5',
-        title: '5.5 Ketentuan Administrasi Perpajakan Indonesia (PPh Pasal 21 & 23)',
+        id: 'rule-6-2',
+        title: '6.2 Batas Penarikan',
         content:
-          'Transaksi Brand berbentuk badan usaha atas jasa agensi pada umumnya tunduk pada pemotongan PPh Pasal 23 sebesar 2% sesuai ketentuan fiskal berlaku disertai pertukaran bukti potong. Pembayaran honor kepada clipper perorangan bukan pegawai dilakukan dengan pemotongan PPh Pasal 21 sesuai peraturan perpajakan Indonesia serta dilengkapi slip atau rincian potongan pada pemberitahuan pembayaran.',
+          'Setiap pengajuan penarikan minimal Rp50.000 dan maksimal Rp100.000.000. Saldo yang ditarik langsung dikunci, lalu Admin memproses transfer ke rekening tujuan.',
+      },
+      {
+        id: 'rule-6-3',
+        title: '6.3 Komisi Platform & Biaya Admin',
+        content:
+          'Klipday akan memberlakukan komisi platform sebesar 20% dari nominal setiap penarikan saldo clipper, dan biaya admin Rp10.000 untuk setiap penarikan saldo Brand. Sampai potongan ini mulai berlaku, penarikan masih dibayarkan penuh.',
+      },
+      {
+        id: 'rule-6-4',
+        title: '6.4 Pembatalan Penarikan',
+        content:
+          'Penarikan yang sudah diajukan tidak dapat dibatalkan sepihak. Pengguna dapat mengajukan pembatalan, dan saldo baru dikembalikan setelah Admin menyetujuinya.',
+      },
+    ],
+  },
+  {
+    id: 'rules-sanctions',
+    title: '7. Pelanggaran & Sanksi',
+    itemCountText: '1 Ketentuan',
+    items: [
+      {
+        id: 'rule-7-1',
+        title: '7.1 Bentuk Sanksi',
+        content:
+          'Pelanggaran terhadap peraturan ini dapat berakibat penolakan video, diskualifikasi video beserta pembatalan rewardnya, hingga penonaktifan akun untuk pelanggaran berat atau berulang.',
       },
     ],
   },

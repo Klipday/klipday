@@ -1,135 +1,180 @@
 import type { AccordionGroupSection } from '../types';
 
 /**
- * Complete FAQ sections aligned with KlipDay — Model Bisnis dan Standar Operasional (BM-001).
+ * FAQ sections describing how Klipday works today. Every answer mirrors real platform behavior
+ * (limits, review flow, daily view sync, pooled rewards, wallet rules), so update them together
+ * with the code and with the rules and terms pages.
  */
 export const PLATFORM_FAQ_SECTIONS: readonly AccordionGroupSection[] = [
   {
     id: 'faq-creator',
-    title: '1. Seputar Clipper & Pengerjaan Kampanye',
+    title: '1. Seputar Clipper',
     itemCountText: '7 Tanya Jawab',
     items: [
       {
         id: 'faq-c-1',
-        title: 'Apa peran Klipday dan bagaimana cara kerja clipper di dalamnya?',
+        title: 'Apa itu Klipday dan bagaimana cara kerjanya untuk clipper?',
         content:
-          'Klipday adalah agensi dan platform layanan clipping terkelola yang menghubungkan Brand dengan jaringan clipper terkurasi. Brand menyerahkan materi sumber dan tujuan kampanye, lalu Klipday menyusun brief, menyeleksi clipper, melakukan quality assurance (QA) klip, memantau tayangan di TikTok, Instagram Reels, atau YouTube Shorts, dan mengelola pencairan honor berdasarkan performa tayangan.',
+          'Klipday mempertemukan Brand yang ingin produknya ramai dibicarakan dengan clipper yang membuat video pendek. Brand membuat kampanye berisi brief, materi, tarif CPM, dan budget. Kamu memilih kampanye, membuat video sesuai brief, mengunggahnya di akun TikTok, Instagram Reels, atau YouTube Shorts milikmu, lalu mengirim tautannya ke Klipday. Setelah Brand menyetujui videomu, kamu dibayar berdasarkan jumlah views.',
       },
       {
         id: 'faq-c-2',
-        title: 'Apakah saya harus memiliki ribuan followers untuk mulai menjadi clipper?',
+        title: 'Apakah saya perlu banyak followers untuk ikut?',
         content:
-          'Tidak harus. Algoritma konten pendek modern menilai kekuatan hook awal, retensi penonton, dan kualitas penyuntingan dibandingkan sekadar jumlah pengikut. Selama akun sosial Anda lolos verifikasi kepemilikan (SLA maksimal 2 hari kerja), bersifat publik, dan memenuhi brief kampanye, setiap tayangan organik yang sah tetap dihitung.',
+          'Tidak ada minimal followers. Syaratnya kamu berusia minimal 18 tahun, akun media sosialmu bersifat publik, dan akun tersebut sudah terhubung serta terverifikasi di Klipday.',
       },
       {
         id: 'faq-c-3',
-        title: 'Mengapa diperlukan verifikasi akun sosial & kode bio KD-XXXX?',
+        title: 'Bagaimana cara menghubungkan akun media sosial?',
         content:
-          'Setiap clipper hanya boleh menggunakan satu akun Klipday dan dilarang memakai akun sosial milik orang lain atau akun ganda. Verifikasi kode bio sementara (KD-XXXX) atau bukti kepemilikan memastikan akun TikTok/Reels/Shorts yang ditautkan benar-benar Anda kendalikan. Setelah verifikasi berhasil (SLA maksimal 2 hari kerja sejak bukti diterima), kode di bio dapat langsung dihapus.',
+          'Masukkan username akunmu, lalu Klipday memberi kode verifikasi berformat KD-XXXX yang berlaku 10 menit. Tempel kode itu di bio akunmu, lalu tekan verifikasi. Sistem membaca bio publikmu untuk memastikan akun itu benar milikmu. Setelah berhasil, kode boleh langsung dihapus dari bio. Satu username hanya bisa terhubung ke satu akun Klipday, dan akun di setiap platform hanya bisa diganti sekali dalam 30 hari.',
       },
       {
         id: 'faq-c-4',
-        title: 'Bagaimana penghitungan komisi CPM dan sistem tier kinerja clipper?',
+        title: 'Bagaimana cara mengirim video ke kampanye?',
         content:
-          'Pendapatan dihitung berdasarkan tarif Cost Per Mille (CPM) per 1.000 tayangan valid yang ditetapkan di tiap kampanye sesuai tingkat kesulitan, platform, dan tenggat (parameter paket awal Rp 5.000 – Rp 20.000 per 1.000 views atau nilai spesifik brief). Clipper yang konsisten menjaga kualitas juga memperoleh skor kinerja dan tier yang membuka akses ke kampanye bernilai lebih tinggi.',
+          'Gabung ke kampanye, unggah videomu ke akun yang sudah terverifikasi, lalu kirim tautannya dari halaman kampanye. Klipday memeriksa bahwa video itu memang diunggah oleh akunmu dan belum pernah dikirim sebelumnya. Untuk YouTube, hanya tautan YouTube Shorts yang diterima. Platform yang boleh dipakai mengikuti pilihan Brand di tiap kampanye.',
       },
       {
         id: 'faq-c-5',
-        title: 'Berapa lama proses review dan revisi klip yang sudah saya ajukan?',
+        title: 'Berapa banyak video yang boleh saya kirim ke satu kampanye?',
         content:
-          'Mengacu pada SLA Klipday (hari kerja Senin–Jumat di luar libur nasional): pemeriksaan kelengkapan teknis memakan waktu maksimal 1 hari kerja, dilanjutkan review substantif konten maksimal 2 hari kerja sejak pengajuan lengkap. Jika diminta revisi, Anda perlu mengirimkan klip perbaikan dalam 2 hari kerja (atau sesuai brief), lalu review ulang selesai maksimal 1 hari kerja.',
+          'Brand menentukan batas video per clipper, dan batas itu berlaku untuk total semua platform. Kalau batasnya 3 video, kamu bisa mengirim 3 video dari platform mana saja, bukan 3 video di tiap platform. Video yang ditolak tidak dihitung sehingga jatahnya kembali. Kamu juga hanya bisa punya maksimal 5 video yang sedang menunggu review di satu kampanye.',
       },
       {
         id: 'faq-c-6',
-        title: 'Apakah saya boleh mempromosikan klip dengan paid ads / boosting berbayar?',
+        title: 'Siapa yang mereview video saya?',
         content:
-          'Dilarang keras. Klipday hanya membayar tayangan organik murni. Memanipulasi metrik menggunakan bot, pembelian views, view farm, script/makro, engagement pods, atau iklan/boosting berbayar melanggar aturan platform dan mengakibatkan penolakan klip, pembatalan pendapatan, hingga penangguhan akun.',
+          'Brand pemilik kampanye yang mereview videomu. Brand bisa menyetujui, meminta revisi dengan catatan, atau menolak. Revisi bisa diminta maksimal 2 kali untuk satu video. Setelah itu Brand harus menyetujui atau menolak video tersebut. Video yang ditolak tidak bisa dikirim ulang.',
       },
       {
         id: 'faq-c-7',
-        title: 'Bagaimana aturan untuk Collab Post, Duet, Stitch, dan menghapus video?',
+        title: 'Kenapa saya tidak bisa bergabung ke sebuah kampanye?',
         content:
-          'Untuk Collab Post, Duet, atau Stitch, hanya pengunggah asli yang berhak mengajukan klip kecuali brief menyatakan lain. Setelah klip diajukan, Anda dilarang menghapus, memprivatkan, atau mengubah caption selama masa kampanye dan periode pengukuran berlangsung tanpa izin tertulis.',
+          'Kampanye ditutup untuk clipper baru ketika sisa budgetnya tinggal 10% atau kurang, karena views hanya dihitung sekali sehari dan budget bisa habis sebelum video baru sempat dihitung. Clipper yang sudah bergabung tetap bisa mengirim video sampai budget benar benar habis atau kampanye berakhir.',
+      },
+    ],
+  },
+  {
+    id: 'faq-reward',
+    title: '2. Seputar Views & Reward',
+    itemCountText: '6 Tanya Jawab',
+    items: [
+      {
+        id: 'faq-r-1',
+        title: 'Bagaimana reward saya dihitung?',
+        content:
+          'Reward dihitung dari tarif CPM kampanye, yaitu bayaran untuk setiap 1.000 views. Contohnya dengan CPM Rp10.000, video dengan 50.000 views menghasilkan Rp500.000. Hanya video yang sudah disetujui Brand yang dihitung.',
+      },
+      {
+        id: 'faq-r-2',
+        title: 'Apakah views dari beberapa video saya digabung?',
+        content:
+          'Ya. Views semua video kamu yang sudah disetujui di satu kampanye dijumlahkan, baik di satu platform maupun di beberapa platform. Minimal views dan maksimal views kampanye berlaku untuk total itu. Contohnya dengan minimal 10.000 views, video berisi 5.000, 3.000, dan 2.000 views tetap dibayar untuk 10.000 views. Dengan maksimal 1.000.000 views, total 1.300.000 views tetap dibayar untuk 1.000.000 views. Kalau totalmu belum mencapai minimal, semua videomu belum menghasilkan reward.',
+      },
+      {
+        id: 'faq-r-3',
+        title: 'Kapan views saya diperbarui?',
+        content:
+          'Views diperbarui otomatis sekali sehari pada pukul 00.00 WIB berdasarkan angka publik di platform media sosial. Angka views yang tercatat tidak akan turun. Kalau platform menampilkan angka yang lebih kecil dari sebelumnya, Klipday tetap memakai angka tertinggi yang pernah tercatat.',
+      },
+      {
+        id: 'faq-r-4',
+        title: 'Apa yang terjadi kalau budget kampanye habis?',
+        content:
+          'Budget dibagikan sesuai urutan pengiriman video. Video yang dikirim lebih dulu dibayar lebih dulu. Ketika budget habis atau kampanye mencapai tanggal berakhir, perhitungan reward berhenti dan Admin melakukan penyelesaian kampanye.',
+      },
+      {
+        id: 'faq-r-5',
+        title: 'Kapan reward masuk ke saldo saya?',
+        content:
+          'Selama kampanye berjalan, reward yang terlihat adalah estimasi dan bisa berubah. Reward masuk ke saldo dompetmu setelah Admin menyelesaikan kampanye. Pada tahap ini Admin dapat mendiskualifikasi video yang melanggar aturan, dan reward video tersebut dibatalkan.',
+      },
+      {
+        id: 'faq-r-6',
+        title: 'Bagaimana kalau video saya dihapus atau dijadikan privat?',
+        content:
+          'Video yang sudah dikirim wajib tetap publik sampai kampanye selesai. Kalau video tidak bisa diakses, views-nya dibekukan pada angka terakhir dan video itu ditandai untuk diperiksa Admin, yang dapat mendiskualifikasinya. Kalau diskualifikasi membuat total views kamu turun di bawah minimal kampanye, sisa videomu juga tidak dibayar.',
       },
     ],
   },
   {
     id: 'faq-brand',
-    title: '2. Seputar Brand, Layanan Terkelola & Anggaran',
+    title: '3. Seputar Brand & Kampanye',
     itemCountText: '6 Tanya Jawab',
     items: [
       {
         id: 'faq-b-1',
-        title: 'Apa perbedaan Klipday dibanding marketplace swalayan atau endorse biasa?',
+        title: 'Apa saja yang perlu diatur saat membuat kampanye?',
         content:
-          'Klipday menjalankan model layanan terkelola (managed agency service), bukan sekadar marketplace lepas tanpa pendampingan. Brand didampingi Account Manager sebagai satu titik kontak, mendapatkan bantuan penyusunan brief, kurasi jaringan clipper, moderasi QA setiap klip, verifikasi tayangan berlapis, serta laporan performa resmi sehingga tidak perlu mengelola puluhan kreator satu per satu.',
+          'Kamu mengisi brief dan materi, memilih platform, lalu menentukan tarif CPM (minimal Rp1.000 per 1.000 views), minimal dan maksimal views per clipper, batas video per clipper, budget, serta periode kampanye. Periode kampanye minimal 3 bulan, dan budget harus cukup untuk membayar setidaknya satu clipper yang mencapai minimal views.',
       },
       {
         id: 'faq-b-2',
-        title: 'Berapa minimum budget kampanye dan bagaimana struktur biayanya?',
+        title: 'Bagaimana cara membayar kampanye?',
         content:
-          'Minimum budget kampanye pada parameter awal dimulai dari Rp 1.000.000 dengan estimasi penggunaan budget 1–3 bulan. Struktur harga terdiri dari biaya tayangan berbasis performa (CPM pasar) ditambah management fee agensi sebesar 30%. Untuk kampanye dengan tenggat ketat di bawah 30 hari, berlaku rush fee tambahan sebesar 10–15%.',
+          'Kampanye dibayar dengan saldo dompet Klipday atau transfer bank. Untuk transfer bank, nominalnya ditambah kode unik agar pembayaranmu mudah dicocokkan, lalu kamu mengunggah bukti transfer. Kelebihan dari kode unik itu masuk ke saldo dompetmu. Budget kampanye disimpan di Klipday dan hanya dipakai untuk membayar clipper.',
       },
       {
         id: 'faq-b-3',
-        title: 'Apa saja yang termasuk dan tidak termasuk dalam layanan Klipday untuk Brand?',
+        title: 'Apakah kampanye langsung tayang setelah dibayar?',
         content:
-          'Layanan mencakup strategi & penyusunan kampanye, kurasi & pengelolaan clipper, pengelolaan brief & QA konten, pelacakan tayangan, pelaporan performa, hingga administrasi payout & pajak clipper. Layanan standar tidak mencakup pembelian media berbayar atas nama Brand (kecuali kontrak terpisah), syuting/produksi video long-form asli dari nol, maupun pengelolaan harian akun media sosial resmi milik Brand.',
+          'Belum. Admin Klipday memeriksa pembayaran dan isi kampanye terlebih dahulu. Admin bisa menayangkan kampanye, meminta revisi dengan catatan, menolak bukti transfer agar kamu mengunggah ulang, atau menolak kampanye. Kalau kampanye ditolak, budget dikembalikan ke saldo dompetmu.',
       },
       {
         id: 'faq-b-4',
-        title: 'Berapa lama waktu peninjauan oleh Brand dan bagaimana jika ada konten menyimpang?',
+        title: 'Bagaimana cara mereview video dari clipper?',
         content:
-          'Brand menunjuk satu pengambil keputusan dengan SLA review maksimal 3 hari kerja agar timeline kampanye tetap terjaga. Apabila terdapat klip yang melanggar brief atau menimbulkan risiko keamanan merek, Brand berhak meminta takedown segera melalui Account Manager dengan menyertakan tautan, alasan, dan tingkat urgensinya.',
+          'Video yang masuk muncul di halaman review kampanye. Kamu bisa menyetujui, meminta revisi dengan catatan, atau menolak. Revisi bisa diminta maksimal 2 kali untuk satu video. Hanya video yang kamu setujui yang dihitung views-nya dan dibayar dari budget kampanye.',
       },
       {
         id: 'faq-b-5',
-        title: 'Apakah ada pembatasan kategori bisnis atau industri tertentu?',
+        title: 'Bagaimana jika budget kampanye masih tersisa saat kampanye selesai?',
         content:
-          'Ya. Produk dan layanan ilegal, judi terlarang/slot, obat/kosmetik tanpa izin resmi, atau penipuan investasi ditolak mutlak. Sementara vertikal dengan risiko kepatuhan tinggi seperti fintech atau kesehatan tertentu akan melalui peninjauan kepatuhan dan dapat dikenakan premi risiko khusus.',
+          'Saat Admin menyelesaikan kampanye, sisa budget yang tidak terpakai dikembalikan ke saldo dompet Brand. Saldo itu bisa dipakai untuk kampanye berikutnya atau ditarik ke rekening yang sudah diverifikasi.',
       },
       {
         id: 'faq-b-6',
-        title: 'Bagaimana jika budget kampanye masih tersisa saat periode berakhir?',
+        title: 'Bagaimana cara mengisi saldo dompet?',
         content:
-          'Seluruh dana kampanye yang disetorkan melalui mekanisme deposit/Rekber hanya diperhitungkan untuk tayangan sah dari klip yang lolos QA dan verifikasi Brand. Sisa saldo anggaran yang tidak terpakai saat penutupan kampanye (settlement) akan direkonsiliasi dan dikembalikan utuh ke dompet atau rekening Brand sesuai kontrak.',
+          'Buat permintaan top up antara Rp50.000 sampai Rp100.000.000, transfer sesuai nominal beserta kode unik, lalu unggah bukti transfer. Permintaan top up berlaku 24 jam. Saldo bertambah setelah Admin memverifikasi transfermu.',
       },
     ],
   },
   {
     id: 'faq-wallet',
-    title: '3. Seputar Rekonsiliasi, SLA Payout & Perpajakan',
+    title: '4. Seputar Dompet & Penarikan',
     itemCountText: '5 Tanya Jawab',
     items: [
       {
         id: 'faq-w-1',
-        title: 'Bagaimana alur cut-off data, masa sanggah, dan audit tayangan bekerja?',
+        title: 'Bagaimana cara menambahkan rekening penarikan?',
         content:
-          'Pada tanggal cut-off (tanggal 25, akhir bulan, atau penutupan kampanye sesuai kontrak), Klipday mengunci statistik tayangan dan bukti dashboard. Dalam H+2 hari kerja, statement pendapatan sementara dikirim ke clipper (dan BAST/invoice dikirim ke Brand). Clipper lalu memiliki Masa Sanggah 2 hari kerja untuk mengajukan keberatan beserta bukti, disusul audit fraud & anti-bot maksimal 3 hari kerja.',
+          'Tambahkan rekening bank atau e-wallet di halaman dompet dan unggah bukti kepemilikannya. Admin memeriksa rekening itu, termasuk kecocokan nama pemilik dengan nama di profilmu. Penarikan hanya bisa dikirim ke rekening yang sudah diverifikasi.',
       },
       {
         id: 'faq-w-2',
-        title: 'Kapan pembayaran (payout) dicairkan kepada clipper?',
+        title: 'Berapa batas penarikan saldo?',
         content:
-          'Klipday menerapkan prinsip paid-when-paid: payout disalurkan H+3 hingga H+5 hari kerja setelah dana pembayaran dari Brand diterima dan seluruh proses rekonsiliasi serta audit selesai (kecuali untuk kampanye retainer tertentu dengan cadangan modal kerja yang disetujui). Untuk penarikan saldo dompet mandiri di dashboard, batas minimumnya adalah Rp 50.000.',
+          'Setiap pengajuan penarikan minimal Rp50.000 dan maksimal Rp100.000.000. Saldo yang kamu tarik langsung dikunci, lalu Admin memproses transfer ke rekeningmu.',
       },
       {
         id: 'faq-w-3',
-        title: 'Mengapa data bank / e-wallet harus divalidasi terpusat dengan nama yang cocok?',
+        title: 'Apakah ada potongan saat menarik saldo?',
         content:
-          'Untuk mencegah salah transfer dan penyalahgunaan akun, setiap bank tujuan atau e-wallet (seperti BCA, Mandiri, BRI, BNI, DANA, GoPay, OVO, atau ShopeePay) wajib diverifikasi melalui unggahan bukti kepemilikan dengan nama pemilik yang identik dengan profil terdaftar. Perubahan data rekening diproses dengan SLA maksimal 2 hari kerja.',
+          'Klipday akan memberlakukan komisi platform sebesar 20% dari nominal setiap penarikan saldo clipper, dan biaya admin Rp10.000 untuk setiap penarikan saldo Brand. Contohnya, penarikan clipper Rp100.000 nantinya diterima Rp80.000. Sampai potongan ini mulai berlaku, penarikan masih dibayarkan penuh.',
       },
       {
         id: 'faq-w-4',
-        title: 'Bagaimana perlakuan pajak (PPh 21 & PPh 23) di Klipday?',
+        title: 'Apakah penarikan yang sudah diajukan bisa dibatalkan?',
         content:
-          'Dalam administrasi operasional Indonesia, klien Brand berbentuk badan usaha pada umumnya memotong PPh Pasal 23 sebesar 2% atas jasa agensi dan menyediakan bukti potong untuk kredit pajak tahunan. Sementara atas honor kepada clipper perorangan bukan pegawai, Klipday melakukan pemotongan PPh Pasal 21 sesuai aturan perpajakan yang berlaku dan mengirimkan rincian potongan melalui slip pembayaran.',
+          'Penarikan tidak bisa dibatalkan sepihak karena dana mungkin sedang ditransfer. Kamu bisa mengajukan pembatalan, lalu Admin memeriksanya. Kalau disetujui, saldo dikembalikan ke dompetmu. Kalau ditolak, penarikan tetap diproses.',
       },
       {
         id: 'faq-w-5',
-        title: 'Apakah pengajuan penarikan yang sudah masuk bisa dibatalkan?',
+        title: 'Kenapa rekening saya tidak bisa dihapus?',
         content:
-          'Untuk menjaga akurasi rekonsiliasi mass transfer / corporate banking serta mencegah risiko pembayaran ganda (double payout), penarikan yang telah diajukan berstatus terkunci. Permohonan pembatalan harus melewati pemeriksaan dan persetujuan Admin terlebih dahulu sebelum saldo dikembalikan ke dompet.',
+          'Rekening yang masih dipakai oleh penarikan yang sedang diproses tidak bisa dihapus sampai penarikan itu selesai. Rekening yang masih menunggu verifikasi bisa dibatalkan pengajuannya.',
       },
     ],
   },

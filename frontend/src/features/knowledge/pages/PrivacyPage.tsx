@@ -64,7 +64,7 @@ export default function PrivacyPage({ className = '' }: PrivacyPageProps) {
     UpdatePageSeo({
       title: 'Kebijakan Privasi - Klipday',
       description:
-        'Kebijakan privasi resmi Klipday sesuai UU PDP No. 27/2022: perlindungan data pribadi clipper dan brand, validasi rekening pembayaran, bukti tayangan, serta administrasi pajak.',
+        'Kebijakan privasi Klipday sesuai UU PDP No. 27/2022: data yang dikumpulkan, siapa yang dapat melihatnya, layanan pihak ketiga, penyimpanan, dan hak pemilik data.',
       canonicalPath: '/kebijakan-privasi',
     });
 
@@ -157,7 +157,7 @@ export default function PrivacyPage({ className = '' }: PrivacyPageProps) {
         {/* Document Header */}
         <LegalHeader
           title="Kebijakan Privasi"
-          description="Kebijakan pelindungan data pribadi Klipday berdasarkan Undang-Undang Nomor 27 Tahun 2022 (UU PDP) dan standar operasional BM-001, menjamin kerahasiaan data clipper, validasi rekening pencairan, serta pelaporan perpajakan."
+          description="Penjelasan data apa saja yang dikumpulkan Klipday, untuk apa data itu dipakai, siapa yang dapat melihatnya, dan bagaimana kamu bisa mengelolanya."
           lastUpdated={PRIVACY_LAST_UPDATED}
         />
 

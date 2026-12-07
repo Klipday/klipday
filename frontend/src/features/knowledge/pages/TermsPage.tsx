@@ -63,7 +63,7 @@ export default function TermsPage({ className = '' }: TermsPageProps) {
     UpdatePageSeo({
       title: 'Syarat & Ketentuan Layanan - Klipday',
       description:
-        'Syarat dan ketentuan layanan clipping terkelola Klipday (BM-001): ruang lingkup layanan, aturan Brand dan Clipper, SLA operasional, audit anti-bot, jadwal payout, serta perpajakan.',
+        'Syarat dan ketentuan layanan Klipday: ketentuan akun, aturan Brand dan Clipper, perhitungan views dan reward, dompet, penarikan, dan biaya.',
       canonicalPath: '/syarat-ketentuan',
     });
 
@@ -156,7 +156,7 @@ export default function TermsPage({ className = '' }: TermsPageProps) {
         {/* Document Header */}
         <LegalHeader
           title="Syarat & Ketentuan Layanan"
-          description="Ketentuan resmi layanan clipping terkelola Klipday berdasarkan standar operasional BM-001, mengatur ruang lingkup agensi, aturan Brand dan Clipper, SLA operasional, audit anti-bot, jadwal payout, serta perpajakan."
+          description="Ketentuan yang berlaku bagi Brand dan Clipper di Klipday, mulai dari akun, kampanye, pengiriman video, perhitungan reward, sampai penarikan saldo dan biaya."
           lastUpdated={TERMS_LAST_UPDATED}
         />
 

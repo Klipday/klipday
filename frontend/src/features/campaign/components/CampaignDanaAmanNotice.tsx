@@ -11,7 +11,7 @@ const NOTICE_DEFAULTS = {
   review: {
     title: 'Proses Review & Sistem Dana Aman',
     description:
-      'Setelah Anda menekan tombol submit, tim admin Klipday akan mereview kampanye Anda (SLA maks. 1x24 jam). Setelah disetujui, dana akan disimpan secara aman melalui sistem dana aman dari saldo Anda. Seluruh sisa anggaran yang tidak terserap oleh tayangan kreator akan dikembalikan otomatis saat kampanye selesai.',
+      'Setelah Anda menekan tombol submit, tim admin Klipday akan mereview kampanye Anda sebelum tayang. Setelah disetujui, dana akan disimpan secara aman melalui sistem dana aman dari saldo Anda. Seluruh sisa anggaran yang tidak terserap oleh tayangan kreator akan dikembalikan otomatis saat kampanye selesai.',
   },
 } as const;
 

@@ -11,37 +11,37 @@ const NOINDEX_ROBOTS_CONTENT = 'noindex, nofollow';
 
 const STATIC_ROUTE_SEO_MAP: Readonly<Record<string, PageSeoOptions>> = {
   '/': {
-    title: 'Klipday - Agensi & Platform Clipping Video Pendek Indonesia',
+    title: 'Klipday - Platform Clipping Video Pendek Indonesia',
     description:
-      'Klipday (klipday.com) adalah agensi dan platform layanan clipping terkelola di Indonesia yang menghubungkan Brand dengan jaringan Clipper terkurasi di TikTok, Instagram Reels, dan YouTube Shorts.',
+      'Klipday mempertemukan Brand dengan Clipper untuk mendistribusikan video pendek di TikTok, Instagram Reels, dan YouTube Shorts. Brand membayar per 1.000 views, Clipper dibayar dari views video yang disetujui.',
     canonicalPath: '/',
   },
   '/faq': {
     title: 'FAQ - Pertanyaan Umum Clipper & Brand - Klipday',
     description:
-      'Pertanyaan umum seputar layanan clipping terkelola Klipday, struktur biaya agensi dan CPM, SLA review dan pencairan payout, masa sanggah, serta kepatuhan pajak.',
+      'Pertanyaan umum seputar cara kerja Klipday, perhitungan views dan reward CPM, pembuatan kampanye, serta dompet dan penarikan saldo.',
     canonicalPath: '/faq',
   },
   '/peraturan': {
-    title: 'Peraturan Platform, Aturan Main & SLA - Klipday',
+    title: 'Peraturan Platform - Klipday',
     description:
-      'Standar operasional dan peraturan resmi Klipday (BM-001): aturan clipper dan brand, integritas views organik bebas boosting, SLA review konten, masa sanggah, payout, dan perpajakan.',
+      'Peraturan Klipday untuk Clipper dan Brand: akun, verifikasi akun media sosial, pengiriman dan review video, perhitungan views dan reward, serta penarikan saldo.',
     canonicalPath: '/peraturan',
   },
   '/syarat-ketentuan': {
     title: 'Syarat & Ketentuan Layanan - Klipday',
     description:
-      'Syarat dan ketentuan layanan clipping terkelola Klipday (BM-001): ruang lingkup layanan, aturan Brand dan Clipper, SLA operasional, audit anti-bot, jadwal payout, serta perpajakan.',
+      'Syarat dan ketentuan layanan Klipday: ketentuan akun, aturan Brand dan Clipper, perhitungan views dan reward, dompet, penarikan, dan biaya.',
     canonicalPath: '/syarat-ketentuan',
   },
   '/kebijakan-privasi': {
     title: 'Kebijakan Privasi - Klipday',
     description:
-      'Kebijakan privasi resmi Klipday sesuai UU PDP No. 27/2022: perlindungan data pribadi clipper dan brand, validasi rekening pembayaran, bukti tayangan, serta administrasi pajak.',
+      'Kebijakan privasi Klipday sesuai UU PDP No. 27/2022: data yang dikumpulkan, siapa yang dapat melihatnya, layanan pihak ketiga, penyimpanan, dan hak pemilik data.',
     canonicalPath: '/kebijakan-privasi',
   },
   '/signin': {
-    title: 'Masuk ke Akun Klipday - Agensi & Platform Clipping',
+    title: 'Masuk ke Akun Klipday - Platform Clipping',
     description:
       'Masuk ke akun Klipday untuk memantau kampanye, memeriksa progres review klip, serta mengelola saldo dan pencairan.',
     canonicalPath: '/signin',
@@ -49,7 +49,7 @@ const STATIC_ROUTE_SEO_MAP: Readonly<Record<string, PageSeoOptions>> = {
   '/signup': {
     title: 'Daftar Akun Klipday - Gabung Clipper atau Brand',
     description:
-      'Daftar akun Klipday sekarang. Gabung jaringan clipper terkurasi atau mulai kampanye clipping terkelola untuk brand Anda.',
+      'Daftar akun Klipday sekarang. Mulai ngeklip sebagai Clipper atau buat kampanye clipping untuk brand Anda.',
     canonicalPath: '/signup',
   },
   '/verify-email': {
@@ -285,9 +285,9 @@ export function ResolveRoutePageSeo(pathname: string): PageSeoOptions {
     normalizedPath.startsWith('/campaigns');
 
   const fallbackSeo: PageSeoOptions = {
-    title: 'Klipday - Agensi & Platform Clipping Video Pendek Indonesia',
+    title: 'Klipday - Platform Clipping Video Pendek Indonesia',
     description:
-      'Klipday (klipday.com) adalah agensi dan platform layanan clipping terkelola di Indonesia untuk Brand dan Clipper.',
+      'Klipday (klipday.com), platform clipping video pendek di Indonesia untuk Brand dan Clipper.',
     canonicalPath: normalizedPath,
     noIndex: isPrivateArea,
   };

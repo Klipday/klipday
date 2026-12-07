@@ -1,7 +1,7 @@
 {
-  "name": "Klipday - Agensi & Platform Clipping Video Pendek Indonesia",
+  "name": "Klipday - Platform Clipping Video Pendek Indonesia",
   "short_name": "Klipday",
-  "description": "Agensi dan platform layanan clipping terkelola di Indonesia yang menghubungkan Brand dengan jaringan Clipper terkurasi di TikTok, Instagram Reels, dan YouTube Shorts.",
+  "description": "Klipday mempertemukan Brand dengan Clipper untuk mendistribusikan video pendek di TikTok, Instagram Reels, dan YouTube Shorts. Brand membayar per 1.000 views, Clipper dibayar dari views video yang disetujui.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#09090b",

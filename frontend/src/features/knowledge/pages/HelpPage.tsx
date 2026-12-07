@@ -34,16 +34,16 @@ export default function HelpPage({ defaultTab = 'faq' }: HelpPageProps) {
   useEffect(() => {
     if (activeTab === 'rules') {
       UpdatePageSeo({
-        title: 'Peraturan Platform, Aturan Main & SLA - Klipday',
+        title: 'Peraturan Platform - Klipday',
         description:
-          'Standar operasional dan peraturan resmi Klipday (BM-001): aturan clipper dan brand, integritas views organik bebas boosting, SLA review konten, masa sanggah, payout, dan perpajakan.',
+          'Peraturan Klipday untuk Clipper dan Brand: akun, verifikasi akun media sosial, pengiriman dan review video, perhitungan views dan reward, serta penarikan saldo.',
         canonicalPath: '/peraturan',
       });
     } else {
       UpdatePageSeo({
         title: 'FAQ - Pertanyaan Umum Clipper & Brand - Klipday',
         description:
-          'Pertanyaan umum seputar layanan clipping terkelola Klipday, struktur biaya agensi dan CPM, SLA review dan pencairan payout, masa sanggah, serta kepatuhan pajak.',
+          'Pertanyaan umum seputar cara kerja Klipday, perhitungan views dan reward CPM, pembuatan kampanye, serta dompet dan penarikan saldo.',
         canonicalPath: '/faq',
       });
     }
