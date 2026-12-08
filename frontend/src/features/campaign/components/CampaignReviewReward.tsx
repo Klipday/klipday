@@ -39,7 +39,8 @@ export function CampaignReviewReward({ campaign, projections, onEdit }: Campaign
   const dateRangeDisplay = FormatDateRange(campaign.startDate, campaign.endDate);
   const formattedEstimatedViews = FormatNumber(projections.totalEstimatedViews);
   const formattedMaxEarnings = FormatRupiah(projections.maxEarningsPerCreator);
-  const fundedCreatorsDisplay = `~${projections.minFundedCreators} kreator`;
+  const fundedCreatorsDisplay =
+    projections.minFundedCreators > 0 ? `~${projections.minFundedCreators} kreator` : '-';
   const submissionLimitDisplay =
     campaign.maxSubmissions === null
       ? 'Tanpa Batas'
@@ -140,6 +141,11 @@ export function CampaignReviewReward({ campaign, projections, onEdit }: Campaign
               <span className="text-muted-foreground">Batas per Kreator:</span>
               <span className="font-medium text-foreground">{submissionLimitDisplay}</span>
             </div>
+            {projections.maxEarningsPerCreator > 0 && projections.minFundedCreators === 0 && (
+              <p className="pt-1 text-[11px] text-muted-foreground">
+                Catatan: Maksimal imbalan per kreator melebihi total anggaran dan akan dibatasi sesuai sisa anggaran kampanye.
+              </p>
+            )}
           </div>
         </div>
       </CardContent>

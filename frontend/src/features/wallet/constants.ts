@@ -5,7 +5,7 @@ export type { WalletTransactionTabOption, WalletTransactionType };
 export const KLIPDAY_DESTINATION_BANK = {
   bankName: 'BCA',
   accountNumber: '1234567890',
-  accountHolderName: 'PT Klipday Media Kreasi',
+  accountHolderName: 'PT Klipday Media Indonesia',
   branch: 'KCP Sudirman Jakarta',
 } as const;
 

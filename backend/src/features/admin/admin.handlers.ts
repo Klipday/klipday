@@ -29,6 +29,8 @@ import {
   NotifyWithdrawalApproved,
   NotifyWithdrawalRejected,
 } from '../../services/notification/notification.dispatcher.js';
+import { AUTH_COOKIE_NAME, GetAuthCookieOptions } from '../authentication/auth.constants.js';
+import { SignSessionToken } from '../authentication/auth.helper.js';
 import { CAMPAIGN_DETAIL_SELECT } from '../campaign/campaign.constants.js';
 import {
   GenerateWalletTransactionReferenceCode,
@@ -171,6 +173,7 @@ interface LockedSettlementCampaign {
   cpm: Prisma.Decimal | number | null;
   minViews: number | null;
   maxViews: number | null;
+  endDate: Date | null;
   brand: {
     accountId: string;
   } | null;
@@ -206,6 +209,7 @@ async function LockActiveCampaignForSettlementInTx(
       cpm: true,
       minViews: true,
       maxViews: true,
+      endDate: true,
       brand: {
         select: {
           accountId: true,
@@ -356,6 +360,23 @@ async function ApproveSubmittedPaymentInTx(
     const balanceBefore = Number(brandWallet.balance);
     let balanceAfter = balanceBefore;
 
+    const ledgerAmount = shouldCreditSurplus ? campaignAmount : totalPayable;
+    const paymentRefCode = GenerateSettlementTransactionRefCode(0);
+    await tx.walletTransaction.create({
+      data: {
+        referenceCode: paymentRefCode,
+        walletId: brandWallet.id,
+        type: WalletTransactionType.CAMPAIGN_PAYMENT,
+        amount: new Prisma.Decimal(ledgerAmount),
+        balanceBefore: new Prisma.Decimal(balanceBefore),
+        balanceAfter: new Prisma.Decimal(balanceBefore),
+        description: params.description,
+        campaignId: params.campaignId,
+        transactionDate: new Date(),
+        status: Status.ACTIVE,
+      },
+    });
+
     if (uniqueCodeCredit > 0) {
       const updatedWallet = await tx.wallet.update({
         where: { id: brandWallet.id },
@@ -363,24 +384,23 @@ async function ApproveSubmittedPaymentInTx(
         select: { balance: true },
       });
       balanceAfter = Number(updatedWallet?.balance ?? balanceBefore + uniqueCodeCredit);
-    }
 
-    const ledgerAmount = shouldCreditSurplus ? campaignAmount : totalPayable;
-    const refCode = GenerateSettlementTransactionRefCode();
-    await tx.walletTransaction.create({
-      data: {
-        referenceCode: refCode,
-        walletId: brandWallet.id,
-        type: WalletTransactionType.CAMPAIGN_PAYMENT,
-        amount: new Prisma.Decimal(ledgerAmount),
-        balanceBefore: new Prisma.Decimal(balanceBefore),
-        balanceAfter: new Prisma.Decimal(balanceAfter),
-        description: params.description,
-        campaignId: params.campaignId,
-        transactionDate: new Date(),
-        status: Status.ACTIVE,
-      },
-    });
+      const surplusRefCode = GenerateSettlementTransactionRefCode(1);
+      await tx.walletTransaction.create({
+        data: {
+          referenceCode: surplusRefCode,
+          walletId: brandWallet.id,
+          type: WalletTransactionType.BRAND_DEPOSIT,
+          amount: new Prisma.Decimal(uniqueCodeCredit),
+          balanceBefore: new Prisma.Decimal(balanceBefore),
+          balanceAfter: new Prisma.Decimal(balanceAfter),
+          description: ADMIN_MESSAGES.MANUAL_CAMPAIGN_UNIQUE_CODE_CREDIT_DESC,
+          campaignId: params.campaignId,
+          transactionDate: new Date(),
+          status: Status.ACTIVE,
+        },
+      });
+    }
   }
 
   return brandWallet;
@@ -619,8 +639,7 @@ export async function GetAdminSettlementCampaigns(
       needSettlement: mappedCards.filter(
         (c) =>
           c.freezeReason === FREEZE_REASON.BUDGET_FULL ||
-          c.freezeReason === FREEZE_REASON.EXPIRED ||
-          (c.campaignStatus === CampaignStatus.ACTIVE && c.approvedSubmissionsCount > 0),
+          c.freezeReason === FREEZE_REASON.EXPIRED,
       ).length,
       budgetFull: mappedCards.filter((c) => c.freezeReason === FREEZE_REASON.BUDGET_FULL).length,
       expired: mappedCards.filter((c) => c.freezeReason === FREEZE_REASON.EXPIRED).length,
@@ -637,12 +656,10 @@ export async function GetAdminSettlementCampaigns(
       if (filter === SETTLEMENT_FILTER.FINISHED) {
         return card.freezeReason === FREEZE_REASON.FINISHED;
       }
-      // Default: NEED_SETTLEMENT includes frozen campaigns (BUDGET_FULL or EXPIRED)
-      // plus active campaigns that already have approved submissions awaiting audit
+      // Default: NEED_SETTLEMENT includes only frozen campaigns (BUDGET_FULL or EXPIRED)
       return (
         card.freezeReason === FREEZE_REASON.BUDGET_FULL ||
-        card.freezeReason === FREEZE_REASON.EXPIRED ||
-        (card.campaignStatus === CampaignStatus.ACTIVE && card.approvedSubmissionsCount > 0)
+        card.freezeReason === FREEZE_REASON.EXPIRED
       );
     });
 
@@ -1138,23 +1155,6 @@ export async function FinalizeCampaignSettlement(
       campaignTitle = liveCampaign.title ?? campaignTitle;
       brandAccountId = liveCampaign.brand?.accountId ?? brandAccountId;
 
-      // Atomically claim ACTIVE -> FINISHED under FOR UPDATE lock before distributing any funds
-      const claimSettlementPayload = {
-        where: {
-          id: liveCampaign.id,
-          status: Status.ACTIVE,
-          campaignStatus: CampaignStatus.ACTIVE,
-        },
-        data: {
-          campaignStatus: CampaignStatus.FINISHED,
-        },
-      };
-      const settlementClaim = await tx.campaign.updateMany(claimSettlementPayload);
-
-      if (settlementClaim.count === 0) {
-        throw new AdminTransactionError(409, ADMIN_MESSAGES.CAMPAIGN_ALREADY_SETTLED);
-      }
-
       const liveBudget = Number(liveCampaign.budget ?? 0);
       const liveCpm = Number(liveCampaign.cpm ?? 0);
       const liveMinViews = liveCampaign.minViews ?? 0;
@@ -1198,6 +1198,35 @@ export async function FinalizeCampaignSettlement(
         liveCpm,
         fifoInputs,
       );
+
+      const freezeReason = DetermineCampaignFreezeReason(
+        liveCampaign.campaignStatus,
+        liveBudget,
+        finalFifo.totalAllocated,
+        liveCampaign.endDate,
+        new Date(),
+      );
+
+      if (freezeReason === FREEZE_REASON.ACTIVE_RUNNING) {
+        throw new AdminTransactionError(400, ADMIN_MESSAGES.CAMPAIGN_NOT_READY_FOR_SETTLEMENT);
+      }
+
+      // Atomically claim ACTIVE -> FINISHED under FOR UPDATE lock before distributing any funds
+      const claimSettlementPayload = {
+        where: {
+          id: liveCampaign.id,
+          status: Status.ACTIVE,
+          campaignStatus: CampaignStatus.ACTIVE,
+        },
+        data: {
+          campaignStatus: CampaignStatus.FINISHED,
+        },
+      };
+      const settlementClaim = await tx.campaign.updateMany(claimSettlementPayload);
+
+      if (settlementClaim.count === 0) {
+        throw new AdminTransactionError(409, ADMIN_MESSAGES.CAMPAIGN_ALREADY_SETTLED);
+      }
 
       const allocationById = new Map(
         finalFifo.allocations.map((alloc) => [alloc.id, alloc]),
@@ -3937,10 +3966,7 @@ export async function GetAdminDashboardSummary(
 
       const isBudgetFull = freezeReason === FREEZE_REASON.BUDGET_FULL;
       const isExpired = freezeReason === FREEZE_REASON.EXPIRED;
-      const needsSettlement =
-        isBudgetFull ||
-        isExpired ||
-        (campaign.campaignStatus === CampaignStatus.ACTIVE && approvedSubs.length > 0);
+      const needsSettlement = isBudgetFull || isExpired;
 
       if (isBudgetFull) {
         settlementBudgetFullCount += 1;
@@ -4421,14 +4447,25 @@ export async function ChangeAdminPassword(req: Request, res: Response, next: Nex
     }
 
     const nextPasswordHash = await bcrypt.hash(newPassword, ADMIN_PASSWORD_SALT_ROUNDS);
+    // Bumping the session version revokes every session issued before the change, including a stolen one.
     const accountUpdateData: Prisma.AccountUpdateInput = {
       passwordHash: nextPasswordHash,
+      sessionVersion: { increment: 1 },
     };
 
-    await prisma.account.update({
+    const updatedAccount = await prisma.account.update({
       where: { id: adminRecord.account.id },
       data: accountUpdateData,
+      select: { id: true, role: true, sessionVersion: true },
     });
+
+    // Re-issue this session at the new version so the admin stays signed in while older sessions end.
+    const jwtSecret = process.env.JWT_SECRET;
+    if (jwtSecret) {
+      const refreshedToken = SignSessionToken(updatedAccount, jwtSecret);
+      const cookieOptions = GetAuthCookieOptions();
+      res.cookie(AUTH_COOKIE_NAME, refreshedToken, cookieOptions);
+    }
 
     const responsePayload = { updated: true };
     SendSuccess(res, responsePayload, ADMIN_MESSAGES.PASSWORD_CHANGED);

@@ -387,10 +387,12 @@ function SidebarNavList({ role, collapsed }: SidebarNavListProps) {
         })}
       </nav>
 
-      <div className={cn('mt-auto pt-6 space-y-4', collapsed && 'w-full flex flex-col items-center space-y-3')}>
-        <SidebarHelpSection collapsed={collapsed} onItemClick={CloseMobileMenu} />
-        <SidebarCommunityCard collapsed={collapsed} onItemClick={CloseMobileMenu} />
-      </div>
+      {role !== 'ADMIN' && (
+        <div className={cn('mt-auto pt-6 space-y-4', collapsed && 'w-full flex flex-col items-center space-y-3')}>
+          <SidebarHelpSection collapsed={collapsed} onItemClick={CloseMobileMenu} />
+          <SidebarCommunityCard collapsed={collapsed} onItemClick={CloseMobileMenu} />
+        </div>
+      )}
     </div>
   );
 }

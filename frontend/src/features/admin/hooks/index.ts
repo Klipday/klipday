@@ -552,24 +552,38 @@ export function UseTriggerCampaignMetricsSyncMutation(options?: { onSuccess?: ()
 
   const mutation = useMutation({
     mutationFn: (campaignId?: string) => TriggerCampaignMetricsSync(campaignId),
-    onSuccess: (data, campaignId) => {
+    onSuccess: async (data, campaignId) => {
       const updatedCount = data.run.submissionsUpdated;
       const scrapedCount = data.run.submissionsScraped;
       toast.success(
         `Sinkronisasi selesai: ${scrapedCount} video diperiksa, ${updatedCount} tayangan diperbarui.`,
       );
 
-      if (campaignId) {
+      const invalidations: Array<Promise<void>> = [
         queryClient.invalidateQueries({
-          queryKey: ['admin-campaign-settlement', campaignId],
-        });
+          queryKey: ADMIN_SETTLEMENTS_QUERY_KEY,
+          refetchType: 'all',
+        }),
         queryClient.invalidateQueries({
-          queryKey: ['campaign-submissions', campaignId],
-        });
-      }
-      queryClient.invalidateQueries({ queryKey: ADMIN_SETTLEMENTS_QUERY_KEY });
-      queryClient.invalidateQueries({ queryKey: ADMIN_DASHBOARD_QUERY_KEY });
+          queryKey: ['admin-campaign-settlement'],
+          refetchType: 'all',
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ADMIN_DASHBOARD_QUERY_KEY,
+          refetchType: 'all',
+        }),
+      ];
 
+      if (campaignId) {
+        invalidations.push(
+          queryClient.invalidateQueries({
+            queryKey: ['campaign-submissions', campaignId],
+            refetchType: 'all',
+          }),
+        );
+      }
+
+      await Promise.all(invalidations);
       options?.onSuccess?.();
     },
     onError: (error: Error) => {

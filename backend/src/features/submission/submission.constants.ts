@@ -174,7 +174,7 @@ export const SUBMISSION_MESSAGES = {
   GET_MY_SUBMISSION_SUCCESS: 'Campaign submission details retrieved successfully.',
   GET_CREATOR_SUBMISSIONS_SUCCESS: 'Creator submissions retrieved successfully.',
   DRAFT_SAVED: 'Submission draft saved successfully.',
-  SUBMIT_SUCCESS: 'Video submission sent successfully for brand review.',
+  SUBMIT_SUCCESS: 'Pengajuan video berhasil dikirim untuk ditinjau oleh brand.',
   GET_SUBMISSIONS_SUCCESS: 'Campaign submissions retrieved successfully.',
   ACCEPT_SUBMISSION_SUCCESS: 'Video submission approved successfully.',
   REJECT_SUBMISSION_SUCCESS: 'Video submission rejected successfully.',

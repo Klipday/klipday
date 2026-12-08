@@ -82,9 +82,9 @@ export const DASHBOARD_CATEGORY_MAP: Record<string, string> = {
 export const CREATOR_DASHBOARD_MESSAGES = {
   TITLE: 'Monitoring Kreator',
   SUBTITLE:
-    'Ringkasan penayangan, pendapatan klip, dan progres kampanye TikTok Anda.',
-  TIKTOK_VERIFIED_SUFFIX: 'TikTok Terverifikasi',
-  CONNECT_TIKTOK_ACTION: 'Hubungkan TikTok',
+    'Ringkasan penayangan, pendapatan klip, dan progres kampanye media sosial Anda.',
+  TIKTOK_VERIFIED_SUFFIX: 'Terverifikasi',
+  CONNECT_TIKTOK_ACTION: 'Hubungkan Akun Sosial',
   METRICS_TOTAL_VIEWS: 'Total Views',
   METRICS_TOTAL_VIDEOS: 'Total Video',
   METRICS_TOTAL_EARNINGS: 'Total Pendapatan',
@@ -103,7 +103,7 @@ export const CREATOR_DASHBOARD_MESSAGES = {
   ACTION_EXPLORE_CAMPAIGNS: 'Jelajahi Kampanye',
   ACTION_FIND_CAMPAIGNS: 'Cari kampanye',
   TOP_CLIPS_TITLE: 'Video Klip Terbaik Kamu',
-  TOP_CLIPS_SUBTITLE: 'Penayangan tertinggi dari klip TikTok terverifikasi Anda.',
+  TOP_CLIPS_SUBTITLE: 'Penayangan tertinggi dari klip terverifikasi Anda.',
   TOP_CLIPS_EMPTY_TITLE: 'Belum ada klip terverifikasi',
   TOP_CLIPS_EMPTY_DESC:
     'Klip yang disetujui dan diverifikasi penayangannya akan muncul di sini.',
@@ -113,17 +113,17 @@ export const CREATOR_DASHBOARD_MESSAGES = {
   BUDGET_REMAINING_LABEL: 'Budget Tersisa',
   DEFAULT_CAMPAIGN_TITLE: 'Kampanye Tanpa Judul',
   LAUNCHPAD_BADGE: 'Panduan Kreator',
-  LAUNCHPAD_TITLE: 'Mulai Hasilkan Pendapatan dari Klip TikTok Anda',
+  LAUNCHPAD_TITLE: 'Mulai Hasilkan Pendapatan dari Klip Video Pendek Anda',
   LAUNCHPAD_SUBTITLE:
     'Tiga langkah sederhana untuk mulai mengikuti kampanye brand, mengirim klip, dan mencairkan komisi penayangan.',
-  LAUNCHPAD_STEP_1_TITLE: 'Hubungkan Akun TikTok',
+  LAUNCHPAD_STEP_1_TITLE: 'Hubungkan Akun Sosial',
   LAUNCHPAD_STEP_1_DESC:
-    'Verifikasi kepemilikan akun TikTok Anda satu kali agar sistem dapat memantau penayangan klip secara otomatis.',
-  LAUNCHPAD_STEP_1_CONNECTED: 'Akun TikTok Terhubung',
-  LAUNCHPAD_STEP_1_CTA: 'Hubungkan TikTok',
+    'Verifikasi kepemilikan akun TikTok, Instagram, atau YouTube Anda satu kali agar sistem dapat memantau penayangan klip secara otomatis.',
+  LAUNCHPAD_STEP_1_CONNECTED: 'Akun Sosial Terhubung',
+  LAUNCHPAD_STEP_1_CTA: 'Hubungkan Akun',
   LAUNCHPAD_STEP_2_TITLE: 'Pilih Kampanye & Kirim Klip',
   LAUNCHPAD_STEP_2_DESC:
-    'Pelajari brief singkat dari brand, unggah video klip di TikTok, lalu tautkan link video Anda ke kampanye.',
+    'Pelajari brief singkat dari brand, unggah video klip di platform yang didukung, lalu tautkan link video Anda ke kampanye.',
   LAUNCHPAD_STEP_2_CTA: 'Jelajahi Kampanye',
   LAUNCHPAD_STEP_3_TITLE: 'Pantau Views & Tarik Saldo',
   LAUNCHPAD_STEP_3_DESC:

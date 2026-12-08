@@ -1,19 +1,21 @@
 import { Link } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { KlipdayLogo } from '@/components';
 import { cn } from '@/lib/utils';
-import { UseCurrentAccountQuery } from '@/features/authentication/hooks';
+import type { CurrentAccountProfile } from '@/features/authentication/types';
 import type { HelpTopNavProps } from '../types';
 
 /**
  * Clean top navigation bar for the knowledge and help page.
- * Displays the brand logo and login/registration links for public guests.
- * The back button is delegated to the page header directly above the title.
+ * Displays the brand logo and login/registration links for public guests,
+ * reading any already-cached account session without firing unauthenticated `/auth/me` probes.
  *
  * @param props - Custom styling classes.
  * @returns The rendered sticky top navigation bar.
  */
 export function HelpTopNav({ className = '' }: HelpTopNavProps) {
-  const { data: userProfile } = UseCurrentAccountQuery();
+  const queryClient = useQueryClient();
+  const userProfile = queryClient.getQueryData<CurrentAccountProfile>(['current-account']);
 
   const navClasses = cn(
     'sticky top-0 z-50 w-full bg-[#09090b]/80 backdrop-blur-md border-b border-white/5',

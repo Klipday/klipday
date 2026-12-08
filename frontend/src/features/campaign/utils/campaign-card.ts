@@ -85,21 +85,21 @@ export function CalculateBudgetPercentage(
  */
 export function GetCampaignCategoryBadgeLabel(category?: string | null): string {
   if (!category) {
-    return 'OTHER';
+    return 'Lainnya';
   }
 
   const categoryMap: Record<string, string> = {
-    BEAUTY_SKINCARE: 'BEAUTY',
-    FASHION_STYLE: 'FASHION',
-    FOOD_BEVERAGE: 'FOOD & BEVERAGE',
-    HEALTH_FITNESS: 'HEALTH',
-    TECHNOLOGY_GADGETS: 'TECH',
-    LIFESTYLE: 'LIFESTYLE',
-    GAMING: 'GAMING',
-    TRAVEL: 'TRAVEL',
-    ENTERTAINMENT: 'ENTERTAINMENT',
-    EDUCATION: 'EDUCATION',
-    OTHER: 'OTHER',
+    BEAUTY_SKINCARE: 'Kecantikan & Skincare',
+    FASHION_STYLE: 'Fashion & Gaya',
+    FOOD_BEVERAGE: 'Kuliner & Minuman',
+    HEALTH_FITNESS: 'Kesehatan & Kebugaran',
+    TECHNOLOGY_GADGETS: 'Teknologi & Gadget',
+    LIFESTYLE: 'Gaya Hidup',
+    GAMING: 'Gaming',
+    TRAVEL: 'Travel',
+    ENTERTAINMENT: 'Hiburan',
+    EDUCATION: 'Edukasi',
+    OTHER: 'Lainnya',
   };
 
   const label = categoryMap[category] ?? category.replace(/_/g, ' ');
@@ -108,24 +108,24 @@ export function GetCampaignCategoryBadgeLabel(category?: string | null): string 
 }
 
 /**
- * Maps campaign type enums to high-contrast badge text (e.g. 'CLIPPING', 'UGC', 'PRODUCT').
+ * Maps campaign type enums to human-readable Indonesian labels for campaign cards.
  *
  * @param type - Raw campaign type key.
- * @returns Uppercase type label for thumbnail badge.
+ * @returns Localized campaign type label.
  */
 export function GetCampaignTypeBadgeLabel(type?: string | null): string {
   if (!type) {
-    return 'CLIPPING';
+    return 'Konten';
   }
 
   const typeMap: Record<string, string> = {
-    PRODUCT: 'PRODUCT',
-    SERVICE: 'SERVICE',
-    CONTENT: 'CLIPPING',
+    PRODUCT: 'Produk Fisik',
+    SERVICE: 'Jasa & Aplikasi',
+    CONTENT: 'Konten & Media',
     UGC: 'UGC',
   };
 
-  const label = typeMap[type] ?? type.toUpperCase();
+  const label = typeMap[type] ?? type;
 
   return label;
 }

@@ -87,9 +87,9 @@ export function UseLoginMutation(options?: LoginMutationOptions): UseMutationRes
         // ProtectedRoute will handle retry or redirect if profile bootstrap transiently fails
       }
 
-      const queryRedirect = ResolveSafeRedirectPath(searchParams.get('redirect'));
+      const queryRedirect = ResolveSafeRedirectPath(searchParams.get('redirect'), data.role);
       const locationState = location.state as AuthLocationState | null;
-      const stateRedirect = ResolveSafeRedirectPath(locationState?.from);
+      const stateRedirect = ResolveSafeRedirectPath(locationState?.from, data.role);
       const fallbackDashboard = GetDashboardRouteByRole(data.role);
       const redirectPath = queryRedirect ?? stateRedirect ?? fallbackDashboard;
 

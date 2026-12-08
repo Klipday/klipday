@@ -56,6 +56,7 @@ export interface CampaignBrand {
   id: string;
   companyName: string;
   industry?: string | null;
+  logoUrl?: string | null;
 }
 
 export interface CampaignPayment {
@@ -329,6 +330,7 @@ export interface CampaignCardBrand {
   id: string;
   companyName: string;
   industry?: string | null;
+  logoUrl?: string | null;
 }
 
 export interface CampaignCardCount {

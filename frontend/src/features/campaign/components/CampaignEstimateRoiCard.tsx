@@ -77,6 +77,12 @@ export function CampaignEstimateRoiCard({ projections, className }: CampaignEsti
             </div>
           ))}
         </div>
+
+        {projections.maxEarningsPerCreator > 0 && projections.minFundedCreators === 0 && (
+          <p className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+            Maksimal imbalan per kreator ({maxEarningsFormatted}) melebihi total anggaran kampanye. Pembayaran kreator akan dibatasi sesuai sisa anggaran yang tersedia.
+          </p>
+        )}
       </CardContent>
     </Card>
   );

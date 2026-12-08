@@ -170,7 +170,12 @@ export function AdminTopUpItemRow({
 
           {isApproved && topUp.verifiedAt && (
             <span className="text-xs text-muted-foreground tabular-nums">
-              Disetujui pada {new Date(topUp.verifiedAt).toLocaleDateString('id-ID')}
+              Disetujui pada{' '}
+              {new Date(topUp.verifiedAt).toLocaleDateString('id-ID', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+              })}
             </span>
           )}
         </div>

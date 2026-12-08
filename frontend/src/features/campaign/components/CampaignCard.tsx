@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { GalleryOffIcon, UsersGroupRoundedIcon } from '@solar-icons/react/linear';
 import { cn } from '@/lib/utils';
 import { Card, CardContent } from '@/components/ui/card';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { RenderPlatformLogo } from '@/features/submission/components/SocialPlatformIcons';
 import { CAMPAIGN_PLATFORM_LABELS, type CampaignPlatformOption } from '../schemas';
@@ -74,9 +75,18 @@ export function CampaignCard({ campaign, onClick, className }: CampaignCardProps
         {/* Bottom Overlay Row: Brand Identity */}
         <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 z-10">
           <div className="flex items-center gap-1.5 min-w-0">
-            <div className="size-5 shrink-0 rounded-full bg-primary/25 border border-white/20 flex items-center justify-center text-[10px] font-bold text-white uppercase backdrop-blur-xs">
-              {brandInitial}
-            </div>
+            <Avatar className="size-5 shrink-0 border border-white/20 bg-muted">
+              {campaign.brand?.logoUrl ? (
+                <AvatarImage
+                  src={campaign.brand.logoUrl}
+                  alt={brandName}
+                  className="object-cover"
+                />
+              ) : null}
+              <AvatarFallback className="bg-muted text-[10px] font-semibold text-muted-foreground uppercase">
+                {brandInitial}
+              </AvatarFallback>
+            </Avatar>
             <span className="text-xs font-medium text-white/95 truncate drop-shadow-xs">{brandName}</span>
           </div>
         </div>
@@ -134,20 +144,18 @@ export function CampaignCard({ campaign, onClick, className }: CampaignCardProps
             </div>
           </div>
 
-          {/* Hover Action Button: "Lihat Detail" / "Bayar Sekarang" */}
-          <div className="grid grid-rows-[0fr] opacity-0 transition-all duration-300 ease-out group-hover:grid-rows-[1fr] group-hover:opacity-100 group-hover:pt-2">
-            <div className="overflow-hidden">
-              <Button
-                type="button"
-                size="default"
-                className="w-full bg-primary text-primary-foreground font-semibold shadow-xs hover:bg-primary/90 rounded-xl h-9 text-xs sm:text-sm cursor-pointer"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  HandleCardClick();
-                }}>
-                {campaign.campaignStatus === 'AWAITING_PAYMENT' ? 'Bayar Sekarang' : 'Lihat Detail'}
-              </Button>
-            </div>
+          {/* Action Button: Always accessible without hover-only pointer interception */}
+          <div className="pt-1">
+            <Button
+              type="button"
+              size="default"
+              className="w-full bg-primary text-primary-foreground font-semibold shadow-xs hover:bg-primary/90 rounded-xl h-9 text-xs sm:text-sm cursor-pointer"
+              onClick={(e) => {
+                e.stopPropagation();
+                HandleCardClick();
+              }}>
+              {campaign.campaignStatus === 'AWAITING_PAYMENT' ? 'Bayar Sekarang' : 'Lihat Detail'}
+            </Button>
           </div>
         </div>
       </CardContent>

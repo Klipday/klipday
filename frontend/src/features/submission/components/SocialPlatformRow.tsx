@@ -122,23 +122,24 @@ export function SocialPlatformRow({
 
     return (
       <div
-        role="button"
-        tabIndex={0}
-        onClick={onSelect}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onSelect();
-          }
-        }}
         className={cn(
-          'rounded-xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs transition-all cursor-pointer',
+          'rounded-xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs transition-all',
           isSelected
             ? 'border-foreground/50 bg-muted/35'
             : 'border-border/60 bg-card hover:border-foreground/30',
           className,
         )}>
-        <div className="flex items-center gap-3.5 min-w-0">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={onSelect}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onSelect();
+            }
+          }}
+          className="flex flex-1 items-center gap-3.5 min-w-0 cursor-pointer text-left focus-visible:outline-none">
           <div className="relative size-11 shrink-0">
             <Avatar className="size-11 border border-border/80 bg-muted">
               {connectedAccount.avatarUrl ? (

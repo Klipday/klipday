@@ -287,9 +287,17 @@ export function WalletWithdrawalDialog({
                 />
               </div>
 
-              {isInsufficient && (
+              {isInsufficient ? (
                 <p className="text-xs text-destructive">
                   Nominal melebihi saldo aktif Anda ({formattedActiveBalance}).
+                </p>
+              ) : amount > 0 && amount < WITHDRAWAL_LIMITS.MIN_AMOUNT ? (
+                <p className="text-xs text-destructive">
+                  Minimal penarikan saldo adalah Rp {WITHDRAWAL_LIMITS.MIN_AMOUNT.toLocaleString('id-ID')}.
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Minimal penarikan Rp {WITHDRAWAL_LIMITS.MIN_AMOUNT.toLocaleString('id-ID')}.
                 </p>
               )}
             </div>

@@ -62,10 +62,10 @@ export const SOCIAL_ACCOUNT_MESSAGES = {
     'Failed to retrieve recent videos. You can enter a video link manually or try again.',
   RECENT_VIDEOS_SUCCESS: 'Recent videos retrieved successfully.',
   VIDEO_VERIFY_FAILED:
-    'Unable to verify video link. Please ensure the link is correct and the video is public.',
+    'Gagal memverifikasi tautan video. Pastikan tautan benar dan video bersifat publik.',
   VIDEO_AUTHOR_MISMATCH: (author: string, verified: string, platformName = 'TikTok') =>
-    `This video belongs to @${author}, not your verified ${platformName} account (@${verified}).`,
-  VIDEO_VALID_SUCCESS: 'Video link is valid.',
+    `Video ini milik @${author}, bukan akun ${platformName} terverifikasi Anda (@${verified}).`,
+  VIDEO_VALID_SUCCESS: 'Tautan video valid.',
 
   // Zod validation messages
   USERNAME_REQUIRED: 'Username media sosial wajib diisi.',
@@ -73,7 +73,7 @@ export const SOCIAL_ACCOUNT_MESSAGES = {
   USERNAME_INVALID_FORMAT:
     'Username hanya boleh berisi huruf, angka, titik, garis bawah, atau tanda hubung.',
   VIDEO_URL_INVALID: 'Tautan video tidak valid.',
-  VIDEO_URL_MUST_BE_TIKTOK: 'URL must be a valid TikTok video link (tiktok.com).',
+  VIDEO_URL_MUST_BE_TIKTOK: 'Tautan harus berupa link video TikTok yang valid (tiktok.com).',
   VIDEO_URL_MUST_BE_INSTAGRAM: 'Tautan harus berupa link Instagram Reels yang valid (instagram.com/reel/...).',
   VIDEO_URL_MUST_BE_YOUTUBE_SHORTS: 'Hanya tautan YouTube Shorts yang diperbolehkan (youtube.com/shorts/...).',
 } as const;

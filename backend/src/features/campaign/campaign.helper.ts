@@ -902,6 +902,21 @@ export async function ExecuteVerifyCampaignPaymentInTx(
     let balanceBefore = preTxBalance;
     let balanceAfter = preTxBalance;
 
+    const paymentRefCode = GenerateWalletTransactionReferenceCode();
+    await tx.walletTransaction.create({
+      data: {
+        referenceCode: paymentRefCode,
+        walletId: params.brandWallet.id,
+        type: WalletTransactionType.CAMPAIGN_PAYMENT,
+        amount: new Prisma.Decimal(campaignAmount),
+        balanceBefore: new Prisma.Decimal(preTxBalance),
+        balanceAfter: new Prisma.Decimal(preTxBalance),
+        description: `Pembayaran kampanye "${params.campaignTitle ?? 'Klipday'}" via transfer manual terverifikasi admin`,
+        campaignId: params.campaignId,
+        status: Status.ACTIVE,
+      },
+    });
+
     if (uniqueCodeCredit > 0) {
       const updatedWallet = await tx.wallet.update({
         where: { id: params.brandWallet.id },
@@ -910,22 +925,22 @@ export async function ExecuteVerifyCampaignPaymentInTx(
       });
       balanceAfter = Number(updatedWallet?.balance ?? preTxBalance + uniqueCodeCredit);
       balanceBefore = balanceAfter - uniqueCodeCredit;
-    }
 
-    const refCode = GenerateWalletTransactionReferenceCode();
-    await tx.walletTransaction.create({
-      data: {
-        referenceCode: refCode,
-        walletId: params.brandWallet.id,
-        type: WalletTransactionType.CAMPAIGN_PAYMENT,
-        amount: new Prisma.Decimal(campaignAmount),
-        balanceBefore: new Prisma.Decimal(balanceBefore),
-        balanceAfter: new Prisma.Decimal(balanceAfter),
-        description: `Pembayaran kampanye "${params.campaignTitle ?? 'Klipday'}" via transfer manual terverifikasi admin`,
-        campaignId: params.campaignId,
-        status: Status.ACTIVE,
-      },
-    });
+      const surplusRefCode = GenerateWalletTransactionReferenceCode();
+      await tx.walletTransaction.create({
+        data: {
+          referenceCode: surplusRefCode,
+          walletId: params.brandWallet.id,
+          type: WalletTransactionType.BRAND_DEPOSIT,
+          amount: new Prisma.Decimal(uniqueCodeCredit),
+          balanceBefore: new Prisma.Decimal(balanceBefore),
+          balanceAfter: new Prisma.Decimal(balanceAfter),
+          description: `Kredit kode unik transfer manual kampanye "${params.campaignTitle ?? 'Klipday'}" ke saldo dompet`,
+          campaignId: params.campaignId,
+          status: Status.ACTIVE,
+        },
+      });
+    }
   }
 }
 

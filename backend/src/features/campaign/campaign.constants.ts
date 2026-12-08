@@ -114,6 +114,7 @@ const CAMPAIGN_CARD_SELECT = {
       id: true,
       companyName: true,
       industry: true,
+      logoUrl: true,
     },
   },
   _count: {

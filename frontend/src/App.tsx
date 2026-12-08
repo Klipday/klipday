@@ -124,7 +124,7 @@ const router = createBrowserRouter(
         <Route path="forgot-password" element={<ForgotPassword />} />
         <Route path="reset-password" element={<ResetPassword />} />
       </Route>
-      <Route element={<ProtectedRoute allowedRoles={['CREATOR', 'ADMIN']} />}>
+      <Route element={<ProtectedRoute allowedRoles={['CREATOR']} />}>
         <Route path="creator-dashboard" element={<DashboardLayout />}>
           <Route index element={<CreatorDashboard />} />
           <Route path="creator-campaigns" element={<CreatorCampaigns />} />
@@ -170,7 +170,7 @@ const router = createBrowserRouter(
         <Route path="dashboard/kyc" element={<Navigate to="/admin-dashboard/kyc" replace />} />
         <Route path="admin-profile" element={<Navigate to="/admin-dashboard/profile" replace />} />
       </Route>
-      <Route element={<ProtectedRoute allowedRoles={['BRAND', 'ADMIN']} />}>
+      <Route element={<ProtectedRoute allowedRoles={['BRAND']} />}>
         <Route path="brand-dashboard" element={<DashboardLayout />}>
           <Route index element={<BrandDashboard />} />
           <Route path="brand-campaigns" element={<BrandCampaigns />} />

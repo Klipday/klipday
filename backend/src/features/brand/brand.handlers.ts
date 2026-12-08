@@ -17,6 +17,7 @@ import { PRIVATE_FILE_SCOPES, STORAGE_MESSAGES } from '../storage/storage.consta
 import {
   BuildPrivateFileUrl,
   BuildPublicFileUrl,
+  DeleteReplacedPublicFile,
   ResolveOwnedPrivateFileUrl,
   StreamImageUploadToStorage,
 } from '../storage/storage.helper.js';
@@ -342,6 +343,9 @@ export async function UploadBrandLogo(
       where: { id: brand.id },
       data: { logoUrl: publicUrl },
     });
+
+    const previousLogoPrefix = `brands/${brand.id}/logo-`;
+    await DeleteReplacedPublicFile(brand.logoUrl, previousLogoPrefix);
 
     SendSuccess(res, { url: publicUrl }, BRAND_MESSAGES.LOGO_UPLOAD_SUCCESS);
   } catch (error) {
@@ -1077,6 +1081,22 @@ export async function GetBrandDashboardSummary(
       overallVerifiedSubmissionsQuery,
     );
 
+    const totalSubmittedVideosCountQuery = {
+      where: {
+        status: Status.ACTIVE,
+        submissionStatus: {
+          not: SubmissionStatus.JOINED,
+        },
+        campaign: {
+          brandId: brand.id,
+          status: Status.ACTIVE,
+        },
+      },
+    };
+    const totalSubmittedVideosCountPromise = prisma.submission.count(
+      totalSubmittedVideosCountQuery,
+    );
+
     const ongoingCampaignsPromise = prisma.campaign.findMany({
       where: {
         brandId: brand.id,
@@ -1160,6 +1180,7 @@ export async function GetBrandDashboardSummary(
       activeCampaignsCount,
       pendingReviewsCount,
       overallVerifiedSubmissions,
+      totalSubmittedVideosCount,
       ongoingCampaigns,
       rawPendingSubmissions,
       rawActiveCampaigns,
@@ -1171,6 +1192,7 @@ export async function GetBrandDashboardSummary(
       activeCampaignsCountPromise,
       pendingReviewsCountPromise,
       overallVerifiedSubmissionsPromise,
+      totalSubmittedVideosCountPromise,
       ongoingCampaignsPromise,
       pendingSubmissionsPromise,
       activeCampaignsPromise,
@@ -1295,7 +1317,7 @@ export async function GetBrandDashboardSummary(
 
     const submittedCampaignsCount =
       campaignStatusCounts.active + campaignStatusCounts.finished;
-    const submittedVideosCount = overallVerifiedSubmissions._count?._all ?? 0;
+    const submittedVideosCount = totalSubmittedVideosCount;
 
     const summary: BrandDashboardResponse = {
       brand: {

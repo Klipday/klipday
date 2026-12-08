@@ -362,6 +362,10 @@ export const ADMIN_MESSAGES = {
   SUBMISSION_NOT_FOUND: 'Data pengajuan video tidak ditemukan.',
   CAMPAIGN_ALREADY_SETTLED: 'Kampanye ini sudah diselesaikan (settled) sebelumnya.',
   CAMPAIGN_NOT_ACTIVE_FOR_SETTLEMENT: 'Hanya kampanye berstatus aktif yang dapat diproses settlement.',
+  CAMPAIGN_NOT_READY_FOR_SETTLEMENT:
+    'Kampanye masih berjalan aktif. Settlement hanya dapat difinalisasi setelah anggaran terpenuhi 100% atau periode kampanye berakhir.',
+  MANUAL_CAMPAIGN_UNIQUE_CODE_CREDIT_DESC:
+    'Kredit kode unik transfer manual kampanye ke saldo dompet',
   SETTLEMENT_RACE_CONFLICT:
     'Status kampanye atau pengajuan video telah berubah secara bersamaan. Harap muat ulang data settlement.',
   SUBMISSION_NOT_ELIGIBLE_FOR_DISQUALIFY:

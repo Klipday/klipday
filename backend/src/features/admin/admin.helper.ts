@@ -710,7 +710,10 @@ export async function BuildCampaignSettlementSummaryById(
     return item;
   });
 
-  const canFinalize = campaign.campaignStatus === CampaignStatus.ACTIVE;
+  const canFinalize =
+    campaign.campaignStatus === CampaignStatus.ACTIVE &&
+    (freezeReason === FREEZE_REASON.BUDGET_FULL ||
+      freezeReason === FREEZE_REASON.EXPIRED);
 
   const summaryDto: AdminCampaignSettlementSummaryDto = {
     campaignId: campaign.id,

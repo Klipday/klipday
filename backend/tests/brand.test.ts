@@ -967,7 +967,10 @@ describe('Brand Profile and KYC Payout Feature Module', () => {
         .mockResolvedValueOnce(3) // totalCampaignsCount
         .mockResolvedValueOnce(2); // activeCampaignsCount
 
-      jest.spyOn(prisma.submission, 'count').mockResolvedValue(4); // pendingReviewsCount
+      jest
+        .spyOn(prisma.submission, 'count')
+        .mockResolvedValueOnce(4) // pendingReviewsCount
+        .mockResolvedValueOnce(12); // totalSubmittedVideosCount
 
       jest.spyOn(prisma.submission, 'aggregate').mockResolvedValue({
         _sum: {
