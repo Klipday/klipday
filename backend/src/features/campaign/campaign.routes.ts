@@ -1,7 +1,8 @@
 import type { Request, Response } from 'express';
 import { Router } from 'express';
-import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { RequireAuth } from '../../middleware/auth.middleware.js';
+import { BuildAccountRateLimitKey } from '../../rate-limiter/account.rate-limiter.js';
 import { SendError } from '../../utils/api-response.js';
 import { CAMPAIGN_MESSAGES, CAMPAIGN_RATE_LIMITS } from './campaign.constants.js';
 import {
@@ -20,21 +21,6 @@ import {
   UploadPaymentProof,
   VerifyCampaignPayment,
 } from './campaign.handlers.js';
-
-/**
- * Generates a per-account rate-limit key for authenticated campaign write routes,
- * falling back cleanly to IPv6-normalized IP addresses.
- *
- * @param req - Express request object.
- * @returns Unique rate-limit bucket key.
- */
-function BuildAccountRateLimitKey(req: Request): string {
-  const accountId = req.account?.sub;
-  if (accountId) {
-    return `account:${accountId}`;
-  }
-  return ipKeyGenerator(req.ip ?? 'unknown');
-}
 
 const campaignCreateRateLimiter = rateLimit({
   windowMs: CAMPAIGN_RATE_LIMITS.CREATE_WINDOW_MS,

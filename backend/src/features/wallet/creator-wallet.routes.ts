@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { RequireAuth } from '../../middleware/auth.middleware.js';
+import { UploadRateLimiter } from '../../rate-limiter/account.rate-limiter.js';
 import {
   CreateCreatorPayoutAccount,
   CreateCreatorWithdrawal,
@@ -25,7 +26,7 @@ creatorWalletRouter.get('/transactions', GetCreatorTransactions);
 // Payout accounts
 creatorWalletRouter.get('/payout-accounts', GetCreatorPayoutAccounts);
 creatorWalletRouter.post('/payout-accounts', CreateCreatorPayoutAccount);
-creatorWalletRouter.post('/payout-accounts/proof', UploadCreatorPayoutProof);
+creatorWalletRouter.post('/payout-accounts/proof', UploadRateLimiter, UploadCreatorPayoutProof);
 creatorWalletRouter.patch('/payout-accounts/:id/primary', SetPrimaryCreatorPayoutAccount);
 creatorWalletRouter.delete('/payout-accounts/:id', DeleteCreatorPayoutAccount);
 

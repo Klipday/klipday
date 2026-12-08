@@ -7,6 +7,7 @@ import { PRIVATE_FILE_SCOPES, STORAGE_MESSAGES } from '../src/features/storage/s
 import { GetPrivateFile, GetPublicFile } from '../src/features/storage/storage.handlers.js';
 import {
   BuildPublicFileUrl,
+  DeleteReplacedPublicFile,
   ExtractPublicFilePath,
   IsValidPublicFilePath,
   ParsePrivateFilePath,
@@ -359,6 +360,29 @@ describe('File Storage', () => {
 
       expect(statusMock).toHaveBeenCalledWith(404);
       expect(redirectMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('DeleteReplacedPublicFile', () => {
+    it('deletes a replaced file that sits under the owner prefix', async () => {
+      const sendSpy = MockS3Send();
+      const previousUrl = `${MOCK_API_PUBLIC_URL}/files/public/brands/brand-1/logo-100.png`;
+
+      await DeleteReplacedPublicFile(previousUrl, 'brands/brand-1/logo-');
+
+      expect(sendSpy).toHaveBeenCalledTimes(1);
+      expect(GetSentObjectKey(sendSpy)).toBe('public/brands/brand-1/logo-100.png');
+    });
+
+    it('never deletes a file outside the owner prefix or from another origin', async () => {
+      const sendSpy = MockS3Send();
+      const otherBrandUrl = `${MOCK_API_PUBLIC_URL}/files/public/brands/brand-2/logo-100.png`;
+
+      await DeleteReplacedPublicFile(otherBrandUrl, 'brands/brand-1/logo-');
+      await DeleteReplacedPublicFile('https://evil.example/files/public/brands/brand-1/logo-1.png', 'brands/brand-1/logo-');
+      await DeleteReplacedPublicFile(null, 'brands/brand-1/logo-');
+
+      expect(sendSpy).not.toHaveBeenCalled();
     });
   });
 });

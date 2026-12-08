@@ -1018,6 +1018,29 @@ describe('Campaign Feature Module', () => {
           message: CAMPAIGN_MESSAGES.FEATURED_RETRIEVED_SUCCESS,
         });
       });
+
+      it('hides absolute budget figures from BRAND callers because featured lists span other brands', async () => {
+        const req = CreateMockRequest({
+          account: { sub: 'brand-account-a', role: Role.BRAND },
+        });
+        const { res, jsonMock } = CreateMockResponse();
+        const next = CreateMockNext();
+
+        const otherBrandCampaign = { ...sampleCompleteCampaign, isFeatured: true };
+        jest
+          .spyOn(prisma.campaign, 'findMany')
+          .mockResolvedValueOnce([otherBrandCampaign, otherBrandCampaign, otherBrandCampaign] as never);
+
+        await GetFeaturedCampaigns(req, res, next);
+
+        const expectedRow = EnrichCampaignEscrowMetrics(otherBrandCampaign, { hideBudgetAmounts: true });
+        expect(jsonMock).toHaveBeenCalledWith({
+          status: 'success',
+          data: [expectedRow, expectedRow, expectedRow],
+          message: CAMPAIGN_MESSAGES.FEATURED_RETRIEVED_SUCCESS,
+        });
+        expect(expectedRow).not.toHaveProperty('budget');
+      });
     });
 
     describe('GetCampaignStatusCounts', () => {

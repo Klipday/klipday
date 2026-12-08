@@ -477,9 +477,9 @@ describe('Authentication Feature Module', () => {
           mockCreatorAccount.passwordHash,
         );
         expect(jwt.sign).toHaveBeenCalledWith(
-          { sub: mockCreatorAccount.id, role: mockCreatorAccount.role },
+          { sub: mockCreatorAccount.id, role: mockCreatorAccount.role, sv: 0 },
           'test-secret-key-12345',
-          { expiresIn: AUTH_TOKEN_EXPIRES_IN },
+          { expiresIn: AUTH_TOKEN_EXPIRES_IN, algorithm: 'HS256' },
         );
         expect(cookieMock).toHaveBeenCalledWith(
           AUTH_COOKIE_NAME,
@@ -605,6 +605,33 @@ describe('Authentication Feature Module', () => {
           data: null,
           message: AUTH_MESSAGES.LOGOUT_SUCCESS,
         });
+      });
+
+      it('revokes the presented session server-side by bumping its session version', async () => {
+        jest
+          .spyOn(jwt, 'verify')
+          .mockReturnValue({ sub: 'acc-creator-456', role: Role.CREATOR, sv: 3 } as never);
+        const updateManySpy = jest
+          .spyOn(prisma.account, 'updateMany')
+          .mockResolvedValue({ count: 1 } as never);
+
+        const req = CreateMockRequest({
+          cookies: { [AUTH_COOKIE_NAME]: 'live-session-token' },
+        });
+        const { res, statusMock, clearCookieMock } = CreateMockResponse();
+        const next = CreateMockNext();
+
+        await LogoutAccount(req, res, next);
+
+        expect(updateManySpy).toHaveBeenCalledWith({
+          where: { id: 'acc-creator-456', sessionVersion: 3 },
+          data: { sessionVersion: { increment: 1 } },
+        });
+        expect(clearCookieMock).toHaveBeenCalledWith(
+          AUTH_COOKIE_NAME,
+          AUTH_CLEAR_COOKIE_OPTIONS,
+        );
+        expect(statusMock).toHaveBeenCalledWith(200);
       });
     });
 
@@ -753,9 +780,12 @@ describe('Authentication Feature Module', () => {
   // ===========================================================================
   describe('Middleware & Edge Cases', () => {
     describe('RequireAuth Middleware', () => {
-      it('authenticates user from token cookie and attaches account to req', () => {
-        const payload = { sub: 'user-123', role: Role.CREATOR };
+      it('authenticates user from token cookie, pins HS256, and takes the role from the database', async () => {
+        const payload = { sub: 'user-123', role: Role.CREATOR, sv: 2 };
         jest.spyOn(jwt, 'verify').mockReturnValue(payload as never);
+        const findFirstSpy = jest
+          .spyOn(prisma.account, 'findFirst')
+          .mockResolvedValue({ role: Role.CREATOR, sessionVersion: 2 } as never);
 
         const req = CreateMockRequest({
           cookies: { [AUTH_COOKIE_NAME]: 'valid-cookie-token' },
@@ -763,19 +793,27 @@ describe('Authentication Feature Module', () => {
         const { res } = CreateMockResponse();
         const next = CreateMockNext();
 
-        RequireAuth(req, res, next);
+        await RequireAuth(req, res, next);
 
         expect(jwt.verify).toHaveBeenCalledWith(
           'valid-cookie-token',
           'test-secret-key-12345',
+          { algorithms: ['HS256'] },
         );
+        expect(findFirstSpy).toHaveBeenCalledWith({
+          where: { id: 'user-123', status: Status.ACTIVE },
+          select: { role: true, sessionVersion: true },
+        });
         expect(req.account).toEqual(payload);
-        expect(next).toHaveBeenCalled();
+        expect(next).toHaveBeenCalledWith();
       });
 
-      it('authenticates user from Authorization: Bearer header when cookie is missing', () => {
+      it('authenticates user from Authorization: Bearer header when cookie is missing', async () => {
         const payload = { sub: 'bearer-user', role: Role.BRAND };
         jest.spyOn(jwt, 'verify').mockReturnValue(payload as never);
+        jest
+          .spyOn(prisma.account, 'findFirst')
+          .mockResolvedValue({ role: Role.BRAND, sessionVersion: 0 } as never);
 
         const req = CreateMockRequest({
           cookies: {},
@@ -784,22 +822,67 @@ describe('Authentication Feature Module', () => {
         const { res } = CreateMockResponse();
         const next = CreateMockNext();
 
-        RequireAuth(req, res, next);
+        await RequireAuth(req, res, next);
 
         expect(jwt.verify).toHaveBeenCalledWith(
           'my-bearer-token',
           'test-secret-key-12345',
+          { algorithms: ['HS256'] },
         );
-        expect(req.account).toEqual(payload);
-        expect(next).toHaveBeenCalled();
+        expect(req.account).toEqual({ ...payload, sv: 0 });
+        expect(next).toHaveBeenCalledWith();
       });
 
-      it('returns 401 when neither cookie nor Bearer token is provided', () => {
+      it('returns 401 when the token was issued before a password reset or logout bumped the session version', async () => {
+        jest
+          .spyOn(jwt, 'verify')
+          .mockReturnValue({ sub: 'user-123', role: Role.CREATOR, sv: 0 } as never);
+        jest
+          .spyOn(prisma.account, 'findFirst')
+          .mockResolvedValue({ role: Role.CREATOR, sessionVersion: 1 } as never);
+
+        const req = CreateMockRequest({
+          cookies: { [AUTH_COOKIE_NAME]: 'stale-token' },
+        });
+        const { res, statusMock, jsonMock } = CreateMockResponse();
+        const next = CreateMockNext();
+
+        await RequireAuth(req, res, next);
+
+        expect(statusMock).toHaveBeenCalledWith(401);
+        expect(jsonMock).toHaveBeenCalledWith({
+          status: 'error',
+          data: null,
+          message: AUTH_MESSAGES.SESSION_EXPIRED,
+        });
+        expect(req.account).toBeUndefined();
+        expect(next).not.toHaveBeenCalled();
+      });
+
+      it('returns 401 when the account is no longer active', async () => {
+        jest
+          .spyOn(jwt, 'verify')
+          .mockReturnValue({ sub: 'deleted-user', role: Role.BRAND, sv: 0 } as never);
+        jest.spyOn(prisma.account, 'findFirst').mockResolvedValue(null as never);
+
+        const req = CreateMockRequest({
+          cookies: { [AUTH_COOKIE_NAME]: 'token-of-deleted-account' },
+        });
+        const { res, statusMock } = CreateMockResponse();
+        const next = CreateMockNext();
+
+        await RequireAuth(req, res, next);
+
+        expect(statusMock).toHaveBeenCalledWith(401);
+        expect(next).not.toHaveBeenCalled();
+      });
+
+      it('returns 401 when neither cookie nor Bearer token is provided', async () => {
         const req = CreateMockRequest({ cookies: {}, headers: {} });
         const { res, statusMock, jsonMock } = CreateMockResponse();
         const next = CreateMockNext();
 
-        RequireAuth(req, res, next);
+        await RequireAuth(req, res, next);
 
         expect(statusMock).toHaveBeenCalledWith(401);
         expect(jsonMock).toHaveBeenCalledWith({
@@ -810,7 +893,7 @@ describe('Authentication Feature Module', () => {
         expect(next).not.toHaveBeenCalled();
       });
 
-      it('returns 500 when JWT_SECRET environment variable is missing', () => {
+      it('returns 500 when JWT_SECRET environment variable is missing', async () => {
         delete process.env.JWT_SECRET;
 
         const req = CreateMockRequest({
@@ -819,7 +902,7 @@ describe('Authentication Feature Module', () => {
         const { res, statusMock, jsonMock } = CreateMockResponse();
         const next = CreateMockNext();
 
-        RequireAuth(req, res, next);
+        await RequireAuth(req, res, next);
 
         expect(statusMock).toHaveBeenCalledWith(500);
         expect(jsonMock).toHaveBeenCalledWith({
@@ -829,7 +912,7 @@ describe('Authentication Feature Module', () => {
         });
       });
 
-      it('returns 401 when token verification fails or is expired', () => {
+      it('returns 401 when token verification fails or is expired', async () => {
         jest.spyOn(jwt, 'verify').mockImplementation(() => {
           throw new jwt.JsonWebTokenError('invalid token');
         });
@@ -840,7 +923,7 @@ describe('Authentication Feature Module', () => {
         const { res, statusMock, jsonMock } = CreateMockResponse();
         const next = CreateMockNext();
 
-        RequireAuth(req, res, next);
+        await RequireAuth(req, res, next);
 
         expect(statusMock).toHaveBeenCalledWith(401);
         expect(jsonMock).toHaveBeenCalledWith({

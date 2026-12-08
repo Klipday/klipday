@@ -12,7 +12,11 @@ import {
 import { SendError, SendSuccess } from '../../utils/api-response.js';
 import { prisma } from '../../utils/prisma.js';
 import { BuildPublicObjectKey, IsObjectStorageConfigured } from '../../services/object-storage.js';
-import { BuildPublicFileUrl, StreamImageUploadToStorage } from '../storage/storage.helper.js';
+import {
+  BuildPublicFileUrl,
+  DeleteReplacedPublicFile,
+  StreamImageUploadToStorage,
+} from '../storage/storage.helper.js';
 import { ResolveCreatorEstimatedEarnings } from './creator.helper.js';
 import {
   ALLOWED_AVATAR_MIME_TYPES,
@@ -387,6 +391,9 @@ export async function UploadCreatorAvatar(
     };
 
     await prisma.creator.update(updateAvatarQuery);
+
+    const previousAvatarPrefix = `creators/${creator.id}/avatar-`;
+    await DeleteReplacedPublicFile(creator.avatarUrl, previousAvatarPrefix);
 
     SendSuccess(res, { url: publicUrl }, CREATOR_MESSAGES.AVATAR_UPLOAD_SUCCESS);
   } catch (error) {

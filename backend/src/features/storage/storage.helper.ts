@@ -1,6 +1,6 @@
 import { Readable } from 'node:stream';
 import type { Request } from 'express';
-import { UploadObjectStream } from '../../services/object-storage.js';
+import { BuildPublicObjectKey, DeleteObject, UploadObjectStream } from '../../services/object-storage.js';
 import { CreateImageValidationStream } from '../../utils/image-stream.js';
 import {
   PRIVATE_FILE_ROUTE_PREFIX,
@@ -114,6 +114,26 @@ export function ExtractPublicFilePath(url: string | null | undefined): string | 
 export function IsOwnPublicFileUrl(url: string | null | undefined): boolean {
   const filePath = ExtractPublicFilePath(url);
   return filePath !== null;
+}
+
+/**
+ * Best-effort deletion of a replaced public file, limited to files under the owner's own path prefix
+ * so a stored URL pointing elsewhere can never delete another owner's object. Never throws.
+ *
+ * @param previousUrl - Previously stored public file URL.
+ * @param ownerPathPrefix - Allowed path prefix such as `brands/<brandId>/logo-`.
+ */
+export async function DeleteReplacedPublicFile(
+  previousUrl: string | null | undefined,
+  ownerPathPrefix: string,
+): Promise<void> {
+  const filePath = ExtractPublicFilePath(previousUrl);
+  if (!filePath || !filePath.startsWith(ownerPathPrefix)) {
+    return;
+  }
+
+  const objectKey = BuildPublicObjectKey(filePath);
+  await DeleteObject(objectKey);
 }
 
 /**

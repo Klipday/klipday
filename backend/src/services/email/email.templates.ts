@@ -5,6 +5,22 @@ import type {
 } from './email.types.js';
 
 /**
+ * Escapes HTML special characters so text supplied by users or tenants renders literally in email HTML.
+ *
+ * @param value - Untrusted text.
+ * @returns HTML-escaped text, safe for element content and quoted attribute values.
+ */
+function EscapeHtml(value: string): string {
+  const escaped = value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+  return escaped;
+}
+
+/**
  * Builds a clean, minimalist HTML email template for 6-digit OTP email verification.
  * Follows the Klipday design system with zero generic AI symbols or decorative spam.
  *
@@ -203,26 +219,34 @@ Klipday Indonesia`;
 export function BuildNotificationEmailHtml(
   params: NotificationEmailTemplateParams,
 ): string {
-  const noteSection = params.note
+  // Notes, titles and messages can carry brand-written text, so every value is escaped before it reaches the HTML.
+  const title = EscapeHtml(params.title);
+  const message = EscapeHtml(params.message);
+  const note = params.note ? EscapeHtml(params.note) : '';
+  const noteLabel = EscapeHtml(params.noteLabel ?? 'Catatan');
+  const actionUrl = params.actionUrl ? EscapeHtml(params.actionUrl) : '';
+  const actionLabel = EscapeHtml(params.actionLabel ?? 'Lihat Detail di Klipday');
+
+  const noteSection = note
     ? `<tr>
         <td style="padding-bottom: 24px;">
           <div style="background-color: #fdf2f4; border-left: 4px solid #f43f5e; border-radius: 6px; padding: 14px 16px;">
             <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #e11d48; margin-bottom: 6px;">
-              ${params.noteLabel ?? 'Catatan'}
+              ${noteLabel}
             </div>
             <div style="font-size: 14px; line-height: 20px; color: #3f3f46;">
-              ${params.note}
+              ${note}
             </div>
           </div>
         </td>
       </tr>`
     : '';
 
-  const ctaButton = params.actionUrl
+  const ctaButton = actionUrl
     ? `<tr>
         <td align="center" style="padding-bottom: 24px;">
-          <a href="${params.actionUrl}" style="display: inline-block; width: 100%; box-sizing: border-box; text-align: center; background-color: #f43f5e; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600; padding: 12px 24px; border-radius: 8px;">
-            ${params.actionLabel ?? 'Lihat Detail di Klipday'}
+          <a href="${actionUrl}" style="display: inline-block; width: 100%; box-sizing: border-box; text-align: center; background-color: #f43f5e; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600; padding: 12px 24px; border-radius: 8px;">
+            ${actionLabel}
           </a>
         </td>
       </tr>`
@@ -233,7 +257,7 @@ export function BuildNotificationEmailHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${params.title}</title>
+  <title>${title}</title>
 </head>
 <body style="margin: 0; padding: 32px 16px; background-color: #f9fafb; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #09090b;">
   <table align="center" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 500px; background-color: #ffffff; border: 1px solid #e4e4e7; border-radius: 12px; overflow: hidden; padding: 32px 28px;">
@@ -247,13 +271,13 @@ export function BuildNotificationEmailHtml(
     <tr>
       <td style="padding-bottom: 12px;">
         <h1 style="margin: 0; font-size: 18px; font-weight: 600; color: #09090b; letter-spacing: -0.3px;">
-          ${params.title}
+          ${title}
         </h1>
       </td>
     </tr>
     <tr>
       <td style="padding-bottom: 24px; font-size: 14px; line-height: 22px; color: #52525b;">
-        ${params.message}
+        ${message}
       </td>
     </tr>
     ${noteSection}

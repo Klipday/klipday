@@ -200,14 +200,30 @@ async function HasDuplicateSubmittedVideo(
     }
   }
 
+  // A REVISION_REQUESTED row's liveVideoUrl can be overwritten by an unverified draft save,
+  // so it may only block a video through the externalVideoId recorded at its verified submit.
+  const claimConditions: Prisma.SubmissionWhereInput[] = [
+    {
+      submissionStatus: {
+        notIn: [SubmissionStatus.JOINED, SubmissionStatus.REJECTED, SubmissionStatus.REVISION_REQUESTED],
+      },
+      OR: urlConditions,
+    },
+  ];
+
+  if (videoId) {
+    claimConditions.push({
+      submissionStatus: SubmissionStatus.REVISION_REQUESTED,
+      platform,
+      externalVideoId: videoId,
+    });
+  }
+
   const duplicateQuery = {
     where: {
       ...(excludeSubmissionId ? { id: { not: excludeSubmissionId } } : {}),
       status: Status.ACTIVE,
-      submissionStatus: {
-        notIn: [SubmissionStatus.JOINED, SubmissionStatus.REJECTED],
-      },
-      OR: urlConditions,
+      OR: claimConditions,
     },
     select: { id: true },
   };

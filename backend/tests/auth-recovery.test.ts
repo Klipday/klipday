@@ -595,7 +595,7 @@ describe('Auth Recovery & Verification Module', () => {
       });
       expect(accountUpdateMock).toHaveBeenCalledWith({
         where: { id: 'acc-1' },
-        data: { passwordHash: 'new-hashed-password' },
+        data: { passwordHash: 'new-hashed-password', sessionVersion: { increment: 1 } },
       });
       expect(statusMock).toHaveBeenCalledWith(200);
       expect(jsonMock).toHaveBeenCalledWith({

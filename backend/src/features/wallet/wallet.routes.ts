@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { RequireAuth } from '../../middleware/auth.middleware.js';
+import { UploadRateLimiter } from '../../rate-limiter/account.rate-limiter.js';
 import {
   CancelTopUpRequest,
   CancelWithdrawalRequest,
@@ -23,7 +24,7 @@ walletRouter.get('/summary', GetBrandWalletSummary);
 walletRouter.get('/transactions', GetBrandTransactions);
 walletRouter.get('/top-up/active', GetActiveTopUpRequests);
 walletRouter.post('/top-up', CreateTopUpRequest);
-walletRouter.post('/top-up/proof', UploadTopUpProof);
+walletRouter.post('/top-up/proof', UploadRateLimiter, UploadTopUpProof);
 walletRouter.post('/top-up/:id/submit', SubmitTopUpProof);
 walletRouter.delete('/top-up/:id', CancelTopUpRequest);
 

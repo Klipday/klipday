@@ -478,7 +478,8 @@ export async function GetFeaturedCampaigns(req: Request, res: Response, next: Ne
 
       const backfillCampaigns = await prisma.campaign.findMany(backfillQuery);
       const combinedCampaigns = [...featuredCampaigns, ...backfillCampaigns];
-      const hideBudgetAmounts = account.role === Role.CREATOR;
+      // Featured lists span every brand, so only admins may see absolute budget figures here.
+      const hideBudgetAmounts = account.role !== Role.ADMIN;
       const enrichedCombined = combinedCampaigns.map((campaign) =>
         EnrichCampaignEscrowMetrics(campaign, { hideBudgetAmounts }),
       );
@@ -487,7 +488,7 @@ export async function GetFeaturedCampaigns(req: Request, res: Response, next: Ne
       return;
     }
 
-    const hideBudgetAmounts = account.role === Role.CREATOR;
+    const hideBudgetAmounts = account.role !== Role.ADMIN;
     const enrichedFeatured = featuredCampaigns.map((campaign) =>
       EnrichCampaignEscrowMetrics(campaign, { hideBudgetAmounts }),
     );

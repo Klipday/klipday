@@ -219,6 +219,9 @@ model Account {
   // status is used to determine if the user's account is active or deleted.
   status Status @default(ACTIVE)
 
+  // sessionVersion is embedded in every session token; incrementing it on password change or logout revokes earlier sessions.
+  sessionVersion Int @default(0) @map("session_version")
+
   // createdAt and updatedAt are used to track when the account was created and last updated.
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

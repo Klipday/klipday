@@ -1307,6 +1307,48 @@ describe('Submission Feature Module', () => {
         });
       });
 
+      it('lets a REVISION_REQUESTED row block a video only through its verified externalVideoId, not its draft URL', async () => {
+        MockScrapeCreatorsVideoOwnership();
+        const req = CreateMockRequest({
+          account: { sub: mockCreator.accountId, role: Role.CREATOR },
+          params: { id: mockActiveCampaign.id },
+          body: validSubmitPayload,
+        });
+        const { res } = CreateMockResponse();
+        const next = CreateMockNext();
+
+        jest.spyOn(prisma.creator, 'findFirst').mockResolvedValue(mockCreator as never);
+        jest.spyOn(prisma.submission, 'findMany').mockResolvedValue([
+          {
+            ...mockSubmissionRow,
+            platform: Platform.TIKTOK,
+            submissionStatus: SubmissionStatus.JOINED,
+            campaign: mockActiveCampaign,
+          },
+        ] as never);
+        const duplicateLookupSpy = jest
+          .spyOn(prisma.submission, 'findFirst')
+          .mockResolvedValueOnce({ id: 'other-sub-uuid' } as never);
+        jest.spyOn(prisma.creatorSocialAccount, 'findFirst').mockResolvedValue(mockSocialAccount as never);
+
+        await FinalSubmitVideo(req, res, next);
+
+        const duplicateQuery = duplicateLookupSpy.mock.calls[0]?.[0] as {
+          where: { OR: Array<Record<string, unknown>> };
+        };
+        const [urlClaim, revisionClaim] = duplicateQuery.where.OR;
+        expect(urlClaim).toMatchObject({
+          submissionStatus: {
+            notIn: [SubmissionStatus.JOINED, SubmissionStatus.REJECTED, SubmissionStatus.REVISION_REQUESTED],
+          },
+        });
+        expect(revisionClaim).toEqual({
+          submissionStatus: SubmissionStatus.REVISION_REQUESTED,
+          platform: Platform.TIKTOK,
+          externalVideoId: expect.any(String),
+        });
+      });
+
       it('returns 400 when submission is already under review by brand', async () => {
         const req = CreateMockRequest({
           account: { sub: mockCreator.accountId, role: Role.CREATOR },

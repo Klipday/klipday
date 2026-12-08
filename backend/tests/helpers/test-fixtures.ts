@@ -7,6 +7,7 @@ export const mockBrandAccount = {
   role: Role.BRAND,
   isEmailVerified: true,
   status: Status.ACTIVE,
+  sessionVersion: 0,
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
   brand: {
@@ -27,6 +28,7 @@ export const mockCreatorAccount = {
   role: Role.CREATOR,
   isEmailVerified: true,
   status: Status.ACTIVE,
+  sessionVersion: 0,
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
   brand: null,
@@ -65,6 +67,7 @@ export const mockAdminAccount = {
   role: Role.ADMIN,
   isEmailVerified: true,
   status: Status.ACTIVE,
+  sessionVersion: 0,
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
   brand: null,

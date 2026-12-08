@@ -1,8 +1,8 @@
 import bcrypt from 'bcrypt';
 import type { NextFunction, Request, Response } from 'express';
-import jwt from 'jsonwebtoken';
 import { Prisma } from '../../generated/prisma/client.js';
 import { Role, Status } from '../../generated/prisma/enums.js';
+import { ExtractSessionToken, VerifySessionToken } from '../../middleware/auth.middleware.js';
 import { SendError, SendSuccess } from '../../utils/api-response.js';
 import { prisma } from '../../utils/prisma.js';
 import {
@@ -10,7 +10,6 @@ import {
   AUTH_ERROR_CODES,
   AUTH_MESSAGES,
   AUTH_SALT_ROUNDS,
-  AUTH_TOKEN_EXPIRES_IN,
   GetAuthClearCookieOptions,
   GetAuthCookieOptions,
   RESEND_COOLDOWN_MS,
@@ -21,6 +20,7 @@ import {
   CreateAndSendVerificationOtp,
   EmailDeliveryError,
   HashTokenOrCode,
+  SignSessionToken,
 } from './auth.helper.js';
 import type {
   BrandProfileDto,
@@ -163,6 +163,7 @@ export async function LoginAccount(
         passwordHash: true,
         role: true,
         isEmailVerified: true,
+        sessionVersion: true,
       },
     };
 
@@ -201,10 +202,7 @@ export async function LoginAccount(
       return;
     }
 
-    const tokenPayload = { sub: account.id, role: account.role };
-    const token = jwt.sign(tokenPayload, jwtSecret, {
-      expiresIn: AUTH_TOKEN_EXPIRES_IN,
-    });
+    const token = SignSessionToken(account, jwtSecret);
 
     const cookieOptions = GetAuthCookieOptions();
     res.cookie(AUTH_COOKIE_NAME, token, cookieOptions);
@@ -244,7 +242,7 @@ export async function VerifyEmail(
 
     const account = await prisma.account.findFirst({
       where: { email: input.email, status: Status.ACTIVE },
-      select: { id: true, email: true, role: true, isEmailVerified: true },
+      select: { id: true, email: true, role: true, isEmailVerified: true, sessionVersion: true },
     });
 
     if (!account) {
@@ -297,10 +295,7 @@ export async function VerifyEmail(
     }
 
     // Issue session cookie upon successful verification for seamless onboarding
-    const tokenPayload = { sub: account.id, role: account.role };
-    const token = jwt.sign(tokenPayload, jwtSecret, {
-      expiresIn: AUTH_TOKEN_EXPIRES_IN,
-    });
+    const token = SignSessionToken(account, jwtSecret);
     const cookieOptions = GetAuthCookieOptions();
     res.cookie(AUTH_COOKIE_NAME, token, cookieOptions);
 
@@ -513,7 +508,8 @@ export async function ResetPassword(
 
       await tx.account.update({
         where: { id: tokenRecord.accountId },
-        data: { passwordHash: newPasswordHash },
+        // Bumping the session version revokes every session issued before the reset.
+        data: { passwordHash: newPasswordHash, sessionVersion: { increment: 1 } },
       });
 
       return true;
@@ -531,18 +527,32 @@ export async function ResetPassword(
 }
 
 /**
- * Handles `POST /auth/logout`: clears the authentication JWT cookie.
+ * Handles `POST /auth/logout`: revokes the presented session server-side by incrementing the
+ * account's session version (this ends every session of the account), then clears the cookie.
  *
- * @param _req - Express request object.
+ * @param req - Express request object carrying the session cookie or Bearer token.
  * @param res - Express response object.
  * @param next - Express next function to forward unhandled errors.
  */
 export async function LogoutAccount(
-  _req: Request,
+  req: Request,
   res: Response,
   next: NextFunction,
 ): Promise<void> {
   try {
+    const token = ExtractSessionToken(req);
+    const jwtSecret = process.env.JWT_SECRET;
+    const payload = token && jwtSecret ? VerifySessionToken(token, jwtSecret) : null;
+
+    if (payload) {
+      // Matching on the token's own version stops an already revoked token from bumping it again.
+      const revokeSessionQuery = {
+        where: { id: payload.sub, sessionVersion: payload.sv ?? 0 },
+        data: { sessionVersion: { increment: 1 } },
+      };
+      await prisma.account.updateMany(revokeSessionQuery);
+    }
+
     const clearOptions = GetAuthClearCookieOptions();
     res.clearCookie(AUTH_COOKIE_NAME, clearOptions);
     SendSuccess(res, null, AUTH_MESSAGES.LOGOUT_SUCCESS);

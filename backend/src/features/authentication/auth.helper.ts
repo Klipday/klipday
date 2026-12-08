@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import jwt from 'jsonwebtoken';
 import { Prisma } from '../../generated/prisma/client.js';
 import { Role, Status } from '../../generated/prisma/enums.js';
 import {
@@ -18,11 +19,14 @@ export {
 };
 import { prisma } from '../../utils/prisma.js';
 import {
+  AUTH_JWT_ALGORITHM,
   AUTH_MESSAGES,
+  AUTH_TOKEN_EXPIRES_IN,
   EMAIL_VERIFICATION_CODE_LENGTH,
   EMAIL_VERIFICATION_EXPIRY_MS,
   PASSWORD_RESET_EXPIRY_MS,
 } from './auth.constants.js';
+import type { SessionTokenAccount } from './auth.types.js';
 
 /**
  * Error thrown when an outbound authentication email cannot be accepted for delivery.
@@ -244,4 +248,21 @@ export async function CreateAndSendPasswordResetToken(
   }
 
   return rawToken;
+}
+
+/**
+ * Signs a session token bound to the account's current session version, so a later password
+ * change or logout (which increments the version) revokes it.
+ *
+ * @param account - Account id, role and current session version.
+ * @param jwtSecret - Secret used to sign session tokens.
+ * @returns Signed session token.
+ */
+export function SignSessionToken(account: SessionTokenAccount, jwtSecret: string): string {
+  const tokenPayload = { sub: account.id, role: account.role, sv: account.sessionVersion };
+  const token = jwt.sign(tokenPayload, jwtSecret, {
+    expiresIn: AUTH_TOKEN_EXPIRES_IN,
+    algorithm: AUTH_JWT_ALGORITHM,
+  });
+  return token;
 }

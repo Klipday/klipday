@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { RequireAuth } from '../../middleware/auth.middleware.js';
+import { ScraperRateLimiter } from '../../rate-limiter/account.rate-limiter.js';
 import {
   AcceptSubmission,
   FinalSubmitVideo,
@@ -21,7 +22,7 @@ campaignSubmissionRouter.use(RequireAuth);
 campaignSubmissionRouter.post('/:id/join', JoinCampaign);
 campaignSubmissionRouter.get('/:id/my-submission', GetMyCampaignSubmission);
 campaignSubmissionRouter.patch('/:id/submission/draft', SaveDraftSubmission);
-campaignSubmissionRouter.post('/:id/submission/submit', FinalSubmitVideo);
+campaignSubmissionRouter.post('/:id/submission/submit', ScraperRateLimiter, FinalSubmitVideo);
 campaignSubmissionRouter.get('/:id/submissions', GetCampaignSubmissions);
 
 export const submissionRouter = Router();

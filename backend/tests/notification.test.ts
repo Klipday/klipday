@@ -33,6 +33,7 @@ import {
   Role,
   Status,
 } from '../src/generated/prisma/enums.js';
+import { BuildNotificationEmailHtml } from '../src/services/email/email.templates.js';
 import { prisma } from '../src/utils/prisma.js';
 import {
   CreateMockNext,
@@ -509,6 +510,21 @@ describe('Notification Feature & Dispatcher', () => {
       });
 
       expect(createSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it('escapes brand-written notes, titles and messages in notification email HTML', () => {
+      const html = BuildNotificationEmailHtml({
+        title: '<b>Judul</b>',
+        message: 'Kampanye <a href="https://attacker.example">x</a>',
+        note: '<a href="https://attacker.example/klaim">Klaim</a><img src="https://attacker.example/px.gif">',
+        actionUrl: 'https://klipday.test/x?a=1&b="2"',
+      });
+
+      expect(html).not.toContain('<a href="https://attacker.example');
+      expect(html).not.toContain('<img src="https://attacker.example');
+      expect(html).not.toContain('<b>Judul</b>');
+      expect(html).toContain('&lt;a href=&quot;https://attacker.example/klaim&quot;&gt;Klaim&lt;/a&gt;');
+      expect(html).toContain('href="https://klipday.test/x?a=1&amp;b=&quot;2&quot;"');
     });
   });
 });
