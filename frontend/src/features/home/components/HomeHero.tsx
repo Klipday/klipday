@@ -1,441 +1,132 @@
 import { useRef } from 'react';
-import { useGSAP } from '@gsap/react';
-import { motion } from 'framer-motion';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowRightIcon } from '@solar-icons/react/linear';
+import type { MouseEvent } from 'react';
 import { Link } from 'react-router';
+import { useGSAP } from '@gsap/react';
+import { gsap } from 'gsap';
+import { ArrowRightIcon } from '@solar-icons/react/linear';
 import {
-  HERO_LEFT_VIDEO_CLIPS,
-  HERO_RIGHT_PAYOUT_CARDS,
   HOME_HERO_CONTENT,
+  LANDING_PRIMARY_BUTTON_CLASS,
+  LANDING_SECONDARY_BUTTON_CLASS,
 } from '../constants/home.constants';
-import { UseMagneticHover } from '../hooks';
-import type { AudienceType, HomeHeroProps } from '../types';
-
-gsap.registerPlugin(ScrollTrigger);
+import { UseMagneticHover } from '../hooks/use-magnetic-hover';
+import type { HomeHeroProps } from '../types';
+import { ScrollToSection } from '../utils';
+import { HeroClipStack } from './HeroClipStack';
+import { LightLeak } from './LightLeak';
 
 /**
- * Full-Screen (100svh) Volumetric Pipeline Hero for Klipday.
- * Features diagonal volumetric light rays, clean centered display typography (without social proof badge clutter),
- * and a large 7-card horizontal transformation pipeline:
- * 3 Full-Bleed 9:16 Video Frames -> Monumental Glowing Klipday Monolith -> 3 Unified Payout Share-Cards.
+ * Landing hero: the audience slogan on the left, real clips with live product cards on the right,
+ * lit by one light leak from the top right. The slogan rises line by line on load and again,
+ * shorter, whenever the visitor switches between Creator and Brand.
  *
- * @param props - Component properties with active audience state and toggle handler.
- * @returns The rendered Full-Screen Hero section.
+ * @param props - Active audience that decides slogan, subcopy and actions.
+ * @returns The rendered hero section.
  */
-export function HomeHero({ activeAudience, onAudienceChange, className = '' }: HomeHeroProps) {
-  const containerRef = useRef<HTMLElement>(null);
-  const toggleRef = useRef<HTMLDivElement>(null);
-  const indicatorRef = useRef<HTMLDivElement>(null);
-  const creatorBtnRef = useRef<HTMLButtonElement>(null);
-  const brandBtnRef = useRef<HTMLButtonElement>(null);
-  const headlineLine1Ref = useRef<HTMLDivElement>(null);
-  const headlineLine2Ref = useRef<HTMLDivElement>(null);
-  const subcopyRef = useRef<HTMLParagraphElement>(null);
-  const ctaGroupRef = useRef<HTMLDivElement>(null);
-  const pipelineStageRef = useRef<HTMLDivElement>(null);
-  const ctaBtnRef = UseMagneticHover<HTMLAnchorElement>({ maxPull: 4, strength: 0.22 });
-  const isFirstAudienceRender = useRef(true);
+export function HomeHero({ activeAudience, className = '' }: HomeHeroProps) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const previousAudience = useRef(activeAudience);
+  const primaryCtaRef = UseMagneticHover<HTMLAnchorElement>();
+  const content = HOME_HERO_CONTENT[activeAudience];
 
-
-  const isCreator = activeAudience === 'creator';
-  const heroData = HOME_HERO_CONTENT[activeAudience];
-
-
-  // GSAP Entrance Choreography
   useGSAP(
     () => {
-      const matchMediaInstance = gsap.matchMedia();
+      const matchMedia = gsap.matchMedia();
+      // Comparing audiences instead of using a "played" flag keeps the entrance intact under StrictMode's double effect run.
+      const isEntrance = previousAudience.current === activeAudience;
+      previousAudience.current = activeAudience;
 
-      matchMediaInstance.add('(prefers-reduced-motion: no-preference)', () => {
-        const masterTimeline = gsap.timeline({ defaults: { ease: 'power3.out' } });
-
-        if (toggleRef.current) {
-          masterTimeline.from(toggleRef.current, {
-            y: -14,
-            autoAlpha: 0,
-            scale: 0.95,
-            duration: 0.45,
-          });
+      matchMedia.add('(prefers-reduced-motion: no-preference)', () => {
+        if (isEntrance) {
+          const entrance = gsap.timeline({ defaults: { ease: 'expo.out' } });
+          entrance
+            .from('.hero-line', { yPercent: 110, duration: 1.15, stagger: 0.09 })
+            .from('.hero-fade', { y: 16, autoAlpha: 0, duration: 0.9, stagger: 0.08 }, '-=0.8');
+          return;
         }
 
-        const headlineLines = [headlineLine1Ref.current, headlineLine2Ref.current].filter(Boolean);
-        if (headlineLines.length > 0) {
-          masterTimeline.from(
-            headlineLines,
-            {
-              yPercent: 100,
-              autoAlpha: 0,
-              stagger: 0.09,
-              duration: 0.68,
-              ease: 'expo.out',
-            },
-            '-=0.2'
-          );
-        }
+        gsap.from('.hero-line', { yPercent: 100, duration: 0.7, stagger: 0.06, ease: 'expo.out' });
+        gsap.from('.hero-subcopy', { autoAlpha: 0, y: 8, duration: 0.5, ease: 'power2.out' });
+      });
 
-        const cascadeItems = [subcopyRef.current, ctaGroupRef.current].filter(Boolean);
-        if (cascadeItems.length > 0) {
-          masterTimeline.from(
-            cascadeItems,
-            {
-              y: 18,
-              autoAlpha: 0,
-              stagger: 0.08,
-              duration: 0.55,
-            },
-            '-=0.35'
-          );
-        }
-
-        if (pipelineStageRef.current) {
-          masterTimeline.from(
-            pipelineStageRef.current,
-            {
-              y: 36,
-              autoAlpha: 0,
-              scale: 0.96,
-              duration: 0.85,
-              ease: 'power3.out',
-            },
-            '-=0.35'
-          );
-        }
+      matchMedia.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
+        gsap.to('.hero-stack', {
+          yPercent: -8,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: true,
+          },
+        });
       });
 
       return () => {
-        matchMediaInstance.revert();
+        matchMedia.revert();
       };
     },
-    { scope: containerRef }
-  );
-
-  // Audience Switching (Creator <-> Brand) Morph
-  useGSAP(
-    () => {
-      if (indicatorRef.current && creatorBtnRef.current && brandBtnRef.current) {
-        const targetBtn = isCreator ? creatorBtnRef.current : brandBtnRef.current;
-        const targetOffsetLeft = targetBtn.offsetLeft;
-        const targetWidth = targetBtn.offsetWidth;
-
-        gsap.to(indicatorRef.current, {
-          x: targetOffsetLeft - 4,
-          width: targetWidth,
-          duration: 0.38,
-          ease: 'power4.out',
-        });
-      }
-
-      if (isFirstAudienceRender.current) {
-        isFirstAudienceRender.current = false;
-        return;
-      }
-
-      const elementsToMorph = [
-        headlineLine1Ref.current,
-        headlineLine2Ref.current,
-        subcopyRef.current,
-        ctaBtnRef.current,
-        pipelineStageRef.current,
-      ].filter(Boolean);
-
-      if (elementsToMorph.length > 0) {
-        gsap.fromTo(
-          elementsToMorph,
-          { y: 12, autoAlpha: 0 },
-          {
-            y: 0,
-            autoAlpha: 1,
-            stagger: 0.035,
-            duration: 0.42,
-            ease: 'power3.out',
-            onComplete: () => {
-              ScrollTrigger.refresh();
-            },
-          }
-        );
-      }
-    },
-    { scope: containerRef, dependencies: [activeAudience] }
+    { scope: sectionRef, dependencies: [activeAudience], revertOnUpdate: true }
   );
 
   /**
-   * Switches audience perspective.
+   * Scrolls to the section the secondary action points at instead of jumping.
    *
-   * @param target - Selected audience mode.
+   * @param event - Click event of the secondary action.
    * @returns void
    */
-  const HandleToggle = (target: AudienceType) => {
-    if (target !== activeAudience) {
-      onAudienceChange(target);
-    }
-  };
+  function HandleSecondaryClick(event: MouseEvent<HTMLAnchorElement>) {
+    ScrollToSection(event, content.secondaryCtaHref);
+  }
 
-  const heroClasses = `w-full min-h-[calc(100svh-6.75rem)] hero-glow pt-6 pb-16 sm:pt-12 sm:pb-20 px-3 sm:px-6 flex flex-col items-center justify-between text-center relative overflow-hidden ${className}`.trim();
+  const sectionClasses = `relative isolate w-full overflow-hidden ${className}`.trim();
 
   return (
-    <section ref={containerRef} className={heroClasses} data-enter>
-      {/* VOLUMETRIC LIGHT RAYS (Diagonal Spotlight Beams) */}
+    <section ref={sectionRef} className={sectionClasses} aria-labelledby="hero-title">
+      <LightLeak className="-right-[18%] -top-[22%] -z-10 h-[115%] w-[95%] opacity-90 lg:-right-[8%] lg:w-[75%]" />
       <div
-        className="pointer-events-none absolute -top-36 -left-24 w-[320px] sm:w-[560px] h-[240px] sm:h-[340px] -rotate-[28deg] rounded-full bg-gradient-to-r from-rose-500/22 via-rose-500/8 to-transparent blur-[95px]"
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute -top-20 left-[14%] w-[260px] sm:w-[440px] h-[200px] sm:h-[260px] -rotate-[32deg] rounded-full bg-gradient-to-r from-rose-400/14 via-rose-500/6 to-transparent blur-[85px]"
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute -top-36 -right-24 w-[320px] sm:w-[560px] h-[240px] sm:h-[340px] rotate-[28deg] rounded-full bg-gradient-to-l from-rose-500/18 via-rose-600/6 to-transparent blur-[95px]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-b from-transparent to-[#09090b]"
         aria-hidden="true"
       />
 
-      {/* Card glows spill past the clipped hero edge, so this fade sits above them in the bottom padding */}
-      <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-16 sm:h-24 bg-gradient-to-b from-transparent to-[#09090b]"
-        aria-hidden="true"
-      />
-
-      {/* TOP CONTENT BLOCK: Switcher + Display Headline + Subcopy + CTAs */}
-      <div className="relative z-10 flex flex-col items-center max-w-4xl mx-auto w-full">
-        {/* 1. Segmented Role Switcher */}
-        <div
-          ref={toggleRef}
-          className="relative mb-4 sm:mb-5 inline-flex h-9 items-center rounded-full border border-white/12 bg-zinc-900/90 p-1 shadow-lg backdrop-blur-md"
-          role="tablist"
-          aria-label="Role switcher"
-        >
-          <div
-            ref={indicatorRef}
-            className="pointer-events-none absolute top-1 bottom-1 left-1 w-24 rounded-full bg-white shadow-sm will-change-transform"
-            aria-hidden="true"
-          />
-
-          <button
-            ref={creatorBtnRef}
-            type="button"
-            role="tab"
-            aria-selected={isCreator}
-            onClick={() => HandleToggle('creator')}
-            className={`relative z-10 w-24 cursor-pointer rounded-full py-1 text-center text-xs font-semibold transition-colors duration-200 ${
-              isCreator ? 'text-zinc-950' : 'text-zinc-400 hover:text-white'
-            }`}
+      <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-16 px-5 pb-20 pt-12 sm:px-8 sm:pt-16 lg:grid-cols-12 lg:gap-8 lg:pb-28 lg:pt-20">
+        <div className="lg:col-span-7">
+          <h1
+            id="hero-title"
+            className="font-display text-[clamp(2.75rem,7.2vw,5.75rem)] font-medium leading-[0.98] tracking-[-0.045em] text-white"
           >
-            Creator
-          </button>
-          <button
-            ref={brandBtnRef}
-            type="button"
-            role="tab"
-            aria-selected={!isCreator}
-            onClick={() => HandleToggle('brand')}
-            className={`relative z-10 w-24 cursor-pointer rounded-full py-1 text-center text-xs font-semibold transition-colors duration-200 ${
-              !isCreator ? 'text-zinc-950' : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            Brand
-          </button>
-        </div>
-
-        {/* 2. Commanding Display Headline */}
-        <h1 className="mb-3 sm:mb-4 font-heading text-3xl sm:text-5xl md:text-6xl lg:text-[66px] font-bold leading-[1.06] tracking-tight text-white">
-          <div className="overflow-hidden py-0.5">
-            <div ref={headlineLine1Ref} className="will-change-transform">
-              {heroData.headlineLead}
-            </div>
-          </div>
-          <div className="overflow-hidden py-0.5">
-            <div
-              ref={headlineLine2Ref}
-              className="will-change-transform bg-gradient-to-r from-rose-500 via-rose-400 to-orange-400 bg-clip-text text-transparent"
-            >
-              {heroData.headlineHighlight}
-            </div>
-          </div>
-        </h1>
-
-        {/* 3. Concise Value Proposition */}
-        <p
-          ref={subcopyRef}
-          className="mx-auto mb-5 sm:mb-6 max-w-xl text-xs sm:text-base leading-relaxed text-zinc-400 px-2"
-        >
-          {heroData.subcopy}
-        </p>
-
-        {/* 4. Primary Action Button */}
-        <div
-          ref={ctaGroupRef}
-          className="flex items-center justify-center"
-        >
-          <Link
-            ref={ctaBtnRef}
-            to={heroData.ctaHref}
-            className="inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-rose-500 to-rose-600 px-5 sm:px-7 py-2.5 sm:py-3 text-xs sm:text-base font-semibold text-white shadow-[0_0_28px_rgba(244,63,94,0.4)] transition-all duration-200 hover:from-rose-400 hover:to-rose-500 active:scale-[0.98]"
-          >
-            <span>{heroData.ctaLabel}</span>
-            <ArrowRightIcon className="size-3.5 sm:size-4" />
-          </Link>
-        </div>
-      </div>
-
-      {/* BOTTOM 7-CARD HORIZONTAL PIPELINE STAGE (Clippo-Scale Clean Architecture) */}
-      <div
-        ref={pipelineStageRef}
-        className="relative z-10 mt-6 sm:mt-10 w-full max-w-7xl mx-auto flex items-center justify-center select-none"
-      >
-        {/* Full-Width Horizontal Energy Beam */}
-        <div
-          className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-14 bg-gradient-to-r from-rose-600/5 via-rose-500/35 to-rose-600/5 blur-2xl"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-3 bg-gradient-to-r from-transparent via-rose-500/55 to-transparent blur-sm"
-          aria-hidden="true"
-        />
-
-        {/* Intense Left & Right White-Rose Portal Flares Flanking the Center Monolith */}
-        <div
-          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-[74px] sm:-translate-x-[118px] xl:-translate-x-[132px] -translate-y-1/2 w-16 sm:w-20 h-24 sm:h-32 rounded-full bg-rose-300/60 blur-2xl"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute left-1/2 top-1/2 translate-x-[18px] sm:translate-x-[38px] xl:translate-x-[52px] -translate-y-1/2 w-16 sm:w-20 h-24 sm:h-32 rounded-full bg-rose-300/60 blur-2xl"
-          aria-hidden="true"
-        />
-
-        {/* 7-CARD ROW */}
-        <div className="relative z-10 flex items-center justify-center gap-2 sm:gap-2.5 xl:gap-3.5 w-full max-w-full">
-          {/* LEFT WING: 3 Full-Bleed 9:16 Video Clip Frames */}
-          {HERO_LEFT_VIDEO_CLIPS.map((clip) => (
-            <motion.div
-              key={clip.id}
-              animate={{ y: [0, -5, 0] }}
-              transition={{
-                duration: 4.4,
-                repeat: Infinity,
-                ease: 'easeInOut',
-                delay: clip.delay,
-              }}
-              className={`${clip.sizeClassName} rounded-2xl p-1 sm:p-1.5 bg-zinc-900/90 border border-white/12 shadow-[0_20px_50px_rgba(0,0,0,0.85)] shrink-0`}
-            >
-              <div className="relative w-full h-full rounded-[11px] overflow-hidden bg-zinc-950">
-                <img
-                  src={clip.imageSrc}
-                  alt={clip.caption}
-                  loading="eager"
-                  className="absolute inset-0 w-full h-full object-cover saturate-[0.85]"
-                />
-
-                <div
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/80 via-black/30 to-transparent"
-                  aria-hidden="true"
-                />
-
-                {/* Burned-in subtitle sits where auto-captions land on real TikTok clips */}
-                <p className="absolute inset-x-1.5 top-[56%] text-center text-[8px] sm:text-[10px] xl:text-[11px] font-bold leading-tight text-white line-clamp-2 [text-shadow:0_0_2px_#000,0_1px_3px_#000]">
-                  {clip.caption}
-                </p>
-
-                <div className="absolute inset-x-1.5 bottom-1.5 sm:inset-x-2 sm:bottom-2 space-y-1 text-left">
-                  <span className="block text-[7px] sm:text-[8px] xl:text-[9px] font-semibold text-white truncate">
-                    {clip.handle}
-                  </span>
-                  <div className="h-[2px] w-full rounded-full bg-white/25 overflow-hidden">
-                    <div className="h-full bg-white/80" style={{ width: clip.progress }} />
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-
-          {/* CENTERPIECE: MONUMENTAL GLOWING KLIPDAY MONOLITH (Zero Text Clutter) */}
-          <motion.div
-            animate={{ scale: [1, 1.018, 1] }}
-            transition={{ duration: 3.8, repeat: Infinity, ease: 'easeInOut' }}
-            className="relative z-20 w-[114px] h-[162px] sm:w-[164px] sm:h-[232px] md:w-[152px] md:h-[216px] lg:w-[156px] lg:h-[222px] xl:w-[192px] xl:h-[268px] rounded-2xl sm:rounded-3xl p-1.5 sm:p-2 bg-zinc-900/90 border border-white/15 shadow-[0_0_75px_rgba(244,63,94,0.45)] shrink-0"
-          >
-            <div className="relative w-full h-full rounded-xl sm:rounded-2xl overflow-hidden border border-rose-300/30 bg-gradient-to-b from-rose-500 via-rose-600/85 to-zinc-950 flex items-center justify-center">
-              {/* Top-Left Specular Light Sheen */}
-              <div
-                className="pointer-events-none absolute -top-12 -left-12 size-36 sm:size-44 rounded-full bg-white/25 blur-2xl"
-                aria-hidden="true"
-              />
-              {/* Bottom Deep Vignette */}
-              <div
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-transparent"
-                aria-hidden="true"
-              />
-
-              {/* Giant Geometric Klipday "K." Vector Emblem */}
-              <div className="relative z-10 flex items-center justify-center">
-                <span className="font-heading text-4xl sm:text-6xl xl:text-7xl font-black tracking-tighter text-white drop-shadow-[0_10px_28px_rgba(0,0,0,0.55)]">
-                  K<span className="text-rose-200">.</span>
+            {content.headlineLines.map((line) => (
+              <span key={line} className="-mb-[0.12em] block overflow-hidden pb-[0.12em]">
+                <span className="hero-line block">
+                  {line}
+                  <span className="text-[#E11D48]">.</span>{' '}
                 </span>
-              </div>
-            </div>
-          </motion.div>
+              </span>
+            ))}
+          </h1>
 
-          {/* RIGHT WING: 3 Minimalist Payout Share-Cards (Small -> Medium -> Large) */}
-          {HERO_RIGHT_PAYOUT_CARDS.map((card) => {
-            const primaryReadout = isCreator ? card.creatorAmount : card.views;
-            const metricLabel = isCreator ? 'Contoh Pendapatan' : 'Penayangan Asli';
-            const secondaryContext = isCreator ? card.views : 'Sudah diverifikasi';
-            const footerLabel = isCreator ? card.payoutChannel : 'Saldo campaign';
+          <p className="hero-fade hero-subcopy mt-7 max-w-[31rem] text-[17px] leading-relaxed text-zinc-400 sm:text-lg">
+            {content.subcopy}
+          </p>
 
-            return (
-              <motion.div
-                key={card.id}
-                animate={{ y: [0, 5, 0] }}
-                transition={{
-                  duration: 4.4,
-                  repeat: Infinity,
-                  ease: 'easeInOut',
-                  delay: card.delay,
-                }}
-                className={`${card.sizeClassName} rounded-2xl p-1 sm:p-1.5 bg-zinc-900/90 border border-white/12 shadow-[0_20px_50px_rgba(0,0,0,0.85)] shrink-0`}
-              >
-                <div className="relative w-full h-full rounded-[11px] overflow-hidden bg-gradient-to-b from-[#1a0e13] via-[#0c0c0f] to-[#09090b] p-2 sm:p-2.5 flex flex-col justify-between text-left">
-                  {/* Soft Ambient Rose Wash */}
-                  <div
-                    className="pointer-events-none absolute -top-8 -right-8 size-24 sm:size-28 rounded-full bg-rose-500/20 blur-2xl"
-                    aria-hidden="true"
-                  />
+          <div className="hero-fade mt-10 flex flex-wrap items-center gap-3">
+            <Link ref={primaryCtaRef} to={content.primaryCtaHref} className={LANDING_PRIMARY_BUTTON_CLASS}>
+              {content.primaryCtaLabel}
+              <ArrowRightIcon className="size-4" aria-hidden="true" />
+            </Link>
+            <a
+              href={content.secondaryCtaHref}
+              onClick={HandleSecondaryClick}
+              className={LANDING_SECONDARY_BUTTON_CLASS}
+            >
+              {content.secondaryCtaLabel}
+            </a>
+          </div>
+          <p className="hero-fade mt-4 text-sm text-zinc-500">{content.ctaNote}</p>
+        </div>
 
-                  {/* Top Handle & Status Indicator */}
-                  <div className="relative z-10 flex items-center justify-between gap-1.5">
-                    <span className="text-[7px] sm:text-[8.5px] font-medium text-zinc-400 truncate">
-                      {card.handle}
-                    </span>
-                  </div>
-
-                  {/* Center Clean Metric Stack */}
-                  <div className="relative z-10 my-auto space-y-0.5 pt-2">
-                    <span className="block text-[6.5px] sm:text-[8px] xl:text-[9px] text-zinc-400 whitespace-nowrap">
-                      {metricLabel}
-                    </span>
-                    <div
-                      className={`font-heading ${card.amountClassName} font-bold text-white tracking-tight tabular-nums whitespace-nowrap`}
-                    >
-                      {primaryReadout}
-                    </div>
-                    <span className="block text-[6.5px] sm:text-[8px] text-zinc-500 whitespace-nowrap">
-                      {secondaryContext}
-                    </span>
-                  </div>
-
-                  {/* Subtle Bottom Footer Line */}
-                  <div className="relative z-10 pt-1.5 border-t border-white/[0.06] flex items-center justify-between gap-1">
-                    <span className="text-[6.5px] sm:text-[8px] text-zinc-400 truncate whitespace-nowrap">
-                      {footerLabel}
-                    </span>
-                    <span className="font-heading text-[7px] sm:text-[8px] font-bold tracking-tight text-white/30 shrink-0">
-                      Klipday<span className="text-rose-400/50">.</span>
-                    </span>
-                  </div>
-                </div>
-              </motion.div>
-            );
-          })}
+        <div className="hero-stack px-6 sm:px-10 lg:col-span-5 lg:px-0">
+          <HeroClipStack activeAudience={activeAudience} />
         </div>
       </div>
     </section>

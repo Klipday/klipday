@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="en" data-studio-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Design mockup</title>
+<!--
+  Taste mockup studio shell. Never edit this file per project.
+  The product lives in app.js (window.MOCKUP) and app.css next to it.
+  `python scripts/bundle.py mockup <design-folder>` inlines both into one shareable HTML file.
+  API reference: references/mockup-guide.md
+  Every studio class, id and data attribute is prefixed with "s-" so product CSS can never collide with it.
+-->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/bold/style.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/fill/style.css" />
+<style id="s-studio-css">
+/* ======================================================================
+   STUDIO CHROME (neutral, never competes with the product)
+   ====================================================================== */
+:root {
+  --s-font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --s-mono-font: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+  --s-ease: cubic-bezier(.2, .8, .2, 1);
+}
+html[data-studio-theme="light"] {
+  --s-bg: #f4f4f5; --s-canvas: #e9e9ec; --s-panel-bg: #ffffff; --s-raised: #fafafa;
+  --s-border: #e4e4e7; --s-border-strong: #d4d4d8;
+  --s-text: #18181b; --s-muted-text: #63636b; --s-faint: #a1a1aa;
+  --s-hover: rgba(24, 24, 27, .045); --s-active: rgba(24, 24, 27, .085);
+  --s-focus: #2563eb; --s-hot: 37, 99, 235; --s-mark: #db2777;
+  --s-dot: rgba(24, 24, 27, .11);
+  --s-shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 10px 30px -14px rgba(0, 0, 0, .18);
+  --s-good: #15803d; --s-warn: #b45309; --s-bad: #dc2626;
+  color-scheme: light;
+}
+html[data-studio-theme="dark"] {
+  --s-bg: #0c0c0e; --s-canvas: #08080a; --s-panel-bg: #131316; --s-raised: #18181b;
+  --s-border: #26262b; --s-border-strong: #3a3a42;
+  --s-text: #f4f4f5; --s-muted-text: #a1a1aa; --s-faint: #6b6b74;
+  --s-hover: rgba(255, 255, 255, .05); --s-active: rgba(255, 255, 255, .095);
+  --s-focus: #60a5fa; --s-hot: 96, 165, 250; --s-mark: #f472b6;
+  --s-dot: rgba(255, 255, 255, .075);
+  --s-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 14px 36px -14px rgba(0, 0, 0, .7);
+  --s-good: #4ade80; --s-warn: #fbbf24; --s-bad: #f87171;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font: 13px/1.45 var(--s-font); color: var(--s-text); background: var(--s-bg); -webkit-font-smoothing: antialiased; overflow: hidden; }
+:where(.s-studio, .s-float) button { font: inherit; color: inherit; cursor: pointer; }
+:where(.s-studio, .s-float) :focus-visible { outline: 2px solid var(--s-focus); outline-offset: 2px; }
+.s-kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 5px; border: 1px solid var(--s-border); background: var(--s-raised); color: var(--s-muted-text); font: 10.5px var(--s-mono-font); }
+.s-mono { font-family: var(--s-mono-font); font-size: 11.5px; }
+[hidden] { display: none !important; }
+
+.s-studio { display: grid; grid-template-rows: 52px minmax(0, 1fr); height: 100vh; }
+
+/* ---------- top bar ---------- */
+.s-topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 0 12px 0 14px; border-bottom: 1px solid var(--s-border); background: var(--s-panel-bg); position: relative; z-index: 5; }
+.s-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.s-brand-mark { flex: none; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-weight: 700; font-size: 12.5px; color: var(--s-brand-on, #fff); background: var(--s-brand, #18181b); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+.s-brand-text { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.s-brand-text strong { font-weight: 600; font-size: 14px; white-space: nowrap; letter-spacing: -.01em; }
+.s-brand-text span { color: var(--s-muted-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-tabs { display: flex; gap: 2px; padding: 3px; background: var(--s-hover); border-radius: 10px; }
+.s-tabs button { height: 28px; padding: 0 13px; border: 0; border-radius: 7px; background: transparent; color: var(--s-muted-text); font-weight: 500; white-space: nowrap; transition: background .15s var(--s-ease), color .15s; }
+.s-tabs button:hover { color: var(--s-text); }
+.s-tabs button[aria-selected="true"] { background: var(--s-panel-bg); color: var(--s-text); box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 0 0 1px var(--s-border); }
+.s-top-actions { display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
+.s-tool { height: 30px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent; color: var(--s-muted-text); background: transparent; font-weight: 500; white-space: nowrap; transition: background .15s, color .15s; }
+.s-tool:hover { background: var(--s-hover); color: var(--s-text); }
+.s-tool[aria-pressed="true"] { background: var(--s-active); color: var(--s-text); border-color: var(--s-border); }
+.s-tool:disabled { opacity: .35; cursor: default; background: transparent; }
+.s-tool.is-icon { width: 30px; padding: 0; justify-content: center; }
+.s-tool i { font-size: 16px; }
+.s-tool.is-issues { color: var(--s-warn); border-color: color-mix(in srgb, var(--s-warn) 35%, transparent); }
+.s-tool.is-issues.has-errors { color: var(--s-bad); border-color: color-mix(in srgb, var(--s-bad) 35%, transparent); }
+.s-seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 8px; background: var(--s-hover); }
+.s-seg button { height: 26px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--s-muted-text); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.s-seg button[aria-pressed="true"] { background: var(--s-panel-bg); color: var(--s-text); box-shadow: 0 0 0 1px var(--s-border); }
+.s-select { height: 28px; border-radius: 7px; border: 1px solid var(--s-border); background: var(--s-panel-bg); color: var(--s-text); font: inherit; padding: 0 6px; }
+
+/* ---------- views ---------- */
+.s-views { position: relative; min-height: 0; }
+.s-view { position: absolute; inset: 0; overflow: auto; display: none; }
+.s-view.is-active { display: block; }
+#s-view-prototype.is-active { display: grid; grid-template-columns: 244px minmax(0, 1fr) 320px; overflow: hidden; }
+#s-view-prototype.is-active.is-focus { grid-template-columns: minmax(0, 1fr); }
+#s-view-prototype.is-focus .s-nav, #s-view-prototype.is-focus .s-inspector { display: none; }
+#s-view-prototype.is-focus .s-nav-select { display: inline-block; }
+
+/* ---------- left nav ---------- */
+.s-nav { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--s-border); background: var(--s-panel-bg); }
+.s-nav-search { margin: 12px 12px 6px; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-radius: 8px; background: var(--s-hover); color: var(--s-muted-text); }
+.s-nav-search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: 0; font: inherit; color: var(--s-text); }
+.s-nav-groups { flex: 1; overflow: auto; padding: 4px 8px 12px; }
+.s-nav-heading { padding: 14px 8px 6px; font-size: 11px; font-weight: 600; color: var(--s-faint); letter-spacing: .02em; }
+.s-nav-item { width: 100%; display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 8px; border: 0; border-radius: 7px; background: transparent; color: var(--s-muted-text); text-align: left; position: relative; }
+.s-nav-item i { font-size: 16px; flex: none; }
+.s-nav-item span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-nav-item em { font-style: normal; font-size: 10.5px; min-width: 18px; height: 18px; display: grid; place-items: center; border-radius: 9px; background: var(--s-hover); color: var(--s-faint); }
+.s-nav-item:hover { background: var(--s-hover); color: var(--s-text); }
+.s-nav-item.is-active { background: var(--s-active); color: var(--s-text); font-weight: 550; }
+.s-nav-item.is-active::before { content: ""; position: absolute; left: -8px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--s-brand, var(--s-text)); }
+.s-nav-empty { padding: 12px 8px; color: var(--s-faint); }
+.s-nav-foot { padding: 10px 14px; border-top: 1px solid var(--s-border); color: var(--s-faint); font-size: 11px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.s-nav-foot span { display: inline-flex; align-items: center; gap: 4px; }
+
+/* ---------- stage ---------- */
+.s-stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; background-color: var(--s-canvas); background-image: radial-gradient(var(--s-dot) 1px, transparent 1px); background-size: 18px 18px; }
+.s-stage-toolbar { height: 46px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 12px; }
+.s-stage-title { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; padding-left: 4px; }
+.s-stage-title b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-pill { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 10px; background: var(--s-panel-bg); border: 1px solid var(--s-border); color: var(--s-muted-text); font-size: 11px; font-weight: 500; white-space: nowrap; }
+.s-stage-tools { display: flex; align-items: center; gap: 6px; }
+.s-nav-select { display: none; max-width: 180px; }
+.s-canvas { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: center; padding: 6px 24px 28px; }
+.s-device-wrap { position: relative; }
+.s-device { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+
+/* ---------- devices ---------- */
+.s-device-iphone, .s-device-android { padding: 12px; border-radius: 62px; background: #0a0a0b; box-shadow: 0 0 0 1.5px #2c2c30, 0 0 0 5px #161618, 0 0 0 6px #2a2a2e, 0 40px 90px -30px rgba(0, 0, 0, .55); }
+.s-device-android { padding: 10px; border-radius: 42px; }
+.s-device-iphone > .s-screen { border-radius: 50px; }
+.s-device-android > .s-screen { border-radius: 32px; }
+.s-hw { position: absolute; width: 4px; border-radius: 2px; background: #232327; }
+.s-hw-1 { left: -9px; top: 150px; height: 32px; } .s-hw-2 { left: -9px; top: 200px; height: 58px; } .s-hw-3 { left: -9px; top: 270px; height: 58px; } .s-hw-4 { right: -9px; top: 220px; height: 92px; }
+.s-device-android .s-hw-1, .s-device-android .s-hw-2 { display: none; }
+.s-screen { position: relative; overflow: hidden; background: #000; isolation: isolate; }
+.s-screen > .app { position: absolute; inset: 0; }
+.s-sb { position: absolute; inset: 0 0 auto 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; pointer-events: none; color: #0b0b0c; font: 600 16px/1 -apple-system, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif; letter-spacing: -.01em; }
+.s-screen[data-s-sb="light"] .s-sb, .s-screen[data-s-sb="light"] .s-home { color: #fff; }
+.s-sb-ios { height: 54px; padding: 4px 32px 0 42px; }
+.s-sb-android { height: 36px; padding: 2px 20px 0 24px; font-size: 14px; font-weight: 500; }
+.s-sb-island { position: absolute; top: 11px; left: 50%; width: 124px; height: 36px; margin-left: -62px; border-radius: 20px; background: #000; }
+.s-sb-cam { position: absolute; top: 10px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #000; box-shadow: 0 0 0 2px rgba(255, 255, 255, .06); }
+.s-sb-icons { display: flex; align-items: center; gap: 6px; font-size: 17px; }
+.s-sb-android .s-sb-icons { font-size: 15px; gap: 4px; }
+.s-sb-battery { width: 26px; height: 13px; border-radius: 4px; border: 1.5px solid currentColor; opacity: .95; padding: 1.5px; position: relative; display: inline-block; }
+.s-sb-battery::after { content: ""; position: absolute; right: -4px; top: 3.5px; width: 2px; height: 4px; border-radius: 0 1px 1px 0; background: currentColor; opacity: .6; }
+.s-sb-battery span { display: block; height: 100%; width: 78%; border-radius: 1.5px; background: currentColor; }
+.s-home { position: absolute; bottom: 8px; left: 50%; width: 136px; height: 5px; margin-left: -68px; border-radius: 3px; background: currentColor; color: #0b0b0c; z-index: 40; pointer-events: none; }
+.s-home-android { width: 108px; height: 4px; margin-left: -54px; bottom: 7px; opacity: .75; }
+.s-device-browser { border-radius: 12px; overflow: hidden; background: var(--s-panel-bg); box-shadow: 0 0 0 1px var(--s-border-strong), 0 40px 90px -36px rgba(0, 0, 0, .45); }
+.s-browser-bar { height: 46px; display: flex; align-items: center; gap: 16px; padding: 0 16px; background: var(--s-raised); border-bottom: 1px solid var(--s-border); color: var(--s-muted-text); }
+.s-traffic { display: flex; gap: 8px; }
+.s-traffic span { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
+.s-traffic span:nth-child(2) { background: #febc2e; } .s-traffic span:nth-child(3) { background: #28c840; }
+.s-browser-nav { display: flex; gap: 14px; font-size: 16px; }
+.s-url { flex: 1; max-width: 620px; margin: 0 auto; height: 30px; border-radius: 9px; background: var(--s-hover); display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: var(--s-muted-text); white-space: nowrap; overflow: hidden; }
+.s-url b { color: var(--s-text); font-weight: 500; }
+
+/* ---------- app root: the product lives inside (public API) ---------- */
+:where(.app) { background: var(--color-background, #fff); color: var(--color-text, #111); font-family: var(--font-body, var(--s-font)); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow: hidden; container: app / inline-size; }
+:where(.app-scope) { font-family: var(--font-body, var(--s-font)); color: var(--color-text, inherit); }
+:where(.app, .app-scope) *, :where(.app, .app-scope) *::before, :where(.app, .app-scope) *::after { box-sizing: border-box; }
+:where(.app, .app-scope) :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd, ul, ol) { margin: 0; padding: 0; }
+:where(.app, .app-scope) :where(ul, ol) { list-style: none; }
+:where(.app, .app-scope) :where(button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+:where(.app, .app-scope) :where(input, textarea, select) { font: inherit; color: inherit; }
+:where(.app, .app-scope) :where(img, svg, video) { display: block; max-width: 100%; }
+:where(.app, .app-scope) :where(a) { color: inherit; text-decoration: none; }
+:where(.app, .app-scope) :focus-visible { outline: 2px solid var(--color-primary, var(--s-focus)); outline-offset: 2px; }
+.app-page { position: absolute; inset: 0; }
+:where(.app[data-platform="web"]) * { scrollbar-width: thin; }
+:where(.app[data-viewport="mobile"], .app[data-platform="mobile"]) * { scrollbar-width: none; }
+:where(.app[data-viewport="mobile"], .app[data-platform="mobile"]) *::-webkit-scrollbar { display: none; }
+.app-page.s-anim-push { animation: s-push 300ms var(--s-ease) both; }
+.app-page.s-anim-pop { animation: s-pop 300ms var(--s-ease) both; }
+.app-page.s-anim-fade { animation: s-fade 220ms ease both; }
+@keyframes s-push { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes s-pop { from { transform: translateX(-32px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes s-fade { from { opacity: 0; } to { opacity: 1; } }
+/* Layout primitives every screen can use */
+:where(.app) .screen { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; }
+:where(.app) .scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none; }
+:where(.app) .scroll::-webkit-scrollbar { display: none; }
+/* .safe-top / .safe-bottom beat single-class product rules. For extra room set --safe-pad-top / --safe-pad-bottom on the same element. */
+.app .safe-top { padding-top: calc(var(--safe-top, 0px) + var(--safe-pad-top, 0px)); }
+.app .safe-bottom { padding-bottom: calc(var(--safe-bottom, 0px) + var(--safe-pad-bottom, 0px)); }
+.app-toasts { position: absolute; left: 0; right: 0; bottom: calc(var(--safe-bottom, 0px) + 92px); display: grid; justify-items: center; gap: 8px; padding: 0 16px; z-index: 30; pointer-events: none; }
+.app[data-platform="web"] .app-toasts { left: auto; right: 24px; bottom: 24px; justify-items: end; padding: 0; }
+.app-toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; max-width: 360px; padding: 12px 14px 12px 16px; border-radius: 14px; background: var(--color-text, #111); color: var(--color-background, #fff); font: 500 14px/1.35 var(--font-body, var(--s-font)); box-shadow: 0 14px 34px -10px rgba(0, 0, 0, .45); animation: s-toast-in 260ms var(--s-ease) both; }
+.app-toast i { font-size: 18px; }
+.app-toast button { margin-left: 6px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.app-toast.is-out { animation: s-toast-out 220ms ease both; }
+@keyframes s-toast-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes s-toast-out { to { opacity: 0; transform: translateY(6px); } }
+.s-render-error { margin: 80px 20px; padding: 16px; border-radius: 12px; background: #fef2f2; color: #991b1b; font: 12.5px/1.5 var(--s-mono-font); white-space: pre-wrap; word-break: break-word; }
+
+/* ---------- hotspots + inspect ---------- */
+.s-device-wrap.is-hotspots .app :is([data-go], [data-back], [data-state], [data-action], [data-toast], [data-toggle]) { outline: 2px solid rgba(var(--s-hot), .8) !important; outline-offset: -2px; }
+.s-device-wrap.is-flash .app :is([data-go], [data-back], [data-state], [data-action], [data-toast], [data-toggle]) { animation: s-hot-flash 900ms ease; }
+@keyframes s-hot-flash { 0%, 55% { outline: 2px solid rgba(var(--s-hot), .85); outline-offset: -2px; } 100% { outline: 2px solid rgba(var(--s-hot), 0); outline-offset: -2px; } }
+.s-device-wrap.is-inspecting .app, .s-device-wrap.is-inspecting .app * { cursor: crosshair !important; }
+.s-inspect-box { position: fixed; z-index: 90; pointer-events: none; border: 1.5px solid var(--s-mark); background: color-mix(in srgb, var(--s-mark) 8%, transparent); border-radius: 2px; }
+.s-inspect-box.is-pinned { box-shadow: 0 0 0 3px color-mix(in srgb, var(--s-mark) 25%, transparent); }
+.s-inspect-tip { position: fixed; z-index: 91; pointer-events: none; padding: 6px 9px; border-radius: 8px; background: #18181b; color: #fafafa; font: 11.5px/1.45 var(--s-mono-font); box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .6); white-space: nowrap; }
+.s-inspect-tip b { color: #f9a8d4; font-weight: 500; }
+
+/* ---------- inspector (right) ---------- */
+.s-inspector { min-height: 0; overflow: auto; border-left: 1px solid var(--s-border); background: var(--s-panel-bg); }
+.s-i-sec { padding: 16px 18px; border-bottom: 1px solid var(--s-border); }
+.s-i-sec:last-child { border-bottom: 0; }
+.s-i-sec h3 { margin: 0 0 10px; font-size: 11px; font-weight: 600; color: var(--s-faint); letter-spacing: .02em; }
+.s-i-kicker { display: flex; justify-content: space-between; color: var(--s-faint); font-size: 11.5px; margin-bottom: 6px; }
+.s-i-title { margin: 0 0 6px; font-size: 17px; line-height: 1.25; font-weight: 650; letter-spacing: -.015em; }
+.s-i-desc { margin: 0; color: var(--s-muted-text); line-height: 1.55; }
+.s-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.s-chip { height: 28px; padding: 0 11px; border-radius: 14px; border: 1px solid var(--s-border); background: var(--s-panel-bg); color: var(--s-muted-text); font-weight: 500; }
+.s-chip:hover { color: var(--s-text); border-color: var(--s-border-strong); }
+.s-chip.is-on { background: var(--s-text); border-color: var(--s-text); color: var(--s-bg); }
+.s-state-note { margin: 10px 0 0; color: var(--s-muted-text); line-height: 1.5; font-size: 12.5px; }
+.s-notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; }
+.s-notes li { position: relative; padding-left: 16px; line-height: 1.5; }
+.s-notes li::before { content: ""; position: absolute; left: 2px; top: 7px; width: 6px; height: 6px; border-radius: 2px; background: var(--s-brand, var(--s-text)); opacity: .85; }
+.s-refs { display: flex; flex-wrap: wrap; gap: 6px; }
+.s-ref { display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border-radius: 7px; background: var(--s-hover); font-weight: 500; cursor: help; }
+.s-spec { display: grid; gap: 10px; }
+.s-spec-label { display: flex; justify-content: space-between; gap: 8px; font-family: var(--s-mono-font); font-size: 11.5px; color: var(--s-muted-text); }
+.s-spec-label b { color: var(--s-text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-spec-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; align-items: start; }
+.s-spec-row > span { color: var(--s-faint); font-size: 11.5px; padding-top: 3px; }
+.s-spec-row > div { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; min-width: 0; }
+.s-tok { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 7px; border-radius: 6px; font-family: var(--s-mono-font); font-size: 11px; background: var(--s-hover); color: var(--s-text); white-space: nowrap; }
+.s-tok.is-ok::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--s-good); }
+.s-tok.is-near { color: var(--s-warn); }
+.s-tok.is-off { color: var(--s-bad); }
+.s-tok-sw { width: 11px; height: 11px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .35); }
+.s-muted { color: var(--s-muted-text); }
+.s-hint { color: var(--s-muted-text); line-height: 1.55; margin: 0; }
+.s-usage-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 6px; }
+.s-usage-sw { display: flex; align-items: center; gap: 7px; min-width: 0; font-family: var(--s-mono-font); font-size: 11px; }
+.s-usage-sw > span { flex: none; width: 18px; height: 18px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .3); }
+.s-usage-sw em { font-style: normal; color: var(--s-faint); margin-left: auto; }
+.s-usage-list { display: grid; gap: 4px; margin-top: 12px; }
+.s-usage-list div { display: flex; justify-content: space-between; gap: 8px; font-family: var(--s-mono-font); font-size: 11px; }
+
+/* ---------- shared page layout ---------- */
+.s-page { max-width: 1180px; margin: 0 auto; padding: 40px 32px 96px; }
+.s-page-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
+.s-page-head h2 { margin: 0 0 4px; font-size: 24px; letter-spacing: -.02em; font-weight: 650; }
+.s-page-head p { margin: 0; color: var(--s-muted-text); line-height: 1.55; }
+.s-section-title { margin: 0 0 14px; font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.s-section-sub { margin: -8px 0 16px; color: var(--s-muted-text); max-width: 72ch; line-height: 1.55; }
+.s-panel { background: var(--s-panel-bg); border: 1px solid var(--s-border); border-radius: 14px; }
+.s-btn { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--s-border); background: var(--s-panel-bg); color: var(--s-text); font-weight: 550; white-space: nowrap; }
+.s-btn:hover { border-color: var(--s-border-strong); }
+.s-btn.is-primary { background: var(--s-text); border-color: var(--s-text); color: var(--s-bg); }
+
+/* ---------- thumbnails ---------- */
+.s-shot { margin: 0; display: grid; gap: 10px; justify-items: center; cursor: pointer; }
+.s-shot figcaption { display: grid; gap: 2px; text-align: center; max-width: 100%; }
+.s-shot figcaption b { font-weight: 550; font-size: 12.5px; }
+.s-shot figcaption span { color: var(--s-muted-text); font-size: 11.5px; }
+.s-thumb { border-radius: 20px; overflow: hidden; background: #000; box-shadow: 0 0 0 1px var(--s-border-strong), var(--s-shadow); transition: transform .2s var(--s-ease), box-shadow .2s; }
+.s-thumb-browser { border-radius: 10px; background: var(--s-raised); }
+.s-shot:hover .s-thumb, .s-shot:focus-visible .s-thumb { transform: translateY(-3px); box-shadow: 0 0 0 1.5px var(--s-text), var(--s-shadow); }
+.s-thumb-bar { height: 22px; display: flex; align-items: center; gap: 5px; padding: 0 9px; border-bottom: 1px solid var(--s-border); }
+.s-thumb-bar span { width: 7px; height: 7px; border-radius: 50%; background: var(--s-border-strong); }
+.s-thumb-bar em { font-style: normal; font-size: 10px; color: var(--s-faint); margin-left: 8px; white-space: nowrap; overflow: hidden; }
+.s-thumb-screen { overflow: hidden; position: relative; }
+.s-thumb-scale { transform-origin: 0 0; position: absolute; left: 0; top: 0; }
+
+/* ---------- overview ---------- */
+.s-ov-hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 40px; align-items: center; min-height: 460px; margin-bottom: 24px; }
+.s-ov-name { margin: 0 0 10px; font-family: var(--font-display, var(--s-font)); font-size: 46px; line-height: 1.04; letter-spacing: -.03em; font-weight: 700; color: var(--s-text); }
+.s-ov-tag { margin: 0 0 18px; font-size: 18px; line-height: 1.45; color: var(--s-muted-text); max-width: 44ch; }
+.s-ov-summary { margin: 0; font-size: 14.5px; line-height: 1.65; max-width: 62ch; color: var(--s-text); font-family: var(--s-font); }
+.s-ov-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 22px 0 26px; }
+.s-ov-chip { height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 13px; background: var(--s-panel-bg); border: 1px solid var(--s-border); color: var(--s-muted-text); font: 500 12.5px var(--s-font); }
+.s-ov-chip b { color: var(--s-text); font-weight: 600; }
+.s-ov-actions { display: flex; flex-wrap: wrap; gap: 8px; font-family: var(--s-font); }
+.s-ov-stage { position: relative; height: 460px; }
+.s-ov-stage .s-shot { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
+.s-ov-stage .s-shot:nth-child(1) { transform: translateX(-60%) rotate(-5deg) scale(.9); z-index: 1; }
+.s-ov-stage .s-shot:nth-child(2) { z-index: 3; }
+.s-ov-stage .s-shot:nth-child(3) { transform: translateX(60%) rotate(5deg) scale(.9); z-index: 2; }
+.s-ov-stage.is-single .s-shot:nth-child(1) { transform: none; }
+.s-ov-stage .s-shot figcaption { display: none; }
+.s-ov-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.s-ov-card { padding: 18px; }
+.s-ov-card h4 { margin: 0 0 6px; font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+.s-ov-card p { margin: 0; color: var(--s-muted-text); line-height: 1.55; }
+.s-ov-card a { color: var(--s-text); text-underline-offset: 3px; font-size: 12px; }
+.s-ov-card .s-mono { color: var(--s-faint); display: block; margin-top: 10px; }
+.s-ov-block { margin-top: 44px; }
+.s-loop { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 6px; }
+.s-loop-step { padding: 16px; display: grid; gap: 8px; align-content: start; }
+.s-loop-step .s-n { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; font-weight: 650; font-size: 12px; background: var(--s-brand, var(--s-text)); color: var(--s-brand-on, #fff); }
+.s-loop-step h4 { margin: 0; font-size: 14px; }
+.s-loop-step p { margin: 0; color: var(--s-muted-text); line-height: 1.55; }
+.s-loop-step button { justify-self: start; margin-top: 4px; border: 0; background: none; padding: 0; color: var(--s-text); font-weight: 550; display: inline-flex; gap: 6px; align-items: center; }
+.s-audience { padding: 20px; line-height: 1.65; font-size: 14px; }
+
+/* ---------- screens view ---------- */
+.s-flow { margin-bottom: 44px; }
+.s-flow header { margin-bottom: 16px; }
+.s-flow h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+.s-flow header p { margin: 0; color: var(--s-muted-text); max-width: 70ch; line-height: 1.55; }
+.s-flow-row { display: flex; align-items: center; gap: 14px; overflow-x: auto; padding: 6px 4px 14px; }
+.s-flow-arrow { font-size: 18px; color: var(--s-faint); flex: none; }
+.s-shot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 28px 18px; padding: 4px; }
+.s-shot-grid.is-web { grid-template-columns: repeat(auto-fill, minmax(372px, 1fr)); }
+
+/* ---------- design system view ---------- */
+.s-sys { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 40px; max-width: 1240px; margin: 0 auto; padding: 36px 32px 120px; }
+.s-sys-toc { position: sticky; top: 28px; align-self: start; display: grid; gap: 2px; }
+.s-sys-toc a { display: block; padding: 6px 10px; border-radius: 7px; color: var(--s-muted-text); text-decoration: none; font-weight: 500; }
+.s-sys-toc a:hover { background: var(--s-hover); color: var(--s-text); }
+.s-sys-sec { margin-bottom: 56px; scroll-margin-top: 24px; }
+.s-sys-sec > h2 { margin: 0 0 4px; font-size: 20px; letter-spacing: -.02em; font-weight: 650; }
+.s-sys-sec > p.s-lead { margin: 0 0 20px; color: var(--s-muted-text); max-width: 72ch; line-height: 1.55; }
+.s-sw-group { margin-bottom: 22px; }
+.s-sw-group h4 { margin: 0 0 10px; font-size: 12px; font-weight: 600; color: var(--s-faint); }
+.s-sw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 12px; }
+.s-sw-card { overflow: hidden; cursor: pointer; transition: transform .15s var(--s-ease); }
+.s-sw-card:hover { transform: translateY(-2px); }
+.s-sw-chip { height: 84px; position: relative; border-bottom: 1px solid var(--s-border); }
+.s-sw-alt { position: absolute; right: 8px; bottom: 8px; width: 24px; height: 24px; border-radius: 7px; box-shadow: 0 0 0 2px var(--s-panel-bg), 0 0 0 3px var(--s-border); }
+.s-sw-meta { padding: 10px 12px 12px; display: grid; gap: 3px; }
+.s-sw-meta b { font-weight: 600; }
+.s-sw-meta code { color: var(--s-muted-text); font: 11.5px var(--s-mono-font); }
+.s-sw-hex { display: flex; gap: 10px; color: var(--s-muted-text); font-family: var(--s-mono-font); font-size: 11px; }
+.s-sw-hex span { display: inline-flex; align-items: center; gap: 3px; }
+.s-sw-meta p { margin: 4px 0 0; color: var(--s-muted-text); font-size: 12px; line-height: 1.45; }
+.s-ctable { width: 100%; border-collapse: collapse; }
+.s-ctable th { text-align: left; font-weight: 600; font-size: 11.5px; color: var(--s-faint); padding: 0 12px 8px; }
+.s-ctable td { padding: 10px 12px; border-top: 1px solid var(--s-border); vertical-align: middle; }
+.s-ctable code { font: 11.5px var(--s-mono-font); }
+.s-c-sample { display: inline-grid; place-items: center; width: 64px; height: 34px; border-radius: 8px; font-weight: 650; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .25); }
+.s-badge { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; font-weight: 600; margin-left: 6px; }
+.s-badge.is-pass { background: color-mix(in srgb, var(--s-good) 16%, transparent); color: var(--s-good); }
+.s-badge.is-large { background: color-mix(in srgb, var(--s-warn) 16%, transparent); color: var(--s-warn); }
+.s-badge.is-fail { background: color-mix(in srgb, var(--s-bad) 16%, transparent); color: var(--s-bad); }
+.s-font-card { padding: 20px; display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 20px; align-items: center; margin-bottom: 10px; color: var(--s-text); }
+.s-font-aa { font-size: 64px; line-height: 1; letter-spacing: -.03em; }
+.s-font-card b { font-size: 15px; display: block; margin-bottom: 2px; font-family: var(--s-font); }
+.s-font-card code { color: var(--s-muted-text); display: block; margin-bottom: 8px; word-break: break-word; font: 11.5px var(--s-mono-font); }
+.s-glyphs { color: var(--s-muted-text); font-size: 15px; line-height: 1.5; word-break: break-all; }
+.s-type-row { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 20px; padding: 18px 20px; border-top: 1px solid var(--s-border); align-items: center; }
+.s-type-row:first-child { border-top: 0; }
+.s-type-row .s-meta b { display: block; font-family: var(--s-mono-font); font-size: 12px; font-weight: 500; margin-bottom: 4px; }
+.s-type-row .s-meta span { display: block; color: var(--s-muted-text); font-family: var(--s-mono-font); font-size: 11px; line-height: 1.6; }
+.s-type-row .s-meta p { margin: 6px 0 0; color: var(--s-faint); font-size: 12px; }
+.s-type-wrap { min-width: 0; }
+.s-type-sample { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 8px 14px; border-radius: 10px; background: var(--color-background); color: var(--color-text); }
+.s-space-row { display: grid; grid-template-columns: 120px 60px minmax(0, 1fr); gap: 14px; align-items: center; padding: 8px 0; }
+.s-space-row code { color: var(--s-muted-text); font: 11.5px var(--s-mono-font); }
+.s-space-bar { height: 16px; border-radius: 4px; background: color-mix(in srgb, var(--s-brand, #2563eb) 70%, transparent); }
+.s-tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.s-tile { padding: 14px; display: grid; gap: 10px; justify-items: start; }
+.s-tile-stage { width: 100%; padding: 18px; border-radius: 10px; background: var(--color-background); display: grid; place-items: center; }
+.s-shape { width: 72px; height: 72px; background: var(--color-surface, #fff); border: 1.5px solid var(--color-border, #ddd); }
+.s-lift { width: 100%; height: 72px; border-radius: 12px; background: var(--color-surface, #fff); }
+.s-tile b { font-family: var(--s-mono-font); font-size: 12px; font-weight: 500; }
+.s-tile span { color: var(--s-muted-text); font-size: 12px; line-height: 1.45; }
+.s-motion-row { display: grid; grid-template-columns: 220px minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 14px 18px; border-top: 1px solid var(--s-border); }
+.s-motion-row:first-child { border-top: 0; }
+.s-motion-row b { display: block; font-family: var(--s-mono-font); font-size: 12px; font-weight: 500; }
+.s-motion-row span { color: var(--s-muted-text); font-size: 11px; font-family: var(--s-mono-font); }
+.s-motion-row p { margin: 4px 0 0; color: var(--s-faint); font-size: 12px; }
+.s-track { height: 34px; border-radius: 17px; background: var(--s-hover); position: relative; }
+.s-track i { position: absolute; left: 5px; top: 5px; width: 24px; height: 24px; border-radius: 12px; background: var(--s-brand, var(--s-text)); }
+.s-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.s-icon-cell { padding: 14px 6px 10px; display: grid; gap: 8px; justify-items: center; text-align: center; }
+.s-icon-cell i { font-size: 26px; }
+.s-icon-cell span { color: var(--s-muted-text); font-size: 10.5px; font-family: var(--s-mono-font); word-break: break-all; }
+.s-comp { margin-bottom: 18px; overflow: hidden; }
+.s-comp-head { padding: 14px 18px; display: flex; justify-content: space-between; gap: 16px; align-items: baseline; border-bottom: 1px solid var(--s-border); }
+.s-comp-head b { font-size: 14px; font-weight: 600; }
+.s-comp-head p { margin: 0; color: var(--s-muted-text); max-width: 60ch; text-align: right; line-height: 1.5; }
+.s-comp-stage { padding: 28px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; background: var(--color-background); color: var(--color-text); }
+.s-comp-notes { margin: 0; padding: 12px 18px 14px 34px; color: var(--s-muted-text); line-height: 1.55; border-top: 1px solid var(--s-border); }
+.s-code { margin: 0; padding: 16px; max-height: 340px; overflow: auto; border-radius: 12px; background: var(--s-raised); border: 1px solid var(--s-border); font: 11.5px/1.6 var(--s-mono-font); white-space: pre; }
+.s-empty-note { padding: 18px; color: var(--s-muted-text); }
+
+/* ---------- floating: toast + issues ---------- */
+.s-toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 100; padding: 9px 14px; border-radius: 10px; background: var(--s-text); color: var(--s-bg); font-weight: 500; box-shadow: var(--s-shadow); }
+.s-issues { position: fixed; right: 12px; top: 58px; z-index: 95; width: min(440px, calc(100vw - 24px)); max-height: calc(100vh - 80px); overflow: auto; background: var(--s-panel-bg); border: 1px solid var(--s-border); border-radius: 14px; box-shadow: var(--s-shadow); }
+.s-issues header { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--s-border); font-weight: 600; }
+.s-issue { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--s-border); line-height: 1.45; }
+.s-issue:last-child { border-bottom: 0; }
+.s-issue i { margin-top: 2px; }
+.s-issue.is-error i { color: var(--s-bad); } .s-issue.is-warn i { color: var(--s-warn); }
+.s-issue button { border: 0; background: var(--s-hover); border-radius: 6px; padding: 1px 7px; margin-top: 4px; font: 11px var(--s-mono-font); color: var(--s-muted-text); }
+
+/* ---------- responsive studio ---------- */
+@media (max-width: 1240px) {
+  #s-view-prototype.is-active { grid-template-columns: 212px minmax(0, 1fr) 280px; }
+  .s-lbl { display: none; }
+  .s-tool.has-lbl { width: 30px; padding: 0; justify-content: center; }
+}
+@media (max-width: 980px) {
+  .s-brand-text span { display: none; }
+  #s-view-prototype.is-active { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(560px, 1fr) auto; overflow: auto; }
+  .s-nav { display: none; }
+  .s-nav-select { display: inline-block; }
+  .s-inspector { border-left: 0; border-top: 1px solid var(--s-border); overflow: visible; }
+  .s-ov-hero, .s-sys { grid-template-columns: minmax(0, 1fr); }
+  .s-sys-toc { display: none; }
+  .s-ov-stage { height: 400px; }
+}
+@media (max-width: 720px) {
+  .s-studio { grid-template-rows: auto minmax(0, 1fr); }
+  .s-topbar { grid-template-columns: auto minmax(0, 1fr); padding: 8px 10px; row-gap: 8px; }
+  .s-tabs { grid-column: 1 / -1; grid-row: 2; justify-self: start; overflow-x: auto; max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-page, .app-toast, .s-thumb, .s-sw-card { animation: none !important; transition: none !important; }
+}
+</style>
+<!-- APP:CSS -->
+<link rel="stylesheet" href="app.css" />
+<!-- /APP:CSS -->
+</head>
+<body>
+<div class="s-studio" id="s-studio">
+  <header class="s-topbar">
+    <div class="s-brand">
+      <span class="s-brand-mark" id="s-brand-mark">A</span>
+      <div class="s-brand-text"><strong id="s-brand-name">Product</strong><span id="s-brand-sub">Design mockup</span></div>
+    </div>
+    <nav class="s-tabs" role="tablist" aria-label="Views">
+      <button type="button" role="tab" data-s-view="overview">Overview</button>
+      <button type="button" role="tab" data-s-view="prototype">Prototype</button>
+      <button type="button" role="tab" data-s-view="screens">Screens</button>
+      <button type="button" role="tab" data-s-view="system">Design system</button>
+    </nav>
+    <div class="s-top-actions">
+      <div class="s-seg" id="s-platform-switch" hidden></div>
+      <button type="button" class="s-tool has-lbl" id="s-btn-hotspots" aria-pressed="false" title="Show clickable areas (H)"><i class="ph ph-hand-pointing"></i><span class="s-lbl">Hotspots</span></button>
+      <button type="button" class="s-tool has-lbl" id="s-btn-inspect" aria-pressed="false" title="Inspect font, color and spacing of any element (I)"><i class="ph ph-crosshair"></i><span class="s-lbl">Inspect</span></button>
+      <button type="button" class="s-tool is-icon" id="s-btn-theme" title="Light or dark (D)" aria-label="Toggle light and dark"><i class="ph ph-moon"></i></button>
+      <button type="button" class="s-tool is-issues" id="s-btn-issues" hidden title="Problems found while checking every screen"><i class="ph ph-warning-circle"></i><span id="s-issues-count">0</span></button>
+    </div>
+  </header>
+
+  <main class="s-views">
+    <section class="s-view" id="s-view-overview" aria-label="Overview"></section>
+
+    <section class="s-view" id="s-view-prototype" aria-label="Prototype">
+      <aside class="s-nav">
+        <label class="s-nav-search"><i class="ph ph-magnifying-glass"></i><input id="s-nav-filter" type="search" placeholder="Find a screen" autocomplete="off" /></label>
+        <div class="s-nav-groups" id="s-nav-groups"></div>
+        <div class="s-nav-foot">
+          <span><kbd class="s-kbd">&larr;</kbd><kbd class="s-kbd">&rarr;</kbd> screens</span>
+          <span><kbd class="s-kbd">I</kbd> inspect</span>
+          <span><kbd class="s-kbd">H</kbd> hotspots</span>
+          <span><kbd class="s-kbd">D</kbd> theme</span>
+          <span><kbd class="s-kbd">F</kbd> focus</span>
+        </div>
+      </aside>
+      <div class="s-stage">
+        <div class="s-stage-toolbar">
+          <button type="button" class="s-tool is-icon" id="s-btn-back" title="Back (Backspace)" aria-label="Back"><i class="ph ph-arrow-left"></i></button>
+          <div class="s-stage-title"><b id="s-stage-screen">Screen</b><span class="s-pill" id="s-stage-state">Default</span></div>
+          <div class="s-stage-tools">
+            <select class="s-select s-nav-select" id="s-nav-select" aria-label="Screen"></select>
+            <div class="s-seg" id="s-viewport-switch" hidden></div>
+            <button type="button" class="s-tool is-icon" id="s-btn-prev" title="Previous screen" aria-label="Previous screen"><i class="ph ph-caret-left"></i></button>
+            <button type="button" class="s-tool is-icon" id="s-btn-next" title="Next screen" aria-label="Next screen"><i class="ph ph-caret-right"></i></button>
+            <select class="s-select" id="s-zoom" aria-label="Zoom">
+              <option value="fit">Fit</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option>
+            </select>
+            <button type="button" class="s-tool is-icon" id="s-btn-reset" title="Reset demo data" aria-label="Reset demo data"><i class="ph ph-arrow-counter-clockwise"></i></button>
+            <button type="button" class="s-tool is-icon" id="s-btn-focus" aria-pressed="false" title="Focus: hide the side panels (F)" aria-label="Focus mode"><i class="ph ph-arrows-out"></i></button>
+          </div>
+        </div>
+        <div class="s-canvas" id="s-canvas"><div class="s-device-wrap" id="s-device-wrap"></div></div>
+      </div>
+      <aside class="s-inspector" id="s-inspector" aria-label="Screen details"></aside>
+    </section>
+
+    <section class="s-view" id="s-view-screens" aria-label="All screens"></section>
+    <section class="s-view" id="s-view-system" aria-label="Design system"></section>
+  </main>
+</div>
+<div class="s-float">
+  <div class="s-inspect-box" id="s-inspect-box" hidden></div>
+  <div class="s-inspect-tip" id="s-inspect-tip" hidden></div>
+  <div class="s-toast" id="s-toast" role="status" hidden></div>
+  <div class="s-issues" id="s-issues" hidden></div>
+</div>
+
+<!-- APP:JS -->
+<script src="app.js"></script>
+<!-- /APP:JS -->
+<script id="s-studio-js">
+(() => {
+  "use strict";
+  const M = window.MOCKUP;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
+  const clone = (o) => { try { return structuredClone(o); } catch { return JSON.parse(JSON.stringify(o)); } };
+  const px = (v) => (typeof v === "number" ? v + "px" : String(v));
+
+  if (!M || typeof M !== "object") {
+    document.body.innerHTML = '<div style="font:14px/1.6 system-ui;padding:48px;max-width:560px">No <code>window.MOCKUP</code> found. app.js must load before the studio script and assign <code>window.MOCKUP = {...}</code>. Open the browser console to see the error.</div>';
+    console.error("[mockup] window.MOCKUP is missing");
+    return;
+  }
+
+  /* ------------------------------------------------------------------
+     Config normalisation
+     ------------------------------------------------------------------ */
+  const meta = Object.assign({ name: "Untitled product", tagline: "", platform: "mobile", device: "iphone", url: "app.example.com", currency: "USD", theme: "light", startView: "prototype" }, M.meta || {});
+  const PLATFORMS = (Array.isArray(meta.platform) ? meta.platform : [meta.platform]).filter((p) => p === "mobile" || p === "web");
+  if (!PLATFORMS.length) PLATFORMS.push("mobile");
+  const T = Object.assign({ colors: [], fonts: {}, type: [], space: [], radius: [], shadow: [], motion: [], contrast: null }, M.tokens || {});
+  const SCREENS = (M.screens || []).map((s, i) => {
+    const states = (s.states && s.states.length ? s.states : [{ id: "default", label: "Default" }]).map((st) => (typeof st === "string" ? { id: st, label: cap(st) } : Object.assign({ label: cap(st.id) }, st)));
+    return Object.assign({ group: "Screens", icon: "square", notes: [], refs: [] }, s, { platform: s.platform || PLATFORMS[0], states, _i: i });
+  });
+  const BY_ID = new Map(SCREENS.map((s) => [s.id, s]));
+  const FLOWS = Array.isArray(M.flows) ? M.flows : [];
+  const ACTIONS = M.actions || {};
+  const BRIEF = M.brief || {};
+  const ISSUES = [];
+  const RENDERED = [];
+  const WEB_VIEWPORTS = { desktop: { w: 1440, h: 900, label: "Desktop" }, laptop: { w: 1280, h: 800, label: "Laptop" }, tablet: { w: 820, h: 1180, label: "Tablet" }, mobile: { w: 390, h: 844, label: "Mobile" } };
+  const HOT = "[data-go],[data-back],[data-state],[data-action],[data-toast],[data-toggle]";
+  const ZERO_DEC = ["IDR", "JPY", "KRW", "VND", "CLP", "HUF", "TWD"];
+
+  const S = { view: meta.startView, theme: meta.theme === "dark" ? "dark" : "light", platform: PLATFORMS[0], viewport: "desktop", zoom: "fit", scale: 1, spec: null, screen: null, state: null, history: [], inspect: false, hotspots: false, pinned: null, store: clone(M.data || {}), cleanup: null, built: {} };
+
+  /* ------------------------------------------------------------------
+     Helpers handed to every render(ctx)
+     ------------------------------------------------------------------ */
+  const fmt = {
+    money(n, o = {}) {
+      const cur = o.currency || meta.currency;
+      const d = o.decimals ?? (o.compact ? 1 : ZERO_DEC.includes(cur) ? 0 : 2);
+      try { return new Intl.NumberFormat(meta.locale, { style: "currency", currency: cur, notation: o.compact ? "compact" : "standard", minimumFractionDigits: o.compact ? 0 : d, maximumFractionDigits: d, signDisplay: o.sign ? "exceptZero" : "auto" }).format(n); } catch { return String(n); }
+    },
+    number(n, o = {}) { try { return new Intl.NumberFormat(meta.locale, o).format(n); } catch { return String(n); } },
+    compact(n) { return fmt.number(n, { notation: "compact", maximumFractionDigits: 1 }); },
+    percent(n, d = 0) { return fmt.number(n, { style: "percent", maximumFractionDigits: d }); },
+    date(v, style = "medium") {
+      const x = new Date(v); if (isNaN(x)) return String(v);
+      const opts = { short: { month: "short", day: "numeric" }, long: { weekday: "long", month: "long", day: "numeric" }, weekday: { weekday: "short" }, month: { month: "long", year: "numeric" }, full: { dateStyle: "full" } }[style] || { dateStyle: "medium" };
+      return new Intl.DateTimeFormat(meta.locale, opts).format(x);
+    },
+    time(v) { const x = new Date(v); return isNaN(x) ? String(v) : new Intl.DateTimeFormat(meta.locale, { hour: "numeric", minute: "2-digit" }).format(x); },
+    relative(v) {
+      const diff = (new Date(v) - Date.now()) / 1000; const rtf = new Intl.RelativeTimeFormat(meta.locale, { numeric: "auto" });
+      for (const [u, s] of [["year", 31536000], ["month", 2592000], ["week", 604800], ["day", 86400], ["hour", 3600], ["minute", 60]]) if (Math.abs(diff) >= s) return rtf.format(Math.round(diff / s), u);
+      return rtf.format(Math.round(diff), "second");
+    },
+  };
+  const img = (seed, w = 800, h = 600) => `https://picsum.photos/seed/${encodeURIComponent(seed)}/${w}/${h}`;
+  const avatar = (seed, size = 96) => `https://i.pravatar.cc/${size * 2}?u=${encodeURIComponent(seed)}`;
+  const icon = (name, weight = "regular") => `<i class="${weight === "regular" ? "ph" : "ph-" + weight} ph-${esc(name)}" aria-hidden="true"></i>`;
+  const cx = (...a) => a.flat().filter(Boolean).join(" ");
+  const range = (n) => Array.from({ length: n }, (_, i) => i);
+
+  function makeCtx(s, state, opts = {}) {
+    const preview = !!opts.preview;
+    const store = opts.store || S.store;
+    return {
+      screen: s.id, state, store, data: store, meta, theme: S.theme, platform: s.platform, device: (opts.spec || S.spec || deviceSpec(s.platform)).kind, preview,
+      is: (id) => state === id,
+      go: (id, st, o) => { if (!preview) go(id, st, o); },
+      back: (fallback) => { if (!preview) back(fallback); },
+      setState: (st) => { if (!preview) setState(st); },
+      rerender: () => { if (!preview) renderScreen(null); },
+      toast: (m, o) => { if (!preview) appToast(m, o); },
+      formData: (form) => Object.fromEntries(new FormData(form).entries()),
+      esc, fmt, img, avatar, icon, cx, range,
+    };
+  }
+
+  /* ------------------------------------------------------------------
+     Tokens -> CSS variables (single source of truth)
+     ------------------------------------------------------------------ */
+  const trackingCSS = (t) => (t == null || t === 0 ? "0" : typeof t === "number" ? t + "em" : String(t));
+  function tokenCSS() {
+    const L = [], D = [], rules = [];
+    for (const c of T.colors) { L.push(`--color-${c.token}:${c.light ?? c.value};`); D.push(`--color-${c.token}:${c.dark ?? c.light ?? c.value};`); }
+    for (const [k, v] of Object.entries(T.fonts)) L.push(`--font-${k}:${v};`);
+    for (const t of T.type) {
+      const fam = T.fonts[t.font] ? `var(--font-${t.font})` : t.font || "var(--font-body, inherit)";
+      L.push(`--type-${t.token}-family:${fam};--type-${t.token}-size:${px(t.size)};--type-${t.token}-weight:${t.weight ?? 400};--type-${t.token}-line:${t.line ?? "normal"};--type-${t.token}-tracking:${trackingCSS(t.tracking)};`);
+      rules.push(`:where(.app,.app-scope) .type-${t.token}{font-family:var(--type-${t.token}-family);font-size:var(--type-${t.token}-size);font-weight:var(--type-${t.token}-weight);line-height:var(--type-${t.token}-line);letter-spacing:var(--type-${t.token}-tracking);${t.transform ? `text-transform:${t.transform};` : ""}${t.features ? `font-feature-settings:${t.features};` : ""}}`);
+    }
+    T.space.forEach((v, i) => L.push(`--space-${i + 1}:${px(v)};`));
+    for (const r of T.radius) L.push(`--radius-${r.token}:${px(r.value)};`);
+    for (const s of T.shadow) { L.push(`--shadow-${s.token}:${s.light ?? s.value};`); D.push(`--shadow-${s.token}:${s.dark ?? s.light ?? s.value};`); }
+    for (const m of T.motion) L.push(`--dur-${m.token}:${m.duration}ms;--ease-${m.token}:${m.easing};`);
+    return `.app,.app-scope{${L.join("")}}\n.app[data-theme="dark"],.app-scope[data-theme="dark"]{${D.join("")}}\n${rules.join("\n")}`;
+  }
+  function exportCSS() {
+    const line = (k, v) => `  ${k}: ${v};`;
+    const L = [], D = [];
+    for (const c of T.colors) { L.push(line(`--color-${c.token}`, c.light ?? c.value)); if (c.dark) D.push(line(`--color-${c.token}`, c.dark)); }
+    for (const [k, v] of Object.entries(T.fonts)) L.push(line(`--font-${k}`, v));
+    for (const t of T.type) { L.push(line(`--type-${t.token}-size`, px(t.size)), line(`--type-${t.token}-weight`, t.weight ?? 400), line(`--type-${t.token}-line`, t.line ?? "normal")); if (t.tracking) L.push(line(`--type-${t.token}-tracking`, trackingCSS(t.tracking))); }
+    T.space.forEach((v, i) => L.push(line(`--space-${i + 1}`, px(v))));
+    for (const r of T.radius) L.push(line(`--radius-${r.token}`, px(r.value)));
+    for (const s of T.shadow) { L.push(line(`--shadow-${s.token}`, s.light ?? s.value)); if (s.dark) D.push(line(`--shadow-${s.token}`, s.dark)); }
+    for (const m of T.motion) L.push(line(`--dur-${m.token}`, m.duration + "ms"), line(`--ease-${m.token}`, m.easing));
+    return `:root {\n${L.join("\n")}\n}\n\n[data-theme="dark"] {\n${D.join("\n")}\n}\n`;
+  }
+
+  /* ------------------------------------------------------------------
+     Color math (contrast, token matching)
+     ------------------------------------------------------------------ */
+  function hexToRgb(hex) {
+    const m = String(hex || "").trim().match(/^#([0-9a-f]{3,8})$/i); if (!m) return null;
+    let h = m[1]; if (h.length === 3 || h.length === 4) h = [...h].map((c) => c + c).join("");
+    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)).concat(h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1);
+  }
+  function parseRGB(str) {
+    str = String(str);
+    let m = str.match(/^rgba?\(([^)]+)\)/);
+    if (m) { const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p[3] ?? 1]; }
+    m = str.match(/^color\(srgb\s+([^)]+)\)/);
+    if (m) { const p = m[1].split(/[\s/]+/).filter(Boolean).map(Number); return [p[0] * 255, p[1] * 255, p[2] * 255, p[3] ?? 1]; }
+    return null;
+  }
+  const toHex = (rgb) => "#" + rgb.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("").toUpperCase() + (rgb[3] < 1 ? Math.round(rgb[3] * 255).toString(16).padStart(2, "0").toUpperCase() : "");
+  function lum(rgb) { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]); }
+  function contrast(a, b) { const A = hexToRgb(a), B = hexToRgb(b); if (!A || !B) return null; const la = lum(A), lb = lum(B); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); }
+  const KINDS = { text: "body text, needs 4.5:1", large: "large text, needs 3:1", ui: "icons and control outlines, need 3:1" };
+  const contrastPairs = () => (T.contrast || [["text", "background"], ["text-muted", "background"], ["text", "surface"], ["on-primary", "primary"], ["primary", "background"]]).map(([f, b, k]) => [f, b, KINDS[k] ? k : "text"]);
+  const tokenValue = (token, theme = S.theme) => { const c = T.colors.find((x) => x.token === token); return c ? (theme === "dark" ? c.dark ?? c.light ?? c.value : c.light ?? c.value) : null; };
+  function bgIsDark(theme = S.theme) { const rgb = hexToRgb(tokenValue("background", theme)); return rgb ? lum(rgb) < 0.3 : theme === "dark"; }
+
+  let LOOKUP = null;
+  function lookup() {
+    if (LOOKUP && LOOKUP.theme === S.theme) return LOOKUP;
+    const probe = document.createElement("div");
+    probe.className = "app-scope"; probe.dataset.theme = S.theme;
+    probe.style.cssText = "position:fixed;left:-9999px;top:0;width:10px;height:10px;visibility:hidden;pointer-events:none";
+    document.body.appendChild(probe);
+    const colors = [];
+    for (const c of T.colors) { probe.style.color = `var(--color-${c.token})`; const v = getComputedStyle(probe).color; colors.push({ token: c.token, raw: v, rgb: parseRGB(v) }); }
+    const shadows = [];
+    for (const s of T.shadow) { probe.style.boxShadow = `var(--shadow-${s.token})`; shadows.push({ token: s.token, raw: getComputedStyle(probe).boxShadow }); }
+    probe.remove();
+    LOOKUP = { theme: S.theme, colors, shadows };
+    return LOOKUP;
+  }
+  const ROLE_PREF = { text: /^(on-|text|fg|foreground|ink)/, fill: /^(?!on-|text|fg|foreground|ink)/, border: /(border|control|divider|outline|line|stroke)/ };
+  function matchColor(raw, role) {
+    const rgb = parseRGB(raw); const hex = rgb ? toHex(rgb) : String(raw);
+    const L = lookup(); const all = L.colors.filter((c) => c.raw === raw);
+    if (all.length) {
+      const exact = (ROLE_PREF[role] && all.find((c) => ROLE_PREF[role].test(c.token))) || all[0];
+      return { hex, token: exact.token, kind: "ok", rgb, also: all.filter((c) => c !== exact).map((c) => c.token) };
+    }
+    if (rgb) {
+      let best = null, bestD = Infinity;
+      for (const c of L.colors) { if (!c.rgb) continue; const d = Math.hypot(c.rgb[0] - rgb[0], c.rgb[1] - rgb[1], c.rgb[2] - rgb[2]) + Math.abs((c.rgb[3] ?? 1) - (rgb[3] ?? 1)) * 120; if (d < bestD) { bestD = d; best = c; } }
+      if (best && bestD < 10) return { hex, token: best.token, kind: "near", rgb };
+    }
+    return { hex, token: null, kind: "off", rgb };
+  }
+  function matchType(size, weight) {
+    const same = T.type.filter((t) => Math.abs(Number(t.size) - size) < 0.6);
+    const exact = same.find((t) => String(t.weight ?? 400) === String(weight));
+    if (exact) return { token: exact.token, kind: "ok" };
+    if (same.length) return { token: same[0].token, kind: "near" };
+    return null;
+  }
+  function matchSpace(v) { const n = parseFloat(v); if (!n) return null; const i = T.space.findIndex((x) => Math.abs(Number(x) - n) < 0.6); return i >= 0 ? { label: `space-${i + 1}`, kind: "ok" } : { label: `${Math.round(n * 10) / 10}px`, kind: "off" }; }
+  function matchRadius(v) { const n = parseFloat(v); const r = T.radius.find((x) => Math.abs(Number(x.value) - n) < 0.6 || (Number(x.value) >= 999 && n >= 999)); return r ? { label: `radius-${r.token}`, kind: "ok" } : { label: `${Math.round(n)}px`, kind: "off" }; }
+  function matchShadow(raw) { const s = lookup().shadows.find((x) => x.raw === raw); return s ? { label: `shadow-${s.token}`, kind: "ok" } : { label: "custom shadow", kind: "off" }; }
+
+  /* ------------------------------------------------------------------
+     Devices
+     ------------------------------------------------------------------ */
+  function deviceSpec(platform = S.platform, viewport = S.viewport) {
+    if (platform === "web") { const vp = WEB_VIEWPORTS[viewport] ? viewport : "desktop", v = WEB_VIEWPORTS[vp]; return { kind: "browser", vp, w: v.w, h: v.h, safeTop: 0, safeBottom: 0 }; }
+    if (meta.device === "android") return { kind: "android", w: 412, h: 892, safeTop: 36, safeBottom: 24 };
+    return { kind: "iphone", w: 393, h: 852, safeTop: 54, safeBottom: 34 };
+  }
+  function statusTone(s) { return s && s.statusBar ? s.statusBar : bgIsDark() ? "light" : "dark"; }
+  function screenHTML(spec, inner, s) {
+    const sb = spec.kind === "iphone"
+      ? `<div class="s-sb s-sb-ios"><span>9:41</span><span class="s-sb-island"></span><span class="s-sb-icons"><i class="ph-fill ph-cell-signal-full"></i><i class="ph-fill ph-wifi-high"></i><span class="s-sb-battery"><span></span></span></span></div><div class="s-home"></div>`
+      : spec.kind === "android"
+      ? `<div class="s-sb s-sb-android"><span>9:41</span><span class="s-sb-cam"></span><span class="s-sb-icons"><i class="ph-fill ph-wifi-high"></i><i class="ph-fill ph-cell-signal-full"></i><i class="ph-fill ph-battery-full"></i></span></div><div class="s-home s-home-android"></div>`
+      : "";
+    const auto = !(s && s.statusBar);
+    return `<div class="s-screen" data-s-sb="${statusTone(s)}"${auto ? ' data-s-sb-auto="1"' : ""} style="width:${spec.w}px;height:${spec.h}px"><div class="app" data-platform="${spec.kind === "browser" ? "web" : "mobile"}" data-device="${spec.kind}" data-viewport="${spec.vp || "mobile"}" data-theme="${S.theme}" style="--safe-top:${spec.safeTop}px;--safe-bottom:${spec.safeBottom}px"><div class="app-page">${inner || ""}</div><div class="app-toasts"></div></div>${sb}</div>`;
+  }
+
+  const deviceWrap = $("#s-device-wrap"), canvasEl = $("#s-canvas");
+  let appEl = null, pageEl = null, toastsEl = null;
+  function buildDevice() {
+    const spec = deviceSpec();
+    S.spec = spec;
+    deviceWrap.innerHTML = spec.kind === "browser"
+      ? `<div class="s-device s-device-browser"><div class="s-browser-bar"><div class="s-traffic"><span></span><span></span><span></span></div><div class="s-browser-nav"><i class="ph ph-caret-left"></i><i class="ph ph-caret-right"></i><i class="ph ph-arrow-clockwise"></i></div><div class="s-url"><i class="ph ph-lock-simple"></i><span id="s-url-text"></span></div><div class="s-browser-nav"><i class="ph ph-share-network"></i></div></div>${screenHTML(spec, "", null)}</div>`
+      : `<div class="s-device s-device-${spec.kind}"><span class="s-hw s-hw-1"></span><span class="s-hw s-hw-2"></span><span class="s-hw s-hw-3"></span><span class="s-hw s-hw-4"></span>${screenHTML(spec, "", null)}</div>`;
+    appEl = $(".app", deviceWrap); pageEl = $(".app-page", deviceWrap); toastsEl = $(".app-toasts", deviceWrap);
+    $("#s-viewport-switch").hidden = S.platform !== "web";
+    deviceWrap.classList.toggle("is-hotspots", S.hotspots);
+    deviceWrap.classList.toggle("is-inspecting", S.inspect);
+    fitDevice();
+  }
+  function fitDevice() {
+    const dev = deviceWrap.firstElementChild; if (!dev) return;
+    const natW = dev.offsetWidth, natH = dev.offsetHeight;
+    const availW = canvasEl.clientWidth - 48, availH = canvasEl.clientHeight - 34;
+    if (availW <= 0 || availH <= 0 || !natW) return;
+    let s = S.zoom === "fit" ? Math.min(1, availW / natW, availH / natH) : Number(S.zoom);
+    if (!isFinite(s) || s <= 0) s = 1;
+    S.scale = s;
+    dev.style.transform = `scale(${s})`;
+    deviceWrap.style.width = Math.round(natW * s) + "px";
+    deviceWrap.style.height = Math.round(natH * s) + "px";
+  }
+
+  /* ------------------------------------------------------------------
+     Rendering + navigation
+     ------------------------------------------------------------------ */
+  const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function errorCard(s, st, e) { return `<div class="s-render-error">Render error in "${esc(s.id)}" / "${esc(st)}"\n\n${esc(e && e.stack ? e.stack.split("\n").slice(0, 4).join("\n") : e)}</div>`; }
+  function screensFor(platform) { return SCREENS.filter((s) => s.platform === platform); }
+
+  function renderScreen(anim) {
+    const s = BY_ID.get(S.screen); if (!s || !pageEl) return;
+    if (S.cleanup) { try { S.cleanup(); } catch (e) { console.warn(e); } S.cleanup = null; }
+    const ctx = makeCtx(s, S.state);
+    let html;
+    try { html = s.render ? s.render(ctx) : ""; } catch (e) { html = errorCard(s, S.state, e); console.error(`[mockup] render error in ${s.id}/${S.state}`, e); }
+    pageEl.innerHTML = html;
+    pageEl.classList.remove("s-anim-push", "s-anim-pop", "s-anim-fade");
+    if (anim && !reducedMotion()) { void pageEl.offsetWidth; pageEl.classList.add("s-anim-" + anim); }
+    if (typeof s.mount === "function") { try { const c = s.mount(pageEl, ctx); if (typeof c === "function") S.cleanup = c; } catch (e) { console.error(`[mockup] mount error in ${s.id}`, e); } }
+    const scr = $(".s-screen", deviceWrap);
+    if (scr) { scr.dataset.sSb = statusTone(s); if (s.statusBar) delete scr.dataset.sSbAuto; else scr.dataset.sSbAuto = "1"; }
+    S.pinned = null; hideInspectBox();
+    updateStageChrome(s); renderNav(); renderInspector(); writeHash();
+  }
+  function go(id, state, opts = {}) {
+    const s = BY_ID.get(id);
+    if (!s) { studioToast(`No screen with id "${id}"`); return; }
+    if (s.platform !== S.platform) { S.platform = s.platform; buildDevice(); syncPlatformSwitch(); }
+    const same = S.screen === id;
+    if (!same && opts.push !== false && S.screen) S.history.push({ screen: S.screen, state: S.state });
+    S.screen = id;
+    S.state = state || (same ? S.state : s.states[0].id);
+    renderScreen(opts.anim !== undefined ? opts.anim : same ? null : S.platform === "web" ? "fade" : "push");
+  }
+  function back(fallback) {
+    const prev = S.history.pop();
+    if (!prev) { if (fallback && BY_ID.has(fallback)) go(fallback, null, { push: false, anim: S.platform === "web" ? "fade" : "pop" }); return; }
+    const s = BY_ID.get(prev.screen);
+    if (s && s.platform !== S.platform) { S.platform = s.platform; buildDevice(); syncPlatformSwitch(); }
+    S.screen = prev.screen; S.state = prev.state;
+    renderScreen(S.platform === "web" ? "fade" : "pop");
+  }
+  function setState(id) { go(S.screen, id, { push: false, anim: null }); }
+  function step(dir) { const list = screensFor(S.platform); const i = list.findIndex((s) => s.id === S.screen); const n = list[(i + dir + list.length) % list.length]; if (n) { S.history = []; go(n.id, null, { push: false, anim: "fade" }); } }
+
+  function routeOf(s, state, preview) {
+    try { return typeof s.route === "function" ? String(s.route(makeCtx(s, state, preview ? { preview: true, store: clone(M.data || {}) } : {}))) : s.route || "/" + s.id; }
+    catch { return "/" + s.id; }
+  }
+  function updateStageChrome(s) {
+    $("#s-stage-screen").textContent = s.title || s.id;
+    const st = s.states.find((x) => x.id === S.state);
+    $("#s-stage-state").textContent = st ? st.label : S.state;
+    $("#s-btn-back").disabled = !S.history.length;
+    const url = $("#s-url-text"); if (url) url.innerHTML = `<b>${esc(meta.url)}</b>${esc(routeOf(s, S.state))}`;
+  }
+
+  /* ------------------------------------------------------------------
+     Interaction wiring inside the device
+     ------------------------------------------------------------------ */
+  let flashT = 0;
+  function flashHotspots() { deviceWrap.classList.remove("is-flash"); void deviceWrap.offsetWidth; deviceWrap.classList.add("is-flash"); clearTimeout(flashT); flashT = setTimeout(() => deviceWrap.classList.remove("is-flash"), 950); }
+  function runAction(name, el, e) {
+    const fn = ACTIONS[name];
+    if (typeof fn !== "function") { studioToast(`Action "${name}" is not defined in MOCKUP.actions`); return; }
+    try { fn(makeCtx(BY_ID.get(S.screen), S.state), el, e); } catch (err) { console.error(`[mockup] action ${name} failed`, err); studioToast(`Action "${name}" failed: ${err.message}`); }
+  }
+  function handleHot(t, e) {
+    if (t.hasAttribute("data-toggle")) {
+      const cls = t.dataset.toggle || "is-on";
+      if (t.dataset.toggleGroup) { $$(`[data-toggle-group="${CSS.escape(t.dataset.toggleGroup)}"]`, pageEl).forEach((n) => { n.classList.remove(cls); n.setAttribute("aria-pressed", "false"); }); t.classList.add(cls); t.setAttribute("aria-pressed", "true"); }
+      else { const on = t.classList.toggle(cls); t.setAttribute("aria-pressed", String(on)); }
+    }
+    if (t.dataset.toast) appToast(t.dataset.toast);
+    if (t.dataset.action) runAction(t.dataset.action, t, e);
+    if (t.hasAttribute("data-back")) back(t.dataset.back);
+    else if (t.dataset.go) go(t.dataset.go, t.dataset.goState, t.dataset.goAnim ? { anim: t.dataset.goAnim === "none" ? null : t.dataset.goAnim } : {});
+    else if (t.dataset.state) setState(t.dataset.state);
+  }
+  deviceWrap.addEventListener("click", (e) => {
+    if (!S.inspect || !appEl || !appEl.contains(e.target)) return;
+    e.preventDefault(); e.stopPropagation(); pin(e.target);
+  }, true);
+  deviceWrap.addEventListener("click", (e) => {
+    if (S.inspect || !appEl || !appEl.contains(e.target)) return;
+    const link = e.target.closest("a[href]");
+    if (link && appEl.contains(link) && link.target !== "_blank") e.preventDefault();
+    const t = e.target.closest(HOT);
+    if (!t || !appEl.contains(t)) { if (!e.target.closest("input,textarea,select,label,button,a,summary,[contenteditable],[role=button]")) flashHotspots(); return; }
+    if (t.tagName === "FORM") return;
+    if (t.tagName === "A") e.preventDefault();
+    handleHot(t, e);
+  });
+  deviceWrap.addEventListener("submit", (e) => {
+    if (!appEl || !appEl.contains(e.target)) return;
+    e.preventDefault();
+    const f = e.target;
+    if (f.dataset.action) runAction(f.dataset.action, f, e);
+    else if (f.dataset.go) go(f.dataset.go, f.dataset.goState);
+    else if (f.dataset.toast) appToast(f.dataset.toast);
+  }, true);
+
+  function appToast(msg, o = {}) {
+    if (!toastsEl) return;
+    const t = document.createElement("div");
+    t.className = "app-toast"; t.setAttribute("role", "status");
+    t.innerHTML = `${o.icon ? `<i class="ph-fill ph-${esc(o.icon)}" aria-hidden="true"></i>` : ""}<span>${esc(msg)}</span>${o.action ? `<button type="button">${esc(o.action)}</button>` : ""}`;
+    if (o.action) t.querySelector("button").addEventListener("click", () => { if (typeof o.onAction === "function") o.onAction(); t.remove(); });
+    toastsEl.appendChild(t);
+    setTimeout(() => { t.classList.add("is-out"); setTimeout(() => t.remove(), 240); }, o.duration || 2600);
+  }
+  let studioT = 0;
+  function studioToast(msg) { const el = $("#s-toast"); el.textContent = msg; el.hidden = false; clearTimeout(studioT); studioT = setTimeout(() => (el.hidden = true), 2200); }
+  async function copy(text, label = "Copied") {
+    try { await navigator.clipboard.writeText(text); }
+    catch { const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch {} ta.remove(); }
+    studioToast(label);
+  }
+
+  /* ------------------------------------------------------------------
+     Inspect mode
+     ------------------------------------------------------------------ */
+  const ibox = $("#s-inspect-box"), itip = $("#s-inspect-tip");
+  function hasDirectText(el) { for (const n of el.childNodes) if (n.nodeType === 3 && n.nodeValue.trim()) return true; return false; }
+  const isIcon = (el) => el.tagName === "I" && [...el.classList].some((c) => c === "ph" || c.startsWith("ph-"));
+  const isClear = (c) => !c || c === "transparent" || /rgba\([^)]*,\s*0\)$/.test(c) || /\/\s*0\)$/.test(c);
+  function labelOf(el) { const cls = [...el.classList].filter((c) => !/^(is-|s-anim-)/.test(c)).slice(0, 2); return el.tagName.toLowerCase() + (cls.length ? "." + cls.join(".") : ""); }
+  function specOf(el) {
+    const cs = getComputedStyle(el); const r = el.getBoundingClientRect(); const k = S.scale || 1;
+    const size = parseFloat(cs.fontSize), weight = cs.fontWeight;
+    const texty = hasDirectText(el) || isIcon(el) || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+    return {
+      label: labelOf(el), w: Math.round(r.width / k), h: Math.round(r.height / k),
+      font: texty ? { family: cs.fontFamily.split(",")[0].replace(/["']/g, "").trim(), size, weight, line: cs.lineHeight === "normal" ? "normal" : Math.round(parseFloat(cs.lineHeight)) + "px", tracking: cs.letterSpacing === "normal" ? "0" : cs.letterSpacing, match: isIcon(el) ? null : matchType(size, weight), isIcon: isIcon(el) } : null,
+      text: texty ? matchColor(cs.color, "text") : null,
+      fill: isClear(cs.backgroundColor) ? null : matchColor(cs.backgroundColor, "fill"),
+      border: parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== "none" ? Object.assign({ width: cs.borderTopWidth }, matchColor(cs.borderTopColor, "border")) : null,
+      radius: parseFloat(cs.borderTopLeftRadius) ? matchRadius(cs.borderTopLeftRadius) : null,
+      padding: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].map(matchSpace).filter(Boolean),
+      gap: /flex|grid/.test(cs.display) && parseFloat(cs.rowGap) ? matchSpace(cs.rowGap) : /flex|grid/.test(cs.display) && parseFloat(cs.columnGap) ? matchSpace(cs.columnGap) : null,
+      shadow: cs.boxShadow && cs.boxShadow !== "none" ? matchShadow(cs.boxShadow) : null,
+    };
+  }
+  const TIPS = { ok: "Uses a design token", near: "Close to a token but not exact", off: "Not a design token" };
+  const tokChip = (m, prefix = "") => !m ? "" : `<span class="s-tok is-${m.kind}" title="${TIPS[m.kind]}${m.also && m.also.length ? ` (same value as ${m.also.join(", ")})` : ""}">${m.rgb ? `<span class="s-tok-sw" style="background:${esc(m.hex)}"></span>` : ""}${esc(m.token ? prefix + m.token : m.label || m.hex)}${m.token && m.hex ? ` <span class="s-muted">${esc(m.hex)}</span>` : ""}</span>`;
+  function specHTML(sp) {
+    const row = (k, v) => (v ? `<div class="s-spec-row"><span>${k}</span><div>${v}</div></div>` : "");
+    const f = sp.font;
+    const pad = sp.padding.length ? [...new Map(sp.padding.map((p) => [p.label, p])).values()].map((p) => tokChip(p)).join("") : "";
+    const typeVal = !f ? "" : f.isIcon ? `<span class="s-tok">icon ${Math.round(f.size)}px</span>` : `${f.match ? tokChip({ token: f.match.token, kind: f.match.kind }, "type-") : '<span class="s-tok is-off">no type token</span>'}<span class="s-muted s-mono">${esc(f.family)} ${Math.round(f.size * 10) / 10}/${esc(f.line)} ${esc(f.weight)}${f.tracking !== "0" && f.tracking !== "0px" ? " " + esc(f.tracking) : ""}</span>`;
+    return `<div class="s-spec">
+      <div class="s-spec-label"><b>${esc(sp.label)}</b><span>${sp.w} &times; ${sp.h}</span></div>
+      ${row(f && f.isIcon ? "Icon" : "Type", typeVal)}
+      ${row(f && f.isIcon ? "Color" : "Text", sp.text ? tokChip(sp.text) : "")}
+      ${row("Fill", sp.fill ? tokChip(sp.fill) : "")}
+      ${row("Border", sp.border ? tokChip(sp.border) + `<span class="s-muted s-mono">${esc(sp.border.width)}</span>` : "")}
+      ${row("Radius", sp.radius ? tokChip(sp.radius) : "")}
+      ${row("Padding", pad)}
+      ${row("Gap", sp.gap ? tokChip(sp.gap) : "")}
+      ${row("Shadow", sp.shadow ? tokChip(sp.shadow) : "")}
+    </div>`;
+  }
+  function placeBox(el, pinned) {
+    const r = el.getBoundingClientRect();
+    Object.assign(ibox.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+    ibox.classList.toggle("is-pinned", !!pinned); ibox.hidden = false;
+    return r;
+  }
+  function hideInspectBox() { ibox.hidden = true; itip.hidden = true; }
+  deviceWrap.addEventListener("mousemove", (e) => {
+    if (!S.inspect || !appEl) return;
+    const el = e.target;
+    if (!appEl.contains(el) || el === appEl || el === pageEl) { if (S.pinned) placeBox(S.pinned, true); else ibox.hidden = true; itip.hidden = true; return; }
+    const r = placeBox(el, el === S.pinned);
+    const sp = specOf(el);
+    const bits = [`<b>${esc(sp.label)}</b> ${sp.w}&times;${sp.h}`];
+    if (sp.font && !sp.font.isIcon) bits.push(sp.font.match ? "type-" + esc(sp.font.match.token) : `${Math.round(sp.font.size)}px/${esc(sp.font.weight)}`);
+    if (sp.text) bits.push(`${sp.font && sp.font.isIcon ? "icon" : "text"} ${esc(sp.text.token || sp.text.hex)}`);
+    if (sp.fill) bits.push(`fill ${esc(sp.fill.token || sp.fill.hex)}`);
+    if (sp.radius) bits.push(esc(sp.radius.label));
+    itip.innerHTML = bits.join("&nbsp;&nbsp;");
+    itip.hidden = false;
+    const tr = itip.getBoundingClientRect();
+    let top = r.top - tr.height - 8; if (top < 56) top = r.bottom + 8;
+    itip.style.top = top + "px"; itip.style.left = Math.max(8, Math.min(window.innerWidth - tr.width - 8, r.left)) + "px";
+  });
+  deviceWrap.addEventListener("mouseleave", () => { itip.hidden = true; if (S.pinned) placeBox(S.pinned, true); else hideInspectBox(); });
+  function pin(el) {
+    if (el === appEl || el === pageEl) return;
+    S.pinned = el; placeBox(el, true);
+    const box = $("#s-i-element");
+    if (box) { box.innerHTML = `<h3>Inspect</h3>${specHTML(specOf(el))}`; box.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" }); }
+  }
+  function setInspect(on) {
+    S.inspect = on; $("#s-btn-inspect").setAttribute("aria-pressed", String(on));
+    deviceWrap.classList.toggle("is-inspecting", on);
+    if (!on) { S.pinned = null; hideInspectBox(); }
+    if (S.screen) renderInspector();
+  }
+  function setFocus(on) {
+    S.focus = on;
+    $("#s-view-prototype").classList.toggle("is-focus", on);
+    const b = $("#s-btn-focus"); b.setAttribute("aria-pressed", String(on)); b.innerHTML = `<i class="ph ph-arrows-${on ? "in" : "out"}"></i>`;
+    requestAnimationFrame(fitDevice);
+  }
+  function setHotspots(on) { S.hotspots = on; $("#s-btn-hotspots").setAttribute("aria-pressed", String(on)); deviceWrap.classList.toggle("is-hotspots", on); }
+
+  /* ------------------------------------------------------------------
+     Left nav + right inspector
+     ------------------------------------------------------------------ */
+  function groupBy(list) { const m = new Map(); for (const s of list) { if (!m.has(s.group)) m.set(s.group, []); m.get(s.group).push(s); } return m; }
+  function renderNav() {
+    const q = $("#s-nav-filter").value.trim().toLowerCase();
+    const list = screensFor(S.platform).filter((s) => !q || `${s.title} ${s.group} ${s.id}`.toLowerCase().includes(q));
+    $("#s-nav-groups").innerHTML = [...groupBy(list)].map(([g, arr]) => `<div><div class="s-nav-heading">${esc(g)}</div>${arr.map((s) => `<button type="button" class="s-nav-item${s.id === S.screen ? " is-active" : ""}" data-s-nav="${esc(s.id)}"><i class="ph ph-${esc(s.icon)}"></i><span>${esc(s.title)}</span>${s.states.length > 1 ? `<em>${s.states.length}</em>` : ""}</button>`).join("")}</div>`).join("") || '<p class="s-nav-empty">No screens match.</p>';
+    $("#s-nav-select").innerHTML = [...groupBy(screensFor(S.platform))].map(([g, arr]) => `<optgroup label="${esc(g)}">${arr.map((s) => `<option value="${esc(s.id)}"${s.id === S.screen ? " selected" : ""}>${esc(s.title)}</option>`).join("")}</optgroup>`).join("");
+  }
+  function refName(r) { const g = (BRIEF.references || []).find((x) => [x.id, x.name, x.file].filter(Boolean).some((v) => String(v).toLowerCase().startsWith(String(r).toLowerCase()))); return g || { name: r }; }
+  function renderInspector() {
+    const s = BY_ID.get(S.screen); if (!s) return;
+    const list = screensFor(S.platform); const idx = list.indexOf(s);
+    const st = s.states.find((x) => x.id === S.state);
+    const refs = (s.refs || []).map((r) => { const g = refName(r); return `<span class="s-ref" title="${esc(g.borrowed || "")}">${esc(g.name)}</span>`; }).join("");
+    $("#s-inspector").innerHTML = `
+      <section class="s-i-sec">
+        <div class="s-i-kicker"><span>${esc(s.group)}</span><span>${idx + 1} of ${list.length}</span></div>
+        <h2 class="s-i-title">${esc(s.title || s.id)}</h2>
+        ${s.description ? `<p class="s-i-desc">${esc(s.description)}</p>` : ""}
+      </section>
+      <section class="s-i-sec"><h3>States</h3><div class="s-chips">${s.states.map((x) => `<button type="button" class="s-chip${x.id === S.state ? " is-on" : ""}" data-s-state="${esc(x.id)}">${esc(x.label)}</button>`).join("")}</div>${st && st.note ? `<p class="s-state-note">${esc(st.note)}</p>` : ""}</section>
+      ${s.notes && s.notes.length ? `<section class="s-i-sec"><h3>Why it works</h3><ul class="s-notes">${s.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></section>` : ""}
+      ${refs ? `<section class="s-i-sec"><h3>Built from</h3><div class="s-refs">${refs}</div></section>` : ""}
+      <section class="s-i-sec" id="s-i-element"><h3>Inspect</h3><p class="s-hint">${S.inspect ? "Click any element in the screen to see its type, color, radius and spacing tokens." : 'Press <kbd class="s-kbd">I</kbd> or <b>Inspect</b>, then click anything in the screen to see which font, color and spacing token it uses.'}</p></section>
+      <section class="s-i-sec" id="s-i-usage"><h3>On this screen</h3><p class="s-hint">Reading styles...</p></section>`;
+    requestAnimationFrame(fillUsage);
+  }
+  function fillUsage() {
+    const box = $("#s-i-usage"); if (!box || !pageEl) return;
+    const colors = new Map(), types = new Map(), off = new Map();
+    let n = 0;
+    for (const el of pageEl.querySelectorAll("*")) {
+      if (++n > 2500) break;
+      const cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden") continue;
+      const add = (raw, role) => { const m = matchColor(raw, role); if (m.token) colors.set(m.token, (colors.get(m.token) || 0) + 1); else off.set(m.hex, (off.get(m.hex) || 0) + 1); };
+      if (hasDirectText(el) || isIcon(el)) {
+        add(cs.color, "text");
+        if (!isIcon(el)) { const t = matchType(parseFloat(cs.fontSize), cs.fontWeight); const key = t ? "type-" + t.token + (t.kind === "near" ? " (other weight)" : "") : `${Math.round(parseFloat(cs.fontSize))}px/${cs.fontWeight} (no token)`; types.set(key, (types.get(key) || 0) + 1); }
+      }
+      if (!isClear(cs.backgroundColor)) add(cs.backgroundColor, "fill");
+      if (parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== "none") add(cs.borderTopColor, "border");
+    }
+    const sw = [...colors].sort((a, b) => b[1] - a[1]).map(([t, c]) => `<div class="s-usage-sw"><span class="app-scope" data-theme="${S.theme}" style="background:var(--color-${esc(t)})"></span>${esc(t)}<em>${c}</em></div>`).join("");
+    const ty = [...types].sort((a, b) => b[1] - a[1]).map(([t, c]) => `<div><span>${esc(t)}</span><span class="s-muted">${c}</span></div>`).join("");
+    const offs = [...off].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([h, c]) => `<span class="s-tok is-off" title="Used ${c} times"><span class="s-tok-sw" style="background:${esc(h)}"></span>${esc(h)}</span>`).join("");
+    box.innerHTML = `<h3>On this screen</h3>${sw ? `<div class="s-usage-swatches">${sw}</div>` : '<p class="s-hint">No token colors found.</p>'}${ty ? `<div class="s-usage-list">${ty}</div>` : ""}${offs ? `<p class="s-hint" style="margin-top:12px">Not from the palette (translucent overlays are expected here):</p><div class="s-chips" style="margin-top:6px">${offs}</div>` : ""}`;
+  }
+
+  /* ------------------------------------------------------------------
+     Thumbnails (Screens + Overview)
+     ------------------------------------------------------------------ */
+  function thumbHTML(s, stateId, scale) {
+    const sp = s.platform === "web" ? deviceSpec("web", "desktop") : deviceSpec("mobile");
+    let inner;
+    try { inner = s.render(makeCtx(s, stateId, { preview: true, store: clone(M.data || {}), spec: sp })); } catch (e) { inner = errorCard(s, stateId, e); }
+    const W = Math.round(sp.w * scale), H = Math.round(sp.h * scale);
+    const bar = sp.kind === "browser" ? `<div class="s-thumb-bar"><span></span><span></span><span></span><em>${esc(meta.url)}${esc(routeOf(s, stateId, true))}</em></div>` : "";
+    return `<div class="s-thumb${sp.kind === "browser" ? " s-thumb-browser" : ""}" style="width:${W}px">${bar}<div class="s-thumb-screen" inert aria-hidden="true" style="width:${W}px;height:${H}px"><div class="s-thumb-scale" style="transform:scale(${scale})">${screenHTML(sp, inner, s)}</div></div></div>`;
+  }
+  function shotHTML(s, st, scale) { return `<figure class="s-shot" tabindex="0" data-s-open="${esc(s.id)}" data-s-open-state="${esc(st.id)}">${thumbHTML(s, st.id, scale)}<figcaption><b>${esc(s.title || s.id)}</b>${s.states.length > 1 ? `<span>${esc(st.label)}</span>` : ""}</figcaption></figure>`; }
+  const thumbScale = (s, small) => (s.platform === "web" ? (small ? 0.22 : 0.25) : small ? 0.4 : 0.44);
+
+  /* ------------------------------------------------------------------
+     Overview
+     ------------------------------------------------------------------ */
+  function buildOverview() {
+    const b = BRIEF;
+    const heroIds = (b.hero && b.hero.length ? b.hero : FLOWS[0] && FLOWS[0].steps ? FLOWS[0].steps.map((x) => (typeof x === "string" ? x : x.screen)) : SCREENS.map((s) => s.id)).filter((id) => BY_ID.has(id));
+    const firstWeb = heroIds.length && BY_ID.get(heroIds[0]).platform === "web";
+    const heroShots = heroIds.slice(0, firstWeb ? 1 : 3).map((id) => { const s = BY_ID.get(id); return shotHTML(s, s.states[0], s.platform === "web" ? 0.36 : 0.5); });
+    const nStates = SCREENS.reduce((a, s) => a + s.states.length, 0);
+    const chip = (k, v) => `<span class="s-ov-chip">${esc(k)} <b>${esc(v)}</b></span>`;
+    const personality = (b.personality || []).map((p) => `<span class="s-ov-chip"><b>${esc(p)}</b></span>`).join("");
+    const card = (title, body, extra = "") => `<div class="s-panel s-ov-card"><h4>${esc(title)}</h4>${body ? `<p>${esc(body)}</p>` : ""}${extra}</div>`;
+    const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
+    const platformLabel = PLATFORMS.map((p) => (p === "web" ? "Web" : meta.device === "android" ? "Android" : "iOS")).join(" + ");
+    $("#s-view-overview").innerHTML = `<div class="s-page">
+      <section class="s-ov-hero">
+        <div class="app-scope" data-theme="${S.theme}">
+          <h1 class="s-ov-name">${esc(meta.name)}</h1>
+          ${meta.tagline ? `<p class="s-ov-tag">${esc(meta.tagline)}</p>` : ""}
+          ${b.summary ? `<p class="s-ov-summary">${esc(b.summary)}</p>` : ""}
+          <div class="s-ov-chips">${personality}${chip("Platform", platformLabel)}${chip("Screens", SCREENS.length)}${chip("States", nStates)}${chip("Tokens", T.colors.length + T.type.length + T.space.length + T.radius.length + T.shadow.length + T.motion.length)}</div>
+          <div class="s-ov-actions"><button type="button" class="s-btn is-primary" data-s-goview="prototype"><i class="ph ph-play"></i>Open prototype</button><button type="button" class="s-btn" data-s-goview="screens">All screens</button><button type="button" class="s-btn" data-s-goview="system">Design system</button></div>
+        </div>
+        <div class="s-ov-stage${heroShots.length === 1 ? " is-single" : ""}">${heroShots.join("")}</div>
+      </section>
+      ${b.audience ? `<section class="s-ov-block"><h3 class="s-section-title">Who it is for</h3><div class="s-panel s-audience">${esc(b.audience)}</div></section>` : ""}
+      ${(b.principles || []).length ? `<section class="s-ov-block"><h3 class="s-section-title">Design principles</h3><div class="s-ov-grid">${b.principles.map((p) => card(p.title, p.body)).join("")}</div></section>` : ""}
+      ${(b.loop || []).length ? `<section class="s-ov-block"><h3 class="s-section-title">Engagement loop</h3><p class="s-section-sub">How a first visit turns into a habit. Each step points to the screen that carries it.</p><div class="s-loop">${b.loop.map((l, i) => `<div class="s-panel s-loop-step"><span class="s-n">${i + 1}</span><h4>${esc(l.title)}</h4><p>${esc(l.body)}</p>${l.screen && BY_ID.has(l.screen) ? `<button type="button" data-s-open="${esc(l.screen)}" data-s-open-state="${esc(l.state || "")}">See it <i class="ph ph-arrow-right"></i></button>` : ""}</div>`).join("")}</div></section>` : ""}
+      ${(b.references || []).length ? `<section class="s-ov-block"><h3 class="s-section-title">Reference systems</h3><p class="s-section-sub">Systems this design borrows from, and exactly what was taken from each.</p><div class="s-ov-grid">${b.references.map((r) => card(r.name, r.borrowed, r.file ? `<span class="s-mono">${esc(r.file)}</span>` : "")).join("")}</div></section>` : ""}
+      ${(b.research || []).length ? `<section class="s-ov-block"><h3 class="s-section-title">Research highlights</h3><div class="s-ov-grid">${b.research.map((r) => card(r.title, r.body, r.source ? `<p style="margin-top:10px"><a href="${esc(r.source)}" target="_blank" rel="noopener">${esc(host(r.source))}</a></p>` : "")).join("")}</div></section>` : ""}
+    </div>`;
+  }
+
+  /* ------------------------------------------------------------------
+     Screens storyboard
+     ------------------------------------------------------------------ */
+  let screensMode = FLOWS.length ? "flows" : "groups";
+  function buildScreens() {
+    const nStates = SCREENS.reduce((a, s) => a + s.states.length, 0);
+    const modes = [FLOWS.length ? ["flows", "Flows"] : null, ["groups", "By section"], ["states", "Every state"]].filter(Boolean);
+    let body = "";
+    if (screensMode === "flows") {
+      body = FLOWS.map((f) => `<section class="s-flow"><header><h3>${esc(f.title || f.id)}</h3>${f.description ? `<p>${esc(f.description)}</p>` : ""}</header><div class="s-flow-row">${(f.steps || []).map((stp, i) => { const id = typeof stp === "string" ? stp : stp.screen; const s = BY_ID.get(id); if (!s) return ""; const st = s.states.find((x) => x.id === (typeof stp === "object" && stp.state)) || s.states[0]; return (i ? '<i class="ph ph-arrow-right s-flow-arrow"></i>' : "") + shotHTML(s, st, thumbScale(s, true)); }).join("")}</div></section>`).join("");
+    } else if (screensMode === "states") {
+      body = SCREENS.map((s) => `<section class="s-flow"><header><h3>${esc(s.title || s.id)}</h3>${s.description ? `<p>${esc(s.description)}</p>` : ""}</header><div class="s-flow-row">${s.states.map((st) => shotHTML(s, st, thumbScale(s, true))).join("")}</div></section>`).join("");
+    } else {
+      body = PLATFORMS.map((p) => [...groupBy(screensFor(p))].map(([g, arr]) => `<section class="s-flow"><header><h3>${esc(g)}${PLATFORMS.length > 1 ? ` <span class="s-muted">(${p})</span>` : ""}</h3></header><div class="s-shot-grid${p === "web" ? " is-web" : ""}">${arr.map((s) => shotHTML(s, s.states[0], thumbScale(s, false))).join("")}</div></section>`).join("")).join("");
+    }
+    $("#s-view-screens").innerHTML = `<div class="s-page"><div class="s-page-head"><div><h2>All screens</h2><p>${SCREENS.length} screens, ${nStates} states. Click any screen to open it in the prototype.</p></div><div class="s-seg">${modes.map(([k, l]) => `<button type="button" data-s-smode="${k}" aria-pressed="${k === screensMode}">${l}</button>`).join("")}</div></div>${body}</div>`;
+  }
+
+  /* ------------------------------------------------------------------
+     Design system
+     ------------------------------------------------------------------ */
+  function buildSystem() {
+    const groups = new Map();
+    for (const c of T.colors) { const g = c.group || "Colors"; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(c); }
+    const other = S.theme === "dark" ? "light" : "dark";
+    const colorsHTML = [...groups].map(([g, arr]) => `<div class="s-sw-group"><h4>${esc(g)}</h4><div class="s-sw-grid">${arr.map((c) => `<div class="s-panel s-sw-card" data-s-copy="var(--color-${esc(c.token)})" title="Click to copy var(--color-${esc(c.token)})"><div class="s-sw-chip app-scope" data-theme="${S.theme}" style="background:var(--color-${esc(c.token)})"><span class="s-sw-alt app-scope" data-s-alt="1" data-theme="${other}" style="background:var(--color-${esc(c.token)})" title="${other} theme"></span></div><div class="s-sw-meta"><b>${esc(c.name || cap(c.token))}</b><code>${esc(c.token)}</code><div class="s-sw-hex"><span><i class="ph ph-sun"></i>${esc(c.light ?? c.value)}</span>${c.dark ? `<span><i class="ph ph-moon"></i>${esc(c.dark)}</span>` : ""}</div>${c.usage ? `<p>${esc(c.usage)}</p>` : ""}</div></div>`).join("")}</div></div>`).join("");
+    const grade = (r, kind) => {
+      if (r == null) return '<span class="s-muted">n/a</span>';
+      if (kind !== "text") return `${r.toFixed(2)}:1<span class="s-badge ${r >= 3 ? "is-pass" : "is-fail"}">${r >= 3 ? "Pass" : "Fail"}</span>`;
+      return `${r.toFixed(2)}:1<span class="s-badge ${r >= 4.5 ? "is-pass" : r >= 3 ? "is-large" : "is-fail"}">${r >= 7 ? "AAA" : r >= 4.5 ? "AA" : r >= 3 ? "Large only" : "Fail"}</span>`;
+    };
+    const contrastRows = contrastPairs().filter(([f, b]) => tokenValue(f, "light") && tokenValue(b, "light")).map(([f, b, kind]) => `<tr><td><span class="s-c-sample app-scope" data-theme="${S.theme}" style="background:var(--color-${esc(b)});color:var(--color-${esc(f)})">${kind === "ui" ? '<i class="ph-bold ph-check"></i>' : "Aa"}</span></td><td><code>${esc(f)}</code> on <code>${esc(b)}</code><br><span class="s-muted">${KINDS[kind]}</span></td><td>${grade(contrast(tokenValue(f, "light"), tokenValue(b, "light")), kind)}</td><td>${grade(contrast(tokenValue(f, "dark"), tokenValue(b, "dark")), kind)}</td></tr>`).join("");
+    const fontsHTML = Object.entries(T.fonts).map(([k, v]) => `<div class="s-panel s-font-card app-scope" data-theme="${S.theme}"><div class="s-font-aa" style="font-family:var(--font-${esc(k)})">Aa</div><div><b>${esc(String(v).split(",")[0].replace(/["']/g, ""))} <span class="s-muted" style="font-weight:400">(${esc(k)})</span></b><code>${esc(v)}</code><div class="s-glyphs" style="font-family:var(--font-${esc(k)})">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 ${esc(meta.currency === "IDR" ? "Rp" : meta.currency === "EUR" ? "€" : "$")}%&amp;?!</div></div></div>`).join("");
+    const sample = (t) => t.sample || (Number(t.size) >= 24 ? meta.name : meta.tagline || "The quick brown fox jumps over the lazy dog");
+    const typeHTML = T.type.map((t) => `<div class="s-type-row"><div class="s-meta"><b>type-${esc(t.token)}</b><span>${esc(t.font || "body")} ${esc(px(t.size))} / ${esc(t.line ?? "normal")} / ${esc(t.weight ?? 400)}${t.tracking ? " / " + esc(trackingCSS(t.tracking)) : ""}</span>${t.usage ? `<p>${esc(t.usage)}</p>` : ""}</div><div class="s-type-wrap app-scope" data-theme="${S.theme}"><div class="s-type-sample type-${esc(t.token)}">${esc(sample(t))}</div></div></div>`).join("");
+    const spaceHTML = T.space.map((v, i) => `<div class="s-space-row"><code>space-${i + 1}</code><code>${esc(px(v))}</code><div class="s-space-bar" style="width:${Math.min(Number(v) * 3, 480)}px"></div></div>`).join("");
+    const radiusHTML = T.radius.map((r) => `<div class="s-panel s-tile"><div class="s-tile-stage app-scope" data-theme="${S.theme}"><div class="s-shape" style="border-radius:${esc(px(r.value))}"></div></div><b>radius-${esc(r.token)} ${esc(px(r.value))}</b>${r.usage ? `<span>${esc(r.usage)}</span>` : ""}</div>`).join("");
+    const shadowHTML = T.shadow.map((s) => `<div class="s-panel s-tile"><div class="s-tile-stage app-scope" data-theme="${S.theme}"><div class="s-lift" style="box-shadow:var(--shadow-${esc(s.token)})"></div></div><b>shadow-${esc(s.token)}</b>${s.usage ? `<span>${esc(s.usage)}</span>` : ""}</div>`).join("");
+    const motionHTML = T.motion.map((m, i) => `<div class="s-motion-row"><div><b>${esc(m.token)}</b><span>${esc(m.duration)}ms ${esc(m.easing)}</span>${m.usage ? `<p>${esc(m.usage)}</p>` : ""}</div><div class="s-track"><i data-s-motion="${i}"></i></div><button type="button" class="s-btn" data-s-play="${i}"><i class="ph ph-play"></i>Play</button></div>`).join("");
+    const icons = new Set(); for (const h of RENDERED) for (const m of h.matchAll(/\bph-([a-z0-9-]+)\b/g)) if (!["bold", "fill", "duotone", "thin", "light", "regular"].includes(m[1])) icons.add(m[1]);
+    const iconHTML = [...icons].sort().map((n) => `<div class="s-panel s-icon-cell"><i class="ph ph-${esc(n)}"></i><span>${esc(n)}</span></div>`).join("");
+    const compCtx = makeCtx(SCREENS[0] || { id: "components", platform: PLATFORMS[0] }, "default", { preview: true, store: clone(M.data || {}) });
+    const comps = (M.components || []).map((c) => { let html = ""; try { html = typeof c.html === "function" ? c.html(compCtx) : c.html || ""; } catch (e) { html = `<div class="s-render-error">${esc(e.message)}</div>`; } return `<div class="s-panel s-comp"><div class="s-comp-head"><b>${esc(c.name)}</b>${c.description ? `<p>${esc(c.description)}</p>` : ""}</div><div class="s-comp-stage app-scope" data-theme="${S.theme}"${c.stageStyle ? ` style="${esc(c.stageStyle)}"` : ""}>${html}</div>${c.notes && c.notes.length ? `<ul class="s-comp-notes">${c.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}</div>`; }).join("");
+    const sec = (id, title, lead, body) => body ? `<section class="s-sys-sec" id="s-sys-${id}"><h2>${title}</h2>${lead ? `<p class="s-lead">${lead}</p>` : ""}${body}</section>` : "";
+    const toc = [["colors", "Colors"], ["contrast", "Contrast"], ["type", "Typography"], ["space", "Spacing"], ["radius", "Corners"], ["elevation", "Elevation"], ["motion", "Motion"], ["icons", "Icons"], ["components", "Components"], ["export", "Export"]];
+    $("#s-view-system").innerHTML = `<div class="s-sys"><nav class="s-sys-toc">${toc.map(([k, l]) => `<a href="#" data-s-jump="s-sys-${k}">${l}</a>`).join("")}</nav><div>
+      <div class="s-page-head" style="margin-bottom:34px"><div><h2>${esc(meta.name)} design system</h2><p>Every value below is a token. The screens use these and nothing else. Press <kbd class="s-kbd">D</kbd> to see dark mode.</p></div></div>
+      ${sec("colors", "Colors", "The big chip shows the current theme, the small chip the other one. Click a card to copy its CSS variable.", colorsHTML)}
+      ${sec("contrast", "Contrast", "WCAG 2.2: body text needs 4.5:1 (AA). Large text and icons need 3:1.", contrastRows ? `<div class="s-panel" style="padding:14px 8px 4px"><table class="s-ctable"><thead><tr><th></th><th>Pair</th><th>Light</th><th>Dark</th></tr></thead><tbody>${contrastRows}</tbody></table></div>` : "")}
+      ${sec("type", "Typography", "Font families first, then the full type scale. Each row is rendered with the real token.", fontsHTML + (typeHTML ? `<div class="s-panel" style="margin-top:14px">${typeHTML}</div>` : ""))}
+      ${sec("space", "Spacing", "Every padding, gap and margin comes from this scale.", spaceHTML ? `<div class="s-panel" style="padding:10px 20px">${spaceHTML}</div>` : "")}
+      ${sec("radius", "Corners", "One radius family, applied by component size.", radiusHTML ? `<div class="s-tile-grid">${radiusHTML}</div>` : "")}
+      ${sec("elevation", "Elevation", "Shadows separate layers. Use them only where something actually floats.", shadowHTML ? `<div class="s-tile-grid">${shadowHTML}</div>` : "")}
+      ${sec("motion", "Motion", "Durations and easing curves. Press Play to feel each one.", motionHTML ? `<div class="s-panel">${motionHTML}</div>` : "")}
+      ${sec("icons", "Icons", `Phosphor icon family. ${icons.size} glyphs are used across the screens.`, iconHTML ? `<div class="s-icon-grid">${iconHTML}</div>` : "")}
+      ${sec("components", "Components", "The building blocks, rendered with the live tokens and shown in their states.", comps || '<div class="s-panel s-empty-note">No components listed in MOCKUP.components.</div>')}
+      ${sec("export", "Export", "Hand these to whoever builds it. The same tokens live in DESIGN.md.", `<div class="s-ov-actions" style="margin-bottom:12px"><button type="button" class="s-btn" data-s-copy-css><i class="ph ph-copy"></i>Copy CSS variables</button><button type="button" class="s-btn" data-s-copy-json><i class="ph ph-copy"></i>Copy tokens JSON</button></div><pre class="s-code">${esc(exportCSS())}</pre>`)}
+    </div></div>`;
+  }
+
+  /* ------------------------------------------------------------------
+     Views, theme, platform, hash
+     ------------------------------------------------------------------ */
+  function setView(v, silent) {
+    if (!["overview", "prototype", "screens", "system"].includes(v)) v = "prototype";
+    S.view = v;
+    $$(".s-tabs [data-s-view]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.sView === v)));
+    $$(".s-view").forEach((sec) => sec.classList.toggle("is-active", sec.id === "s-view-" + v));
+    if (v !== "prototype" && S.inspect) setInspect(false);
+    if (v === "prototype") requestAnimationFrame(fitDevice);
+    if (v === "overview" && !S.built.overview) { buildOverview(); S.built.overview = true; }
+    if (v === "screens" && !S.built.screens) { buildScreens(); S.built.screens = true; }
+    if (v === "system" && !S.built.system) { buildSystem(); S.built.system = true; }
+    if (!silent) writeHash();
+  }
+  function setTheme(theme) {
+    S.theme = theme === "dark" ? "dark" : "light";
+    document.documentElement.dataset.studioTheme = S.theme;
+    const other = S.theme === "dark" ? "light" : "dark";
+    $$(".app, .app-scope").forEach((n) => (n.dataset.theme = n.dataset.sAlt ? other : S.theme));
+    $$(".s-screen[data-s-sb-auto]").forEach((n) => (n.dataset.sSb = bgIsDark() ? "light" : "dark"));
+    $("#s-btn-theme").innerHTML = `<i class="ph ph-${S.theme === "dark" ? "sun" : "moon"}"></i>`;
+    LOOKUP = null;
+    const brand = tokenValue("primary");
+    if (brand) { document.documentElement.style.setProperty("--s-brand", brand); const on = tokenValue("on-primary"); if (on) document.documentElement.style.setProperty("--s-brand-on", on); }
+    const s = S.screen && BY_ID.get(S.screen);
+    if (s && pageEl) { if (s.themeAware || /\btheme\b/.test(String(s.render))) renderScreen(null); else renderInspector(); }
+    writeHash();
+  }
+  function syncPlatformSwitch() { $$("#s-platform-switch button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.sPlatform === S.platform))); }
+  function setPlatform(p) { if (p === S.platform) return; S.platform = p; buildDevice(); syncPlatformSwitch(); S.history = []; const first = screensFor(p)[0]; if (first) go(first.id, null, { push: false, anim: "fade" }); }
+  function writeHash() {
+    const p = new URLSearchParams({ view: S.view, theme: S.theme });
+    if (S.screen) { p.set("screen", S.screen); p.set("state", S.state); }
+    if (S.platform === "web") p.set("viewport", S.viewport);
+    try { window.history.replaceState(null, "", "#" + p.toString()); } catch {}
+  }
+  function readHash() {
+    const p = new URLSearchParams(location.hash.slice(1));
+    if (p.get("theme")) S.theme = p.get("theme") === "dark" ? "dark" : "light";
+    if (p.get("view")) S.view = p.get("view");
+    if (p.get("viewport") && WEB_VIEWPORTS[p.get("viewport")]) S.viewport = p.get("viewport");
+    const s = BY_ID.get(p.get("screen"));
+    if (s) { S.platform = s.platform; S.screen = s.id; S.state = p.get("state") || s.states[0].id; }
+  }
+
+  /* ------------------------------------------------------------------
+     Diagnostics: render every screen x state once and report problems
+     ------------------------------------------------------------------ */
+  function issue(level, screen, state, message) { ISSUES.push({ level, screen, state, message }); }
+  function runDiagnostics() {
+    const ids = new Set();
+    for (const s of SCREENS) { if (ids.has(s.id)) issue("error", s.id, null, `Duplicate screen id "${s.id}"`); ids.add(s.id); if (typeof s.render !== "function") issue("error", s.id, null, "Screen has no render(ctx) function"); }
+    if (!SCREENS.length) issue("error", null, null, "MOCKUP.screens is empty");
+    const have = new Set(T.colors.map((c) => c.token));
+    const missing = ["background", "surface", "text", "text-muted", "border", "primary", "on-primary"].filter((t) => !have.has(t));
+    if (missing.length) issue("warn", null, null, `Missing core color tokens: ${missing.join(", ")}`);
+    if (!T.type.length) issue("warn", null, null, "tokens.type is empty, so the type scale cannot be shown or inspected");
+    for (const c of T.colors) for (const v of [c.light ?? c.value, c.dark].filter(Boolean)) if (!hexToRgb(v)) issue("warn", null, null, `Color token "${c.token}" is "${v}"; use #RRGGBB hex so contrast can be checked`);
+    for (const [f, b, kind] of contrastPairs()) for (const th of ["light", "dark"]) {
+      const r = contrast(tokenValue(f, th), tokenValue(b, th)), need = kind === "text" ? 4.5 : 3;
+      if (r != null && r < need) issue("warn", null, null, `Contrast ${f} on ${b} is ${r.toFixed(2)}:1 in ${th} mode; ${KINDS[kind]}`);
+    }
+    for (const f of FLOWS) for (const stp of f.steps || []) { const id = typeof stp === "string" ? stp : stp.screen; if (!BY_ID.has(id)) issue("error", null, null, `Flow "${f.title || f.id}" uses unknown screen "${id}"`); }
+    for (const l of BRIEF.loop || []) if (l.screen && !BY_ID.has(l.screen)) issue("warn", null, null, `brief.loop step "${l.title}" points to unknown screen "${l.screen}"`);
+    const tpl = document.createElement("template");
+    for (const s of SCREENS) {
+      if (typeof s.render !== "function") continue;
+      for (const st of s.states) {
+        let html = "";
+        try { html = String(s.render(makeCtx(s, st.id, { preview: true, store: clone(M.data || {}), spec: deviceSpec(s.platform, "desktop") })) ?? ""); }
+        catch (e) { issue("error", s.id, st.id, `Render failed: ${e.message}`); continue; }
+        RENDERED.push(html);
+        tpl.innerHTML = html;
+        const c = tpl.content;
+        c.querySelectorAll("[data-go]").forEach((n) => {
+          const target = BY_ID.get(n.dataset.go);
+          if (!target) issue("error", s.id, st.id, `data-go="${n.dataset.go}" points to a screen that does not exist`);
+          else if (n.dataset.goState && !target.states.some((x) => x.id === n.dataset.goState)) issue("warn", s.id, st.id, `data-go-state="${n.dataset.goState}" is not a state of "${target.id}"`);
+        });
+        c.querySelectorAll("[data-back]").forEach((n) => { if (n.dataset.back && !BY_ID.has(n.dataset.back)) issue("error", s.id, st.id, `data-back="${n.dataset.back}" fallback points to a screen that does not exist`); });
+        c.querySelectorAll("[data-action]").forEach((n) => { if (typeof ACTIONS[n.dataset.action] !== "function") issue("error", s.id, st.id, `data-action="${n.dataset.action}" has no function in MOCKUP.actions`); });
+        c.querySelectorAll("[data-state]").forEach((n) => { if (!s.states.some((x) => x.id === n.dataset.state)) issue("warn", s.id, st.id, `data-state="${n.dataset.state}" is not one of this screen's states`); });
+        const noAlt = c.querySelectorAll("img:not([alt])").length; if (noAlt) issue("warn", s.id, st.id, `${noAlt} image(s) without alt text`);
+        const text = c.textContent || ""; const dash = text.match(/.{0,24}[—–].{0,24}/);
+        if (dash) issue("warn", s.id, st.id, `Em or en dash in UI copy: "${dash[0].trim()}"`);
+        if (/lorem ipsum/i.test(text)) issue("warn", s.id, st.id, "Lorem ipsum placeholder copy");
+      }
+    }
+    const errors = ISSUES.filter((i) => i.level === "error").length;
+    const nStates = SCREENS.reduce((a, s) => a + s.states.length, 0);
+    window.__MOCKUP_REPORT__ = { screens: SCREENS.length, states: nStates, errors, warnings: ISSUES.length - errors, issues: ISSUES };
+    console.info(`[mockup] ${SCREENS.length} screens, ${nStates} states, ${errors} errors, ${ISSUES.length - errors} warnings`);
+    ISSUES.forEach((i) => console[i.level === "error" ? "error" : "warn"](`[mockup] ${i.level}: ${i.screen ? i.screen + (i.state ? "/" + i.state : "") + ": " : ""}${i.message}`));
+    const btn = $("#s-btn-issues");
+    if (ISSUES.length) { btn.hidden = false; $("#s-issues-count").textContent = ISSUES.length; btn.classList.toggle("has-errors", errors > 0); }
+  }
+  function renderIssues() {
+    $("#s-issues").innerHTML = `<header><span>${ISSUES.length} thing${ISSUES.length === 1 ? "" : "s"} to fix</span><button type="button" class="s-tool is-icon" data-s-close aria-label="Close"><i class="ph ph-x"></i></button></header>${ISSUES.map((i) => `<div class="s-issue is-${i.level}"><i class="ph-fill ph-${i.level === "error" ? "x-circle" : "warning"}"></i><div>${esc(i.message)}${i.screen ? `<br><button type="button" data-s-issue-go="${esc(i.screen)}" data-s-issue-state="${esc(i.state || "")}">${esc(i.screen)}${i.state ? " / " + esc(i.state) : ""}</button>` : ""}</div></div>`).join("")}`;
+  }
+
+  /* ------------------------------------------------------------------
+     Global wiring
+     ------------------------------------------------------------------ */
+  function wire() {
+    $(".s-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-s-view]"); if (b) setView(b.dataset.sView); });
+    $("#s-btn-theme").addEventListener("click", () => setTheme(S.theme === "dark" ? "light" : "dark"));
+    $("#s-btn-inspect").addEventListener("click", () => { if (S.view !== "prototype") setView("prototype"); setInspect(!S.inspect); });
+    $("#s-btn-hotspots").addEventListener("click", () => { if (S.view !== "prototype") setView("prototype"); setHotspots(!S.hotspots); });
+    $("#s-btn-back").addEventListener("click", () => back());
+    $("#s-btn-prev").addEventListener("click", () => step(-1));
+    $("#s-btn-next").addEventListener("click", () => step(1));
+    $("#s-btn-focus").addEventListener("click", () => setFocus(!S.focus));
+    $("#s-btn-reset").addEventListener("click", () => { S.store = clone(M.data || {}); S.history = []; renderScreen("fade"); studioToast("Demo data reset"); });
+    $("#s-zoom").addEventListener("change", (e) => { S.zoom = e.target.value; fitDevice(); });
+    $("#s-nav-filter").addEventListener("input", renderNav);
+    $("#s-nav-groups").addEventListener("click", (e) => { const b = e.target.closest("[data-s-nav]"); if (b) { S.history = []; go(b.dataset.sNav, null, { push: false, anim: "fade" }); } });
+    $("#s-nav-select").addEventListener("change", (e) => { S.history = []; go(e.target.value, null, { push: false, anim: "fade" }); });
+    $("#s-inspector").addEventListener("click", (e) => { const b = e.target.closest("[data-s-state]"); if (b) setState(b.dataset.sState); });
+    $("#s-btn-issues").addEventListener("click", () => { const p = $("#s-issues"); if (p.hidden) renderIssues(); p.hidden = !p.hidden; });
+    $("#s-issues").addEventListener("click", (e) => {
+      if (e.target.closest("[data-s-close]")) { $("#s-issues").hidden = true; return; }
+      const b = e.target.closest("[data-s-issue-go]"); if (b) { setView("prototype"); S.history = []; go(b.dataset.sIssueGo, b.dataset.sIssueState || null, { push: false, anim: "fade" }); }
+    });
+    if (PLATFORMS.length > 1) {
+      const ps = $("#s-platform-switch"); ps.hidden = false;
+      ps.innerHTML = PLATFORMS.map((p) => `<button type="button" data-s-platform="${p}" aria-pressed="${p === S.platform}"><i class="ph ph-${p === "web" ? "browser" : "device-mobile"}"></i>${p === "web" ? "Web" : "Mobile"}</button>`).join("");
+      ps.addEventListener("click", (e) => { const b = e.target.closest("[data-s-platform]"); if (b) { if (S.view !== "prototype") setView("prototype"); setPlatform(b.dataset.sPlatform); } });
+    }
+    const vs = $("#s-viewport-switch");
+    vs.innerHTML = Object.entries(WEB_VIEWPORTS).map(([k, v]) => `<button type="button" data-s-viewport="${k}" aria-pressed="${k === S.viewport}" title="${v.w} x ${v.h}">${v.label}</button>`).join("");
+    vs.addEventListener("click", (e) => { const b = e.target.closest("[data-s-viewport]"); if (!b) return; S.viewport = b.dataset.sViewport; $$("[data-s-viewport]", vs).forEach((x) => x.setAttribute("aria-pressed", String(x === b))); buildDevice(); renderScreen("fade"); });
+    document.addEventListener("click", (e) => {
+      const open = e.target.closest("[data-s-open]");
+      if (open) { setView("prototype"); S.history = []; go(open.dataset.sOpen, open.dataset.sOpenState || null, { push: false, anim: "fade" }); return; }
+      const gv = e.target.closest("[data-s-goview]"); if (gv) { setView(gv.dataset.sGoview); return; }
+      const sm = e.target.closest("[data-s-smode]"); if (sm) { screensMode = sm.dataset.sSmode; buildScreens(); return; }
+      const jump = e.target.closest("[data-s-jump]"); if (jump) { e.preventDefault(); const t = document.getElementById(jump.dataset.sJump); if (t) t.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth" }); return; }
+      const cp = e.target.closest("[data-s-copy]"); if (cp) { copy(cp.dataset.sCopy, `Copied ${cp.dataset.sCopy}`); return; }
+      if (e.target.closest("[data-s-copy-css]")) { copy(exportCSS(), "CSS variables copied"); return; }
+      if (e.target.closest("[data-s-copy-json]")) { copy(JSON.stringify(T, null, 2), "Tokens JSON copied"); return; }
+      const play = e.target.closest("[data-s-play]");
+      if (play) { const m = T.motion[+play.dataset.sPlay]; const dot = $(`[data-s-motion="${play.dataset.sPlay}"]`); if (m && dot && dot.animate) { const w = dot.parentElement.clientWidth - 34; const on = dot.dataset.on === "1"; dot.animate([{ transform: `translateX(${on ? w : 0}px)` }, { transform: `translateX(${on ? 0 : w}px)` }], { duration: Number(m.duration), easing: m.easing, fill: "forwards" }); dot.dataset.on = on ? "0" : "1"; } }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.target && e.target.closest && e.target.closest("[data-s-open]") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.target.click(); return; }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      const k = e.key.toLowerCase();
+      if (k === "escape") { if (S.inspect) setInspect(false); $("#s-issues").hidden = true; return; }
+      if (k === "d") return setTheme(S.theme === "dark" ? "light" : "dark");
+      if (["1", "2", "3", "4"].includes(k)) return setView(["overview", "prototype", "screens", "system"][+k - 1]);
+      if (S.view !== "prototype") return;
+      if (k === "arrowright") { e.preventDefault(); step(1); }
+      else if (k === "arrowleft") { e.preventDefault(); step(-1); }
+      else if (k === "i") setInspect(!S.inspect);
+      else if (k === "h") setHotspots(!S.hotspots);
+      else if (k === "f") setFocus(!S.focus);
+      else if (k === "backspace" && S.history.length) { e.preventDefault(); back(); }
+    });
+    new ResizeObserver(() => { if (S.view === "prototype") fitDevice(); }).observe(canvasEl);
+    window.addEventListener("resize", () => { if (S.pinned) placeBox(S.pinned, true); });
+    canvasEl.addEventListener("scroll", () => { if (S.pinned) placeBox(S.pinned, true); }, { passive: true });
+  }
+
+  /* ------------------------------------------------------------------
+     Boot
+     ------------------------------------------------------------------ */
+  function boot() {
+    const tokenStyle = document.createElement("style"); tokenStyle.id = "s-token-css"; tokenStyle.textContent = tokenCSS();
+    document.head.insertBefore(tokenStyle, document.head.firstChild);
+    for (const f of M.fonts || []) { const href = typeof f === "string" ? f : f.href; if (!href) continue; const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); }
+    document.title = `${meta.name} - design mockup`;
+    $("#s-brand-name").textContent = meta.name;
+    $("#s-brand-sub").textContent = meta.tagline || "Design mockup";
+    $("#s-brand-mark").textContent = (meta.mark || meta.name || "A").trim().charAt(0).toUpperCase();
+    readHash();
+    if (!S.screen && SCREENS.length) { const first = screensFor(S.platform)[0] || SCREENS[0]; S.platform = first.platform; S.screen = first.id; S.state = first.states[0].id; }
+    runDiagnostics();
+    wire();
+    buildDevice();
+    setTheme(S.theme);
+    setView(S.view, true);
+    if (S.screen) renderScreen(null);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { LOOKUP = null; if (S.view === "prototype") fitDevice(); });
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

@@ -1,123 +1,80 @@
-import { useRef } from 'react';
 import { Link } from 'react-router';
-import { useGSAP } from '@gsap/react';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { motion } from 'framer-motion';
+import { ArrowRightIcon } from '@solar-icons/react/linear';
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import { HOME_FAQS, HOME_FAQ_HEADER } from '../constants/home.constants';
+import {
+  HOME_FAQS,
+  HOME_FAQ_HEADER,
+  LANDING_SECTION_BODY_CLASS,
+  LANDING_SECTION_TITLE_CLASS,
+} from '../constants/home.constants';
 import type { HomeFaqProps } from '../types';
-import { SectionBadge } from './SectionBadge';
-
-gsap.registerPlugin(ScrollTrigger);
 
 /**
- * Modern minimalist FAQ component using official shadcn/ui Accordion primitives.
- * Features a clean two-column layout with ScrollTrigger entrance animation,
- * updated natural Indonesian copywriting, and accessible keyboard navigation.
+ * Landing FAQ: the heading and a link to the full FAQ on the left, the six most asked questions
+ * on the right as a flat accordion separated by hairlines instead of boxed cards.
  *
- * @param props - Component properties.
+ * @param props - Optional wrapper classes.
  * @returns The rendered FAQ section.
  */
 export function HomeFaq({ className = '' }: HomeFaqProps) {
-  const containerRef = useRef<HTMLElement>(null);
-  const leftColRef = useRef<HTMLDivElement>(null);
-  const rightColRef = useRef<HTMLDivElement>(null);
-
-  useGSAP(
-    () => {
-      const matchMediaInstance = gsap.matchMedia();
-
-      matchMediaInstance.add('(prefers-reduced-motion: no-preference)', () => {
-        const timeline = gsap.timeline({
-          scrollTrigger: {
-            trigger: containerRef.current,
-            start: 'top 80%',
-            toggleActions: 'play none none none',
-          },
-          defaults: { ease: 'power3.out' },
-        });
-
-        if (leftColRef.current) {
-          timeline.from(leftColRef.current, {
-            x: -25,
-            autoAlpha: 0,
-            duration: 0.7,
-          });
-        }
-
-        if (rightColRef.current) {
-          const items = rightColRef.current.querySelectorAll('.faq-item');
-          timeline.from(
-            items,
-            {
-              y: 25,
-              autoAlpha: 0,
-              duration: 0.6,
-              stagger: 0.08,
-            },
-            '-=0.4'
-          );
-        }
-      });
-
-      return () => {
-        matchMediaInstance.revert();
-      };
-    },
-    { scope: containerRef }
-  );
-
-  const sectionClasses = `w-full max-w-5xl px-4 sm:px-6 py-16 sm:py-20 scroll-mt-20 ${className}`.trim();
+  const sectionClasses = `w-full scroll-mt-16 ${className}`.trim();
 
   return (
-    <section ref={containerRef} id="faq" className={sectionClasses}>
-      <div className="grid grid-cols-1 gap-8 sm:gap-12 text-left md:grid-cols-12">
-        {/* Left Side: Header & Info */}
-        <div ref={leftColRef} className="md:col-span-5 will-change-transform">
-          <SectionBadge className="mb-4">
-            {HOME_FAQ_HEADER.sectionPill}
-          </SectionBadge>
-          <h2 className="mb-2 sm:mb-3 font-heading font-bold text-2xl sm:text-3xl tracking-tight text-white">
+    <section id="faq" className={sectionClasses} aria-labelledby="faq-title">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-5 py-24 sm:px-8 lg:grid-cols-12 lg:gap-16 lg:py-32">
+        <motion.div
+          className="lg:col-span-5"
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.5 }}
+          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <h2 id="faq-title" className={LANDING_SECTION_TITLE_CLASS}>
             {HOME_FAQ_HEADER.title}
           </h2>
-          <p className="font-normal text-xs sm:text-sm leading-relaxed text-zinc-400">
-            {HOME_FAQ_HEADER.subtitle}
-          </p>
-          <div className="mt-4 sm:mt-6">
-            <Link
-              to="/faq"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-400 hover:text-rose-300 transition-colors"
-            >
-              <span>Baca FAQ lengkap dan aturan mainnya di sini</span>
-            </Link>
-          </div>
-        </div>
+          <p className={`mt-5 max-w-sm ${LANDING_SECTION_BODY_CLASS}`}>{HOME_FAQ_HEADER.subtitle}</p>
+          <Link
+            to="/faq"
+            className="group mt-8 inline-flex items-center gap-2 text-sm font-medium text-zinc-300 transition-colors hover:text-white"
+          >
+            {HOME_FAQ_HEADER.fullFaqLabel}
+            <ArrowRightIcon
+              className="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </Link>
+        </motion.div>
 
-        {/* Right Side: Clean Dark Accordion using shadcn/ui primitives */}
-        <div ref={rightColRef} className="space-y-3 md:col-span-7 will-change-transform">
-          <Accordion type="single" collapsible defaultValue="faq-1" className="space-y-3">
+        <motion.div
+          className="lg:col-span-7"
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
+        >
+          <Accordion type="single" collapsible defaultValue="faq-1" className="border-t border-white/[0.08]">
             {HOME_FAQS.map((faq) => (
               <AccordionItem
                 key={faq.id}
                 value={`faq-${faq.id}`}
-                className="faq-item overflow-hidden rounded-xl border border-white/10 bg-zinc-900/40 transition-colors hover:border-white/20 data-[state=open]:border-rose-500/30 border-b-0"
+                className="border-b border-white/[0.08] last:border-b"
               >
-                <AccordionTrigger className="px-4 sm:px-5 py-3.5 sm:py-4 text-left font-semibold text-xs sm:text-sm text-white transition-colors hover:text-rose-400 [&[data-state=open]]:text-rose-400 [&[data-state=open]>svg]:text-rose-400">
-                  <span className="pr-4">{faq.question}</span>
+                <AccordionTrigger className="gap-6 py-6 text-left text-base font-medium tracking-[-0.01em] text-zinc-200 hover:text-white data-[state=open]:text-white sm:text-[17px]">
+                  {faq.question}
                 </AccordionTrigger>
-
-                <AccordionContent className="px-4 sm:px-5 pb-3.5 sm:pb-4 font-normal text-xs sm:text-sm leading-relaxed text-zinc-400">
+                <AccordionContent className="max-w-2xl pb-6 text-[15px] leading-relaxed text-zinc-400">
                   {faq.answer}
                 </AccordionContent>
               </AccordionItem>
             ))}
           </Accordion>
-        </div>
+        </motion.div>
       </div>
     </section>
   );

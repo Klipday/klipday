@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router';
 import { KlipdayLogo } from '@/components';
-import { HOME_FOOTER_COLUMNS } from '../constants/home.constants';
+import { HOME_FOOTER_COLUMNS, HOME_FOOTER_TAGLINE } from '../constants/home.constants';
 import type { HomeFooterProps, NavLinkItem } from '../types';
 
 const FOOTER_LINK_CLASS =
@@ -47,6 +47,8 @@ function RenderFooterLink(link: NavLinkItem, isHomePage: boolean) {
 /**
  * Minimalist, edge-aligned 3-column dark footer shared across the landing page and public info pages.
  * Presents Klipday's brand summary alongside structured Platform, Bantuan, and Legal links.
+ * On the landing page it matches the wider landing grid and closes with an oversized wordmark;
+ * info pages keep their narrower reading width.
  *
  * @param props - Component properties including optional className.
  * @returns The rendered footer landmark element.
@@ -70,12 +72,13 @@ export function HomeFooter({ className = '' }: HomeFooterProps) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  const containerClass = isHomePage ? 'max-w-7xl px-5 sm:px-8' : 'max-w-5xl px-4 sm:px-6';
   const footerClasses =
-    `w-full border-t border-white/[0.08] bg-[#09090B] ${className}`.trim();
+    `w-full overflow-hidden border-t border-white/[0.08] bg-[#09090B] ${className}`.trim();
 
   return (
     <footer className={footerClasses}>
-      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+      <div className={`mx-auto ${containerClass}`}>
         <div className="grid grid-cols-1 gap-10 py-12 sm:py-16 md:grid-cols-12">
           {/* Brand Identity */}
           <div className="space-y-4 md:col-span-5">
@@ -89,9 +92,7 @@ export function HomeFooter({ className = '' }: HomeFooterProps) {
               </Link>
             </div>
 
-            <p className="max-w-xs text-sm leading-relaxed text-zinc-400">
-              Platform kolaborasi brand dan clipper untuk distribusi konten video pendek berbasis penayangan asli.
-            </p>
+            <p className="max-w-xs text-sm leading-relaxed text-zinc-400">{HOME_FOOTER_TAGLINE}</p>
           </div>
 
           {/* 3-Column Navigation Links */}
@@ -119,6 +120,15 @@ export function HomeFooter({ className = '' }: HomeFooterProps) {
           <p>&copy; {currentYear} Klipday. Seluruh hak cipta dilindungi.</p>
           <p>Klip everyday, cuan everyday.</p>
         </div>
+
+        {isHomePage ? (
+          <p
+            className="-mb-[0.2em] select-none text-[clamp(4.5rem,20vw,18rem)] font-medium leading-[0.85] tracking-[-0.06em] text-white/[0.04]"
+            aria-hidden="true"
+          >
+            Klipday<span className="text-[#E11D48]/40">.</span>
+          </p>
+        ) : null}
       </div>
     </footer>
   );

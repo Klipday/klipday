@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en" data-board-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Design directions</title>
+<!--
+  Taste directions board. Never edit this file per project.
+  The product's options live in directions.js (window.DIRECTIONS = {...}).
+  `python scripts/bundle.py directions <design-folder>` inlines it into one shareable directions.html.
+  Config reference: references/discovery-questions.md ("Directions board").
+-->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/fill/style.css" />
+<style>
+:root {
+  --b-font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --b-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+  --b-ease: cubic-bezier(.2, .8, .2, 1);
+}
+html[data-board-theme="light"] {
+  --b-bg: #f4f4f5; --b-panel: #ffffff; --b-raised: #fafafa; --b-border: #e4e4e7; --b-border-strong: #d4d4d8;
+  --b-text: #18181b; --b-muted: #63636b; --b-faint: #a1a1aa; --b-hover: rgba(24, 24, 27, .045); --b-active: rgba(24, 24, 27, .085);
+  --b-focus: #2563eb; --b-good: #15803d; --b-warn: #b45309; --b-bad: #dc2626;
+  --b-shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 12px 32px -16px rgba(0, 0, 0, .2);
+  color-scheme: light;
+}
+html[data-board-theme="dark"] {
+  --b-bg: #0c0c0e; --b-panel: #131316; --b-raised: #18181b; --b-border: #26262b; --b-border-strong: #3a3a42;
+  --b-text: #f4f4f5; --b-muted: #a1a1aa; --b-faint: #6b6b74; --b-hover: rgba(255, 255, 255, .05); --b-active: rgba(255, 255, 255, .095);
+  --b-focus: #60a5fa; --b-good: #4ade80; --b-warn: #fbbf24; --b-bad: #f87171;
+  --b-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 16px 40px -16px rgba(0, 0, 0, .75);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 14px/1.5 var(--b-font); color: var(--b-text); background: var(--b-bg); -webkit-font-smoothing: antialiased; transition: background-color .2s var(--b-ease); }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--b-focus); outline-offset: 2px; }
+[hidden] { display: none !important; }
+h2 { margin: 0; font-size: 20px; line-height: 1.25; letter-spacing: -.015em; font-weight: 650; }
+
+/* ---------- top bar ---------- */
+.b-top { position: sticky; top: 0; z-index: 10; min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 10px 20px; background: color-mix(in srgb, var(--b-panel) 86%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--b-border); }
+.b-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.b-mark { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--b-text); color: var(--b-panel); font-weight: 700; font-size: 13px; }
+.b-brand strong { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.b-brand span { color: var(--b-muted); white-space: nowrap; }
+.b-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.b-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--b-hover); }
+.b-seg button { height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--b-muted); font-weight: 500; white-space: nowrap; transition: background-color .15s, color .15s; }
+.b-seg button:hover { color: var(--b-text); }
+.b-seg button[aria-pressed="true"] { background: var(--b-panel); color: var(--b-text); box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 0 0 1px var(--b-border); }
+
+/* ---------- page ---------- */
+.b-main { max-width: 1380px; margin: 0 auto; padding: 44px 24px 96px; display: grid; gap: 48px; }
+.b-intro { display: grid; gap: 12px; max-width: 780px; }
+.b-eyebrow { margin: 0; color: var(--b-muted); font-weight: 600; font-size: 12.5px; letter-spacing: .03em; }
+.b-intro h1 { margin: 0; font-size: clamp(28px, 3.4vw, 40px); line-height: 1.08; letter-spacing: -.03em; font-weight: 700; text-wrap: balance; }
+.b-lead { margin: 0; color: var(--b-muted); font-size: 15px; line-height: 1.6; max-width: 64ch; }
+.b-how { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 0; padding: 0; list-style: none; }
+.b-how li { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px 0 6px; border-radius: 16px; background: var(--b-panel); border: 1px solid var(--b-border); color: var(--b-muted); font-size: 13px; }
+.b-how b { width: 22px; height: 22px; border-radius: 11px; display: grid; place-items: center; background: var(--b-hover); color: var(--b-text); font-size: 11.5px; }
+.b-issues { border: 1px solid color-mix(in srgb, var(--b-warn) 40%, var(--b-border)); border-radius: 12px; background: color-mix(in srgb, var(--b-warn) 7%, var(--b-panel)); padding: 12px 16px; }
+.b-issues summary { cursor: pointer; font-weight: 600; color: var(--b-warn); }
+.b-issues.has-errors { border-color: color-mix(in srgb, var(--b-bad) 40%, var(--b-border)); background: color-mix(in srgb, var(--b-bad) 6%, var(--b-panel)); }
+.b-issues.has-errors summary { color: var(--b-bad); }
+.b-issues ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 4px; font-family: var(--b-mono); font-size: 12px; }
+
+/* ---------- direction cards ---------- */
+.b-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; align-items: start; }
+.b-card { min-width: 0; display: flex; flex-direction: column; background: var(--b-panel); border: 1px solid var(--b-border); border-radius: 20px; overflow: hidden; box-shadow: var(--b-shadow); }
+.b-card.is-rec { box-shadow: 0 0 0 2px var(--b-text), var(--b-shadow); border-color: transparent; }
+.b-stage { position: relative; overflow: hidden; background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--d-primary) 16%, var(--d-bg)), var(--d-bg) 70%); border-bottom: 1px solid var(--b-border); }
+.b-stage.is-mobile { height: 560px; }
+.b-stage.is-web { aspect-ratio: 16 / 11; }
+.b-stage[data-open] { cursor: zoom-in; }
+.b-stage[data-open]::after { content: attr(data-open); position: absolute; right: 12px; bottom: 12px; height: 26px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 13px; background: rgba(0, 0, 0, .62); color: #fff; font-size: 12px; font-weight: 500; opacity: 0; transform: translateY(4px); transition: opacity .2s var(--b-ease), transform .2s var(--b-ease); pointer-events: none; }
+.b-stage[data-open]:hover::after, .b-stage[data-open]:focus-visible::after { opacity: 1; transform: none; }
+.d-fit { position: absolute; left: 50%; top: 50%; transform-origin: center center; }
+.b-body { display: grid; gap: 18px; padding: 20px 20px 22px; }
+.b-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.b-letter { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: 15px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
+.b-letter.is-sm { width: 24px; height: 24px; border-radius: 7px; font-size: 12px; }
+.b-name { min-width: 0; font-size: 18px; font-weight: 650; letter-spacing: -.015em; }
+.b-tag { margin-left: auto; flex: none; height: 24px; padding: 0 9px; display: inline-flex; align-items: center; gap: 5px; border-radius: 12px; background: var(--b-text); color: var(--b-panel); font-size: 12px; font-weight: 600; }
+.b-tagline { margin: -8px 0 0; color: var(--b-muted); line-height: 1.55; }
+.b-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.b-chip { height: 24px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 12px; background: var(--b-hover); color: var(--b-text); font-size: 12px; font-weight: 500; }
+.b-swatches { display: flex; gap: 6px; }
+.b-sw { position: relative; flex: 1; min-width: 0; height: 40px; padding: 0; border-radius: 10px; border: 1px solid var(--b-border); background: var(--sw); transition: transform .15s var(--b-ease); }
+.b-sw:hover { transform: translateY(-2px); }
+.b-sw:hover::after { content: attr(data-label); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: 3px 7px; border-radius: 6px; background: var(--b-text); color: var(--b-panel); font: 11px/1.4 var(--b-mono); white-space: nowrap; pointer-events: none; z-index: 2; }
+.b-type { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; padding: 12px 14px; border-radius: 12px; background: var(--b-raised); border: 1px solid var(--b-border); }
+.b-aa { font-size: 40px; line-height: 1; font-family: var(--d-display); font-weight: var(--d-hw); letter-spacing: var(--d-ht); }
+.b-type-names { display: grid; gap: 2px; min-width: 0; }
+.b-type-names b { font-weight: 600; font-size: 13.5px; }
+.b-type-names span { color: var(--b-muted); font-size: 13px; font-family: var(--d-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.b-fact { min-width: 0; display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--b-raised); border: 1px solid var(--b-border); }
+.b-fact small { color: var(--b-muted); font-size: 11.5px; }
+.b-fact b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b-fact b.is-good { color: var(--b-good); }
+.b-fact b.is-warn { color: var(--b-warn); }
+.b-fact b.is-bad { color: var(--b-bad); }
+.b-sub { margin: 0 0 6px; color: var(--b-muted); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.b-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.b-list li { display: flex; gap: 8px; line-height: 1.5; }
+.b-list i { flex: none; margin-top: 3px; font-size: 14px; }
+.b-list.is-pro i { color: var(--b-good); }
+.b-list.is-con i { color: var(--b-warn); }
+.b-refs { display: flex; flex-wrap: wrap; gap: 6px; }
+.b-ref { height: 26px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; border: 1px solid var(--b-border); color: var(--b-text); font-size: 12.5px; font-weight: 500; }
+.b-pick { height: 42px; padding: 0 16px; border: 0; border-radius: 11px; background: var(--b-text); color: var(--b-panel); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: transform .15s var(--b-ease), opacity .15s; }
+.b-pick:hover { opacity: .9; }
+.b-pick:active { transform: scale(.98); }
+
+/* ---------- focus view ---------- */
+.b-focus { display: grid; gap: 16px; }
+.b-focus-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.b-icon-btn { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--b-border); background: var(--b-panel); font-size: 16px; }
+.b-icon-btn:hover { background: var(--b-raised); }
+.b-card.is-focus { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); }
+.b-card.is-focus .b-stage { border-bottom: 0; border-right: 1px solid var(--b-border); }
+.b-card.is-focus .b-stage.is-mobile { height: 760px; }
+.b-card.is-focus .b-stage.is-web { aspect-ratio: auto; min-height: 600px; }
+.b-card.is-focus .b-body { align-content: start; padding: 28px; }
+
+/* ---------- mix ---------- */
+.b-mix { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 24px; align-items: center; padding: 28px; border-radius: 20px; background: var(--b-panel); border: 1px solid var(--b-border); }
+.b-mix-controls { display: grid; gap: 14px; align-content: start; }
+.b-mix-rows { display: grid; gap: 10px; margin-top: 4px; }
+.b-mix-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.b-mix-row > span { font-weight: 600; }
+.b-mix-summary { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--b-raised); border: 1px dashed var(--b-border-strong); color: var(--b-text); }
+.b-mix-preview { border-radius: 16px; overflow: hidden; border: 1px solid var(--b-border); }
+.b-mix-preview .b-stage { border-bottom: 0; }
+.b-mix-preview .b-stage.is-mobile { height: 520px; }
+
+/* ---------- compare ---------- */
+.b-compare { display: grid; gap: 16px; }
+.b-table-wrap { overflow-x: auto; border-radius: 16px; border: 1px solid var(--b-border); background: var(--b-panel); }
+.b-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.b-table th, .b-table td { padding: 12px 16px; text-align: left; vertical-align: top; border-top: 1px solid var(--b-border); }
+.b-table thead th { border-top: 0; background: var(--b-raised); font-weight: 600; white-space: nowrap; }
+.b-table thead th .b-letter { display: inline-grid; vertical-align: middle; margin-right: 6px; }
+.b-table tbody th { width: 120px; color: var(--b-muted); font-weight: 500; white-space: nowrap; }
+.b-mini { display: inline-flex; gap: 3px; }
+.b-mini span { width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--b-border); background: var(--sw); }
+.b-foot { margin: 0; color: var(--b-muted); text-align: center; }
+.b-toast { position: fixed; left: 50%; bottom: 24px; z-index: 30; max-width: min(560px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 12px; background: var(--b-text); color: var(--b-panel); font-weight: 500; box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .45); opacity: 0; transform: translate(-50%, 12px); pointer-events: none; transition: opacity .2s var(--b-ease), transform .2s var(--b-ease); }
+.b-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+.b-empty { max-width: 620px; margin: 12vh auto; padding: 0 24px; }
+
+@media (max-width: 980px) {
+  .b-card.is-focus, .b-mix { grid-template-columns: minmax(0, 1fr); }
+  .b-card.is-focus .b-stage { border-right: 0; border-bottom: 1px solid var(--b-border); }
+  .b-card.is-focus .b-stage.is-mobile { height: 620px; }
+  .b-card.is-focus .b-stage.is-web { min-height: 0; aspect-ratio: 16 / 11; }
+}
+
+/* ======================================================================
+   SAMPLE SCREEN: one screen, styled by each direction's --d-* variables
+   ====================================================================== */
+.d-phone { position: relative; width: 340px; height: 700px; display: flex; flex-direction: column; overflow: hidden; border-radius: 50px; background: var(--d-bg); color: var(--d-text); font-family: var(--d-body); box-shadow: 0 0 0 9px #111214, 0 0 0 10px #34353a, 0 40px 70px -24px rgba(0, 0, 0, .5); }
+.d-island { position: absolute; top: 11px; left: 50%; z-index: 3; width: 100px; height: 29px; border-radius: 15px; background: #000; transform: translateX(-50%); }
+.d-status { flex: none; height: 52px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 30px 7px 36px; font: 600 15px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.d-status span { display: flex; gap: 5px; font-size: 15px; }
+.d-screen { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: calc(13px * var(--d-k)); padding: calc(14px * var(--d-k)) 20px 14px; }
+.d-screen > * { flex-shrink: 0; }
+.d-screen > .d-list { flex-shrink: 1; min-height: 0; overflow: hidden; }
+.d-greet { color: var(--d-muted); font-size: 14px; font-weight: 500; }
+.d-title { margin-top: calc(-10px * var(--d-k)); font-family: var(--d-display); font-weight: var(--d-hw); letter-spacing: var(--d-ht); font-size: 29px; line-height: 1.12; }
+.d-card { background: var(--d-surface); border-radius: var(--d-r); box-shadow: var(--d-card-shadow); border: 1px solid var(--d-card-border); }
+.d-hero { display: grid; gap: 3px; padding: calc(16px * var(--d-k)) 18px; }
+.d-label { color: var(--d-muted); font-size: 13px; font-weight: 500; }
+.d-metric { font-family: var(--d-num); font-weight: var(--d-hw); letter-spacing: var(--d-ht); font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.d-note { display: flex; align-items: center; gap: 5px; color: var(--d-positive); font-size: 13px; font-weight: 600; }
+.d-bars { height: 40px; display: flex; align-items: flex-end; gap: 6px; margin-top: 8px; }
+.d-bars span { flex: 1; min-height: 6px; border-radius: min(var(--d-r), 6px) min(var(--d-r), 6px) 2px 2px; background: color-mix(in srgb, var(--d-primary) 24%, var(--d-surface)); }
+.d-bars span.is-now { background: var(--d-primary); }
+.d-section { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-family: var(--d-display); font-weight: var(--d-hw); letter-spacing: var(--d-ht); font-size: 17px; }
+.d-section em { font: 600 13px var(--d-body); font-style: normal; letter-spacing: 0; color: var(--d-primary); }
+.d-list { padding: 2px 0; }
+.d-item { display: flex; align-items: center; gap: 12px; padding: calc(10px * var(--d-k)) 16px; }
+.d-item + .d-item { border-top: 1px solid var(--d-border); }
+.d-ico { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: min(var(--d-r), 12px); background: color-mix(in srgb, var(--d-primary) 13%, var(--d-surface)); color: var(--d-primary); font-size: 19px; }
+.d-item-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.d-item-text b { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d-item-text small { color: var(--d-muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d-val { flex: none; font-family: var(--d-num); font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; }
+.d-val.is-positive { color: var(--d-positive); }
+.d-val.is-negative { color: var(--d-negative); }
+.d-val.is-muted { color: var(--d-muted); }
+.d-cta { flex-shrink: 0; height: calc(46px * var(--d-k)); min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: auto; border-radius: var(--d-btn-r); background: var(--d-primary); color: var(--d-on-primary); font: 600 16px/1 var(--d-body); }
+.d-tabbar { flex: none; display: flex; justify-content: space-around; padding: 10px 12px 28px; background: var(--d-surface); border-top: 1px solid var(--d-border); }
+.d-tab { display: grid; justify-items: center; gap: 3px; color: var(--d-muted); font-size: 11px; font-weight: 600; }
+.d-tab i { font-size: 23px; }
+.d-tab.is-on { color: var(--d-primary); }
+.d-home { position: absolute; bottom: 8px; left: 50%; width: 120px; height: 5px; border-radius: 3px; background: var(--d-text); transform: translateX(-50%); }
+
+.d-browser { width: 1000px; height: 640px; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: var(--d-bg); color: var(--d-text); font-family: var(--d-body); box-shadow: 0 0 0 1px rgba(0, 0, 0, .1), 0 40px 70px -28px rgba(0, 0, 0, .45); }
+.d-chrome { flex: none; height: 40px; display: flex; align-items: center; gap: 14px; padding: 0 14px; background: color-mix(in srgb, var(--d-surface) 70%, var(--d-bg)); border-bottom: 1px solid var(--d-border); }
+.d-dots { display: flex; gap: 7px; }
+.d-dots i { width: 11px; height: 11px; border-radius: 50%; background: #ff5f57; }
+.d-dots i:nth-child(2) { background: #febc2e; }
+.d-dots i:nth-child(3) { background: #28c840; }
+.d-url { flex: 1; max-width: 420px; height: 26px; margin: 0 auto; display: grid; place-items: center; border-radius: 7px; background: var(--d-bg); color: var(--d-muted); font-size: 12px; }
+.d-web { flex: 1; min-height: 0; display: grid; grid-template-columns: 210px minmax(0, 1fr); }
+.d-side { display: flex; flex-direction: column; gap: 4px; padding: 18px 12px; background: var(--d-surface); border-right: 1px solid var(--d-border); }
+.d-logo { display: flex; align-items: center; gap: 9px; padding: 0 8px 14px; font-family: var(--d-display); font-weight: var(--d-hw); letter-spacing: var(--d-ht); font-size: 16px; }
+.d-mark { width: 26px; height: 26px; display: grid; place-items: center; border-radius: min(var(--d-r), 8px); background: var(--d-primary); color: var(--d-on-primary); font-size: 13px; }
+.d-nav { height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: min(var(--d-r), 8px); color: var(--d-muted); font-size: 13.5px; font-weight: 500; }
+.d-nav i { font-size: 17px; }
+.d-nav.is-on { background: color-mix(in srgb, var(--d-primary) 12%, var(--d-surface)); color: var(--d-primary); }
+.d-main { min-width: 0; overflow: hidden; display: flex; flex-direction: column; gap: calc(18px * var(--d-k)); padding: calc(26px * var(--d-k)) 30px; }
+.d-main > * { flex-shrink: 0; }
+.d-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.d-head .d-title { margin: 2px 0 0; font-size: 28px; }
+.d-head .d-cta { height: 38px; min-height: 0; margin: 0; padding: 0 16px; font-size: 14px; }
+.d-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.d-kpi { display: grid; gap: 4px; padding: calc(16px * var(--d-k)) 18px; }
+.d-kpi .d-metric { font-size: 25px; }
+.d-table { padding: calc(14px * var(--d-k)) 0 4px; }
+.d-table .d-section { padding: 0 18px 10px; }
+.d-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: calc(10px * var(--d-k)) 18px; border-top: 1px solid var(--d-border); font-size: 13.5px; }
+.d-row .d-ico { width: 32px; height: 32px; font-size: 16px; }
+.d-row .d-item-text b { font-size: 14px; }
+.d-badge { height: 22px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: min(var(--d-btn-r), 11px); background: color-mix(in srgb, var(--d-primary) 12%, var(--d-surface)); color: var(--d-primary); font-size: 12px; font-weight: 600; }
+.d-badge.is-positive { background: color-mix(in srgb, var(--d-positive) 14%, var(--d-surface)); color: var(--d-positive); }
+.d-badge.is-negative { background: color-mix(in srgb, var(--d-negative) 14%, var(--d-surface)); color: var(--d-negative); }
+.d-badge.is-muted { background: color-mix(in srgb, var(--d-text) 7%, var(--d-surface)); color: var(--d-muted); }
+</style>
+</head>
+<body>
+<header class="b-top">
+  <div class="b-brand"><span class="b-mark" id="b-mark">D</span><strong id="b-product">Product</strong><span id="b-kicker">Design directions</span></div>
+  <div class="b-actions" id="b-actions"></div>
+</header>
+<main class="b-main" id="b-main">
+  <section class="b-intro">
+    <p class="b-eyebrow" id="b-eyebrow"></p>
+    <h1 id="b-question"></h1>
+    <p class="b-lead" id="b-lead"></p>
+    <ol class="b-how" id="b-how"></ol>
+  </section>
+  <details class="b-issues" id="b-issues" hidden></details>
+  <section class="b-grid" id="b-grid" aria-label="Directions"></section>
+  <section class="b-focus" id="b-focus" aria-label="Direction detail" hidden></section>
+  <section class="b-mix" id="b-mix" aria-label="Mix your own"></section>
+  <section class="b-compare" id="b-compare" aria-label="Comparison"></section>
+  <p class="b-foot" id="b-foot"></p>
+</main>
+<div class="b-toast" id="b-toast" role="status" aria-live="polite"></div>
+
+<!-- DIRECTIONS:JS -->
+<script id="directions-js">
+/* Klipday visual directions board (Phase 3).
+   All three directions preserve Klipday's signature Crimson (#E11D48) brand color
+   while differing clearly in atmosphere, neutral temperature, typography, density, and shape. */
+window.DIRECTIONS = {
+  product: "Klipday",
+  platform: "web",
+  fonts: [
+    "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap",
+  ],
+  labels: {
+    question: "Which visual direction fits the redesigned Klipday platform best?",
+  },
+
+  sample: {
+    url: "app.klipday.com/creator-dashboard",
+    greeting: "Sinkronisasi views terakhir 00:00 WIB",
+    title: "Ringkasan Kreator",
+    metricLabel: "Total Views Terverifikasi",
+    metric: "482.600",
+    metricNote: "Naik 18% minggu ini",
+    kpis: [
+      { label: "Total Pendapatan", value: "Rp2.413.000", note: "Dari 14 klip disetujui" },
+      { label: "Saldo Siap Tarik", value: "Rp685.000", note: "Minimal tarik Rp50.000" },
+    ],
+    listTitle: "Kampanye Aktif & Submisi Terbaru",
+    items: [
+      {
+        icon: "film-strip",
+        name: "Kopi Kenangan Oat Series",
+        meta: "Tarif Rp5.000 per 1K views, sisa budget 68%",
+        badge: "Disetujui",
+        amount: "Rp840.000",
+        tone: "positive",
+      },
+      {
+        icon: "sparkle",
+        name: "Skintific Barrier Gel 30s",
+        meta: "Tarif Rp4.500 per 1K views, sisa budget 41%",
+        badge: "Menunggu Review",
+        amount: "112K views",
+        tone: "muted",
+      },
+      {
+        icon: "lightning",
+        name: "Erigo Streetwear Drop Q4",
+        meta: "Tarif Rp6.000 per 1K views, sisa budget 14%",
+        badge: "Hampir Habis",
+        amount: "Rp510.000",
+      },
+      {
+        icon: "wallet",
+        name: "Penarikan ke BCA (Utama)",
+        meta: "Diverifikasi admin, masuk hari ini",
+        badge: "Selesai",
+        amount: "Rp450.000",
+        tone: "positive",
+      },
+    ],
+    cta: "Cari Kampanye",
+    nav: [
+      { icon: "squares-four", label: "Dashboard" },
+      { icon: "compass", label: "Kampanye" },
+      { icon: "video-camera", label: "Submisi Saya" },
+      { icon: "wallet", label: "Dompet" },
+      { icon: "user-circle", label: "Profil & KYC" },
+    ],
+  },
+
+  directions: [
+    {
+      id: "studio-slate",
+      name: "Studio Slate",
+      recommended: true,
+      tagline:
+        "Calm layered charcoal and crisp white with hairline structure. Signature Klipday crimson drives only primary actions and active progress.",
+      mood: ["clean", "trustworthy", "focused"],
+      bestFor: "Both UMKM brands locking escrow and clippers tracking daily views and payouts",
+      refs: [
+        { name: "Linear", file: "designs/linear.design.md" },
+        { name: "Stripe", file: "designs/stripe.design.md" },
+      ],
+      colors: {
+        background: "#F6F7F9",
+        surface: "#FFFFFF",
+        text: "#111318",
+        "text-muted": "#555B66",
+        border: "#E2E5EC",
+        primary: "#E11D48",
+        "on-primary": "#FFFFFF",
+        accent: "#BE123C",
+        positive: "#0F766E",
+        negative: "#B91C1C",
+      },
+      dark: {
+        background: "#0A0A0D",
+        surface: "#121318",
+        text: "#F4F5F7",
+        "text-muted": "#9CA3AF",
+        border: "#23252E",
+        primary: "#E11D48",
+        "on-primary": "#FFFFFF",
+        accent: "#FB7185",
+        positive: "#34D399",
+        negative: "#F87171",
+      },
+      fonts: {
+        display: "'Plus Jakarta Sans', sans-serif",
+        body: "'Inter', sans-serif",
+      },
+      headingWeight: 600,
+      headingTracking: "-0.025em",
+      radius: 12,
+      buttonRadius: 10,
+      density: "balanced",
+      elevation: "outline",
+      pros: [
+        "Instant financial trust for brands while staying fast and familiar for creators",
+        "Layered charcoal dark mode removes pure-black glare and fixes primary contrast",
+        "Scales effortlessly across marketplace cards, review queues, and ledger tables",
+      ],
+      cons: [
+        "Deliberately quiet chrome relies on real video thumbnails and crisp copy for energy",
+      ],
+    },
+    {
+      id: "editorial-precision",
+      name: "Editorial Precision",
+      tagline:
+        "Stark architectural monochrome with sharp corners, tighter data density, and surgical Klipday crimson strictly on conversion actions.",
+      mood: ["minimal", "sharp", "high-density"],
+      bestFor: "Power clippers and agency managers who want maximum data per screen",
+      refs: [
+        { name: "Vercel", file: "designs/vercel.design.md" },
+        { name: "Stripe", file: "designs/stripe.design.md" },
+      ],
+      colors: {
+        background: "#FAFAFA",
+        surface: "#FFFFFF",
+        text: "#141416",
+        "text-muted": "#5C5C66",
+        border: "#E6E6EA",
+        primary: "#D91B45",
+        "on-primary": "#FFFFFF",
+        accent: "#141416",
+        positive: "#15803D",
+        negative: "#B91C1C",
+      },
+      dark: {
+        background: "#09090B",
+        surface: "#111114",
+        text: "#FAFAFA",
+        "text-muted": "#A1A1AA",
+        border: "#26262B",
+        primary: "#D91B45",
+        "on-primary": "#FFFFFF",
+        accent: "#F4F4F5",
+        positive: "#4ADE80",
+        negative: "#F87171",
+      },
+      fonts: {
+        display: "'Inter', sans-serif",
+        body: "'Inter', sans-serif",
+      },
+      headingWeight: 600,
+      headingTracking: "-0.03em",
+      radius: 8,
+      buttonRadius: 6,
+      density: "compact",
+      elevation: "outline",
+      pros: [
+        "Maximum scannable density for tables, review queues, and multi-campaign tracking",
+        "Zero decorative noise; every pixel serves clarity and speed",
+      ],
+      cons: [
+        "Compact spacing can feel utilitarian or strict for first-time teenage clippers",
+        "Single-family Inter feels more developer tool than creator marketplace",
+      ],
+    },
+    {
+      id: "creator-gallery",
+      name: "Creator Gallery",
+      tagline:
+        "Warm neutral canvas with generous breathing room, soft 16px cards, pill CTAs, and familiar Outfit display type paired with Klipday crimson.",
+      mood: ["warm", "approachable", "visual-first"],
+      bestFor: "Discovery-first creator browsing and welcoming first-time UMKM brands",
+      refs: [
+        { name: "Airbnb", file: "designs/airbnb.design.md" },
+        { name: "Linear", file: "designs/linear.design.md" },
+      ],
+      colors: {
+        background: "#F8F7F5",
+        surface: "#FFFFFF",
+        text: "#181615",
+        "text-muted": "#5F5955",
+        border: "#E7E3DF",
+        primary: "#E11D48",
+        "on-primary": "#FFFFFF",
+        accent: "#9F1239",
+        positive: "#0D7A5F",
+        negative: "#C2272D",
+      },
+      dark: {
+        background: "#0F0D0E",
+        surface: "#181517",
+        text: "#F7F5F4",
+        "text-muted": "#A8A09C",
+        border: "#2D2729",
+        primary: "#E11D48",
+        "on-primary": "#FFFFFF",
+        accent: "#FDA4AF",
+        positive: "#34D399",
+        negative: "#F87171",
+      },
+      fonts: {
+        display: "'Outfit', sans-serif",
+        body: "'Inter', sans-serif",
+      },
+      headingWeight: 600,
+      headingTracking: "-0.02em",
+      radius: 16,
+      buttonRadius: 999,
+      density: "airy",
+      elevation: "soft",
+      pros: [
+        "Most welcoming marketplace feel; preserves Klipday's existing Outfit headline personality",
+        "Soft surfaces and pill buttons make campaign discovery feel effortless and modern",
+      ],
+      cons: [
+        "Airier spacing fits fewer rows per viewport on dense wallet and review screens",
+        "Warm stone tones feel slightly softer than a pure fintech ledger",
+      ],
+    },
+  ],
+};
+
+</script>
+<!-- /DIRECTIONS:JS -->
+
+<script id="b-board-js">
+(() => {
+  "use strict";
+  const D = window.DIRECTIONS;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fill = (tpl, map) => String(tpl).replace(/\{(\w+)\}/g, (_, k) => map[k] ?? "");
+  const issues = [];
+  const issue = (level, msg) => issues.push({ level, msg });
+  const report = (n) => {
+    const errors = issues.filter((i) => i.level === "error").length;
+    window.__DIRECTIONS_REPORT__ = { directions: n, errors, warnings: issues.length - errors, issues };
+    console[errors ? "error" : issues.length ? "warn" : "log"](`[directions] ${n} directions, ${errors} errors, ${issues.length - errors} warnings`);
+    return errors;
+  };
+
+  if (!D || !Array.isArray(D.directions) || !D.directions.length) {
+    issue("error", "window.DIRECTIONS is missing or has no directions");
+    $("#b-main").innerHTML = `<div class="b-empty"><h1>No directions yet</h1><p class="b-lead">directions.js must assign <code>window.DIRECTIONS = { product, platform, sample, directions: [...] }</code>. See references/discovery-questions.md in the taste skill.</p></div>`;
+    report(0);
+    return;
+  }
+
+  /* ---------- labels (override any of them with DIRECTIONS.labels, e.g. in the user's language) ---------- */
+  const product = D.product || "this product";
+  const L = Object.assign({
+    kicker: "Design directions",
+    eyebrow: "Pick a direction",
+    question: `Which direction feels right for ${product}?`,
+    lead: "Each card shows the same screen, styled a different way. Go with your gut: which one would you trust and want to open every day? Nothing is final; you will see the full design next.",
+    how: ["Look at each screen", "Try Light and Dark", "Copy your pick into the chat"],
+    recommended: "Recommended",
+    why: "Why it works",
+    watch: "Watch out",
+    builtFrom: "Built from",
+    pick: "Copy my pick",
+    pickText: "I pick direction {letter} ({name}).",
+    copied: "Copied. Paste it in the chat:",
+    copyFailed: "Copy this into the chat:",
+    open: "Click to enlarge",
+    mixTitle: "Mix your own",
+    mixLead: "Like the colors of one and the fonts of another? Combine them and see the result.",
+    colors: "Colors", fonts: "Fonts", shape: "Shape",
+    mixText: "My mix: colors from {colors}, fonts from {fonts}, shape from {shape}.",
+    copyMix: "Copy this mix",
+    compare: "Side by side",
+    feel: "Feel", palette: "Palette", corners: "Corners", density: "Spacing", readability: "Readability", bestFor: "Best for",
+    light: "Light", dark: "Dark", grid: "All", focus: "One at a time", phone: "Phone", web: "Web",
+    foot: "Not sure? Take the recommended one. Colors, fonts and details can still change after you see the full mockup.",
+    seeAll: "See all",
+    densityNames: { airy: "Airy", balanced: "Balanced", compact: "Compact" },
+    cornerNames: { sharp: "Sharp", soft: "Soft", rounded: "Rounded", round: "Very round" },
+    noDark: "This direction has no dark version yet",
+  }, D.labels || {});
+
+  /* ---------- color math ---------- */
+  const hexRgb = (hex) => {
+    const m = String(hex || "").trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i); if (!m) return null;
+    let h = m[1]; if (h.length === 3) h = [...h].map((c) => c + c).join("");
+    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  };
+  const lum = (rgb) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]); };
+  const contrast = (a, b) => { const A = hexRgb(a), B = hexRgb(b); if (!A || !B) return null; const x = lum(A), y = lum(B); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+
+  /* ---------- normalize ---------- */
+  const LETTERS = "ABCDEFGH";
+  const REQUIRED = ["background", "surface", "text", "text-muted", "border", "primary", "on-primary"];
+  const PLATFORMS = (Array.isArray(D.platform) ? D.platform : [D.platform || "mobile"]).filter((p) => p === "mobile" || p === "web");
+  if (!PLATFORMS.length) PLATFORMS.push("mobile");
+  const dirs = D.directions.map((d, i) => ({
+    ...d,
+    letter: LETTERS[i] || String(i + 1),
+    name: d.name || `Direction ${LETTERS[i] || i + 1}`,
+    colors: d.colors || {}, fonts: d.fonts || {},
+    mood: d.mood || [], pros: d.pros || [], cons: d.cons || [],
+    refs: (d.refs || []).map((r) => (typeof r === "string" ? { name: r } : r)),
+  }));
+  const rec = Math.max(0, dirs.findIndex((d) => d.recommended));
+  const S = { theme: D.theme === "dark" ? "dark" : "light", view: "grid", focus: rec, platform: PLATFORMS[0], mix: { colors: rec, fonts: rec, shape: rec } };
+  const palette = (d, theme) => (theme === "dark" && d.dark ? { ...d.colors, ...d.dark } : d.colors);
+  const fontName = (stack) => String(stack || "").split(",")[0].replace(/["']/g, "").trim() || "System";
+  const cornerName = (r) => { r = Number.isFinite(+r) ? +r : 12; const n = L.cornerNames; return `${r <= 4 ? n.sharp : r <= 10 ? n.soft : r <= 18 ? n.rounded : n.round}, ${r}px`; };
+  const densityName = (d) => L.densityNames[d] || L.densityNames.balanced;
+
+  for (const href of D.fonts || []) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); }
+
+  /* ---------- diagnostics ---------- */
+  if (dirs.length < 2) issue("warn", "Show 2 or 3 directions so there is a real choice");
+  if (dirs.length > 4) issue("warn", `${dirs.length} directions is a lot for a first-time chooser; 3 is the sweet spot`);
+  if (dirs.filter((d) => d.recommended).length !== 1) issue("warn", "Mark exactly one direction recommended: true, so a chooser who is unsure has a default");
+  if (!D.sample) issue("warn", "No DIRECTIONS.sample: the cards show placeholder content. Use the product's real first screen.");
+  for (const d of dirs) {
+    const tag = `${d.letter} (${d.name})`;
+    const miss = REQUIRED.filter((k) => !d.colors[k]);
+    if (miss.length) issue("error", `${tag}: missing colors ${miss.join(", ")}`);
+    for (const [k, v] of Object.entries({ ...d.colors, ...(d.dark || {}) })) if (!hexRgb(v)) issue("warn", `${tag}: ${k} = ${v} is not #RRGGBB, so contrast cannot be checked`);
+    if (d.dark) { const dm = REQUIRED.filter((k) => !d.dark[k]); if (dm.length) issue("warn", `${tag}: dark palette is missing ${dm.join(", ")} (light values are used)`); }
+    for (const th of d.dark ? ["light", "dark"] : ["light"]) {
+      const p = palette(d, th);
+      for (const [f, b] of [["text", "background"], ["text", "surface"], ["text-muted", "surface"], ["on-primary", "primary"]]) {
+        const r = contrast(p[f], p[b]);
+        if (r != null && r < 4.5) issue(r < 3 ? "error" : "warn", `${tag}: ${f} on ${b} is ${r.toFixed(2)}:1 in ${th} mode (needs 4.5:1)`);
+      }
+    }
+    if (!d.fonts.body && !d.fonts.display) issue("warn", `${tag}: no fonts`);
+    if (!d.tagline) issue("warn", `${tag}: no tagline`);
+    if (!d.pros.length) issue("warn", `${tag}: no pros`);
+    if (!d.cons.length) issue("warn", `${tag}: no "watch out" items. Every direction has a trade-off; say it.`);
+  }
+  if (/[—–]/.test(JSON.stringify(D))) issue("warn", "Em or en dash in the copy");
+
+  /* ---------- sample content ---------- */
+  const SAMPLE = Object.assign({
+    greeting: "Good morning", title: product, metricLabel: "This week", metric: "1,284", metricNote: "Up 12% on last week",
+    bars: [4, 6, 5, 8, 6, 9, 7], listTitle: "Recent",
+    items: [{ icon: "star", name: "Item one", meta: "Today", value: "12" }, { icon: "heart", name: "Item two", meta: "Yesterday", value: "8" }, { icon: "bookmark", name: "Item three", meta: "Monday", value: "5" }],
+    cta: "Get started", nav: [{ icon: "house", label: "Home" }, { icon: "chart-bar", label: "Stats" }, { icon: "user-circle", label: "Profile" }],
+    url: "app.example", kpis: [],
+  }, D.sample || {});
+  const ico = (name, weight) => `<i class="${weight === "fill" ? "ph-fill" : "ph"} ph-${esc(name)}" aria-hidden="true"></i>`;
+  const tone = (t) => (t === "positive" || t === "negative" || t === "muted" ? `is-${t}` : "");
+
+  function phone() {
+    const s = SAMPLE, max = Math.max(...s.bars, 1);
+    return `<div class="d-phone"><div class="d-island"></div>
+      <div class="d-status"><b>9:41</b><span>${ico("cell-signal-full", "fill")}${ico("wifi-high", "fill")}${ico("battery-full", "fill")}</span></div>
+      <div class="d-screen">
+        <div class="d-greet">${esc(s.greeting)}</div>
+        <div class="d-title">${esc(s.title)}</div>
+        <div class="d-card d-hero">
+          <div class="d-label">${esc(s.metricLabel)}</div>
+          <div class="d-metric">${esc(s.metric)}</div>
+          <div class="d-note">${ico("trend-up", "fill")}${esc(s.metricNote)}</div>
+          <div class="d-bars">${s.bars.map((v, i) => `<span class="${i === s.bars.length - 1 ? "is-now" : ""}" style="height:${Math.round((v / max) * 100)}%"></span>`).join("")}</div>
+        </div>
+        <div class="d-section"><span>${esc(s.listTitle)}</span><em>${esc(L.seeAll)}</em></div>
+        <div class="d-card d-list">${s.items.slice(0, 3).map((it) => `<div class="d-item"><span class="d-ico">${ico(it.icon || "circle")}</span><span class="d-item-text"><b>${esc(it.name)}</b><small>${esc(it.meta)}</small></span><span class="d-val ${tone(it.tone)}">${esc(it.value)}</span></div>`).join("")}</div>
+        <span class="d-cta">${esc(s.cta)}</span>
+      </div>
+      <div class="d-tabbar">${s.nav.slice(0, 5).map((n, i) => `<span class="d-tab ${i === 0 ? "is-on" : ""}">${ico(n.icon, i === 0 ? "fill" : "")}${esc(n.label)}</span>`).join("")}</div>
+      <div class="d-home"></div></div>`;
+  }
+  function web() {
+    const s = SAMPLE;
+    const kpis = [{ label: s.metricLabel, value: s.metric, note: s.metricNote }, ...(s.kpis || [])].slice(0, 3);
+    return `<div class="d-browser">
+      <div class="d-chrome"><span class="d-dots"><i></i><i></i><i></i></span><span class="d-url">${esc(s.url)}</span></div>
+      <div class="d-web">
+        <div class="d-side"><div class="d-logo"><span class="d-mark">${esc(product.trim()[0] || "P")}</span>${esc(product)}</div>
+          ${s.nav.slice(0, 6).map((n, i) => `<span class="d-nav ${i === 0 ? "is-on" : ""}">${ico(n.icon)}${esc(n.label)}</span>`).join("")}</div>
+        <div class="d-main">
+          <div class="d-head"><div><div class="d-greet">${esc(s.greeting)}</div><div class="d-title">${esc(s.title)}</div></div><span class="d-cta">${esc(s.cta)}</span></div>
+          <div class="d-kpis">${kpis.map((k) => `<div class="d-card d-kpi"><div class="d-label">${esc(k.label)}</div><div class="d-metric">${esc(k.value)}</div><div class="d-note">${esc(k.note)}</div></div>`).join("")}</div>
+          <div class="d-card d-table"><div class="d-section"><span>${esc(s.listTitle)}</span><em>${esc(L.seeAll)}</em></div>
+            ${s.items.slice(0, 5).map((it) => `<div class="d-row"><span class="d-ico">${ico(it.icon || "circle")}</span><span class="d-item-text"><b>${esc(it.name)}</b><small>${esc(it.meta)}</small></span><span class="d-badge ${tone(it.tone)}">${esc(it.badge || it.value)}</span><span class="d-val">${esc(it.amount || "")}</span></div>`).join("")}</div>
+        </div>
+      </div></div>`;
+  }
+
+  /* ---------- a direction's look as CSS variables ---------- */
+  const DENSITY = { airy: 1.18, balanced: 1, compact: 0.82 };
+  const ELEVATION = {
+    flat: ["none", "transparent"],
+    outline: ["none", "var(--d-border)"],
+    soft: ["0 1px 2px rgba(0,0,0,.05), 0 10px 28px -14px rgba(0,0,0,.22)", "transparent"],
+    lifted: ["0 2px 6px rgba(0,0,0,.07), 0 22px 44px -18px rgba(0,0,0,.38)", "transparent"],
+  };
+  function varsOf(cDir, fDir, sDir) {
+    const p = palette(cDir, S.theme), f = fDir.fonts, e = ELEVATION[sDir.elevation] || ELEVATION.soft;
+    const r = Number.isFinite(+sDir.radius) ? +sDir.radius : 12;
+    const v = {
+      "--d-bg": p.background, "--d-surface": p.surface, "--d-text": p.text, "--d-muted": p["text-muted"], "--d-border": p.border,
+      "--d-primary": p.primary, "--d-on-primary": p["on-primary"], "--d-positive": p.positive || p.primary, "--d-negative": p.negative || "#B42318",
+      "--d-display": f.display || f.body, "--d-body": f.body || f.display, "--d-num": f.numbers || f.display || f.body,
+      "--d-hw": fDir.headingWeight || 700, "--d-ht": fDir.headingTracking || "-0.02em",
+      "--d-r": `${r}px`, "--d-btn-r": `${Number.isFinite(+sDir.buttonRadius) ? +sDir.buttonRadius : r}px`, "--d-k": DENSITY[sDir.density] || 1,
+      "--d-card-shadow": e[0], "--d-card-border": e[1],
+    };
+    return Object.entries(v).filter(([, x]) => x != null && x !== "").map(([k, x]) => `${k}:${x}`).join(";");
+  }
+  function stage(cDir, fDir, sDir, opts = {}) {
+    const pf = S.platform, w = pf === "web" ? 1000 : 340, h = pf === "web" ? 640 : 700;
+    const open = opts.open != null ? ` data-open="${esc(L.open)}" data-open-index="${opts.open}" role="button" tabindex="0" aria-label="${esc(L.open)}: ${esc(cDir.name)}"` : "";
+    return `<div class="b-stage is-${pf}" style="${esc(varsOf(cDir, fDir, sDir))}"${open}><div class="d-fit" data-w="${w}" data-h="${h}" aria-hidden="true">${pf === "web" ? web() : phone()}</div></div>`;
+  }
+  function fitAll() {
+    for (const st of $$(".b-stage")) {
+      const f = st.firstElementChild; if (!f) continue;
+      const w = +f.dataset.w, h = +f.dataset.h, pad = st.classList.contains("is-web") ? 32 : 48;
+      const k = Math.max(0.1, Math.min((st.clientWidth - pad) / w, (st.clientHeight - pad) / h));
+      f.style.width = `${w}px`; f.style.height = `${h}px`;
+      f.style.transform = `translate(-50%, -50%) scale(${k})`;
+    }
+  }
+
+  /* ---------- pieces ---------- */
+  const letterStyle = (d) => { const p = palette(d, S.theme); return `background:${esc(p.primary)};color:${esc(p["on-primary"])}`; };
+  function readability(d) {
+    const p = palette(d, S.theme);
+    const r = [contrast(p.text, p.background), contrast(p["text-muted"], p.surface), contrast(p["on-primary"], p.primary)].filter((x) => x != null);
+    if (!r.length) return `<b>?</b>`;
+    const min = Math.min(...r);
+    const label = min >= 7 ? "AAA" : min >= 4.5 ? "AA" : min >= 3 ? "Low" : "Fails";
+    return `<b class="${min >= 4.5 ? "is-good" : min >= 3 ? "is-warn" : "is-bad"}" title="Lowest text contrast ${min.toFixed(2)}:1">${label}, ${min.toFixed(1)}:1</b>`;
+  }
+  function card(d, i, focus) {
+    const p = palette(d, S.theme);
+    const seen = new Set();
+    const keys = ["primary", "accent", "positive", "background", "surface", "border", "text-muted", "text"].filter((k) => p[k] && !seen.has(String(p[k]).toLowerCase()) && seen.add(String(p[k]).toLowerCase()));
+    const swatches = keys.map((k) => `<button type="button" class="b-sw" style="--sw:${esc(p[k])}" data-copy="${esc(p[k])}" data-label="${esc(k)} ${esc(p[k])}" aria-label="Copy ${esc(k)} ${esc(p[k])}"></button>`).join("");
+    const typeVars = `--d-display:${d.fonts.display || d.fonts.body || "inherit"};--d-body:${d.fonts.body || d.fonts.display || "inherit"};--d-hw:${d.headingWeight || 700};--d-ht:${d.headingTracking || "-0.02em"}`;
+    const darkNote = S.theme === "dark" && !d.dark ? `<p class="b-tagline">${esc(L.noDark)}</p>` : "";
+    return `<article class="b-card ${d.recommended ? "is-rec" : ""} ${focus ? "is-focus" : ""}" data-dir="${i}">
+      ${stage(d, d, d, focus ? {} : { open: i })}
+      <div class="b-body">
+        <div class="b-head"><span class="b-letter" style="${letterStyle(d)}">${esc(d.letter)}</span><div class="b-name">${esc(d.name)}</div>${d.recommended ? `<span class="b-tag">${ico("star", "fill")}${esc(L.recommended)}</span>` : ""}</div>
+        ${d.tagline ? `<p class="b-tagline">${esc(d.tagline)}</p>` : ""}${darkNote}
+        ${d.mood.length ? `<div class="b-chips">${d.mood.map((m) => `<span class="b-chip">${esc(m)}</span>`).join("")}</div>` : ""}
+        <div class="b-swatches">${swatches}</div>
+        <div class="b-type" style="${esc(typeVars)}"><span class="b-aa">Aa</span><div class="b-type-names"><b>${esc(fontName(d.fonts.display || d.fonts.body))}</b><span>${esc(fontName(d.fonts.body || d.fonts.display))} for reading text</span></div></div>
+        <div class="b-facts">
+          <div class="b-fact"><small>${esc(L.corners)}</small><b>${esc(cornerName(d.radius))}</b></div>
+          <div class="b-fact"><small>${esc(L.density)}</small><b>${esc(densityName(d.density))}</b></div>
+          <div class="b-fact"><small>${esc(L.readability)}</small>${readability(d)}</div>
+        </div>
+        ${d.pros.length ? `<div><p class="b-sub">${esc(L.why)}</p><ul class="b-list is-pro">${d.pros.map((x) => `<li>${ico("check-circle", "fill")}<span>${esc(x)}</span></li>`).join("")}</ul></div>` : ""}
+        ${d.cons.length ? `<div><p class="b-sub">${esc(L.watch)}</p><ul class="b-list is-con">${d.cons.map((x) => `<li>${ico("warning-circle", "fill")}<span>${esc(x)}</span></li>`).join("")}</ul></div>` : ""}
+        ${d.refs.length ? `<div><p class="b-sub">${esc(L.builtFrom)}</p><div class="b-refs">${d.refs.map((r) => `<span class="b-ref" title="${esc(r.file || r.why || "")}">${esc(r.name)}</span>`).join("")}</div></div>` : ""}
+        <button type="button" class="b-pick" data-pick="${i}">${ico("copy")}${esc(L.pick)}</button>
+      </div>
+    </article>`;
+  }
+  function renderTop() {
+    document.title = `${product} - design directions`;
+    $("#b-mark").textContent = product.trim()[0] || "D";
+    $("#b-product").textContent = product;
+    $("#b-kicker").textContent = L.kicker;
+    $("#b-eyebrow").textContent = L.eyebrow;
+    $("#b-question").textContent = L.question;
+    $("#b-lead").textContent = L.lead;
+    $("#b-how").innerHTML = L.how.map((h, i) => `<li><b>${i + 1}</b>${esc(h)}</li>`).join("");
+    $("#b-foot").textContent = L.foot;
+    const seg = (key, opts) => `<div class="b-seg" role="group">${opts.map(([v, label]) => `<button type="button" data-b-${key}="${v}" aria-pressed="${S[key] === v}">${esc(label)}</button>`).join("")}</div>`;
+    $("#b-actions").innerHTML =
+      (PLATFORMS.length > 1 ? seg("platform", PLATFORMS.map((p) => [p, p === "web" ? L.web : L.phone])) : "") +
+      seg("theme", [["light", L.light], ["dark", L.dark]]) +
+      seg("view", [["grid", L.grid], ["focus", L.focus]]);
+    if (issues.length) {
+      const errors = issues.filter((x) => x.level === "error").length;
+      const box = $("#b-issues");
+      box.hidden = false;
+      box.classList.toggle("has-errors", errors > 0);
+      box.innerHTML = `<summary>${errors ? `${errors} errors, ` : ""}${issues.length - errors} warnings in directions.js (fix before sharing)</summary><ul>${issues.map((x) => `<li>${esc(x.level)}: ${esc(x.msg)}</li>`).join("")}</ul>`;
+    }
+  }
+  function renderMix() {
+    const box = $("#b-mix");
+    if (dirs.length < 2) { box.hidden = true; return; }
+    const m = S.mix;
+    const seg = (key) => `<div class="b-seg" role="group" aria-label="${esc(L[key])}">${dirs.map((d, i) => `<button type="button" data-mix="${key}" data-i="${i}" aria-pressed="${m[key] === i}" title="${esc(d.name)}">${esc(d.letter)}</button>`).join("")}</div>`;
+    const text = fill(L.mixText, { colors: dirs[m.colors].letter, fonts: dirs[m.fonts].letter, shape: dirs[m.shape].letter });
+    box.innerHTML = `<div class="b-mix-controls"><h2>${esc(L.mixTitle)}</h2><p class="b-lead">${esc(L.mixLead)}</p>
+      <div class="b-mix-rows">${["colors", "fonts", "shape"].map((k) => `<div class="b-mix-row"><span>${esc(L[k])}</span>${seg(k)}</div>`).join("")}</div>
+      <p class="b-mix-summary">${esc(text)}</p>
+      <button type="button" class="b-pick" data-copy-text="${esc(text)}">${ico("copy")}${esc(L.copyMix)}</button></div>
+      <div class="b-mix-preview">${stage(dirs[m.colors], dirs[m.fonts], dirs[m.shape])}</div>`;
+  }
+  function renderCompare() {
+    const row = (label, fn) => `<tr><th scope="row">${esc(label)}</th>${dirs.map((d) => `<td>${fn(d)}</td>`).join("")}</tr>`;
+    $("#b-compare").innerHTML = `<h2>${esc(L.compare)}</h2><div class="b-table-wrap"><table class="b-table">
+      <thead><tr><th></th>${dirs.map((d) => `<th scope="col"><span class="b-letter is-sm" style="${letterStyle(d)}">${esc(d.letter)}</span>${esc(d.name)}</th>`).join("")}</tr></thead>
+      <tbody>
+        ${row(L.feel, (d) => esc(d.mood.join(", ") || "-"))}
+        ${row(L.palette, (d) => { const p = palette(d, S.theme); return `<span class="b-mini">${["primary", "accent", "background", "surface", "text"].filter((k) => p[k]).map((k) => `<span style="--sw:${esc(p[k])}" title="${esc(k)} ${esc(p[k])}"></span>`).join("")}</span>`; })}
+        ${row(L.fonts, (d) => `<span style="font-family:${esc(d.fonts.display || d.fonts.body || "inherit")};font-weight:${esc(d.headingWeight || 700)}">${esc(fontName(d.fonts.display || d.fonts.body))}</span> + ${esc(fontName(d.fonts.body || d.fonts.display))}`)}
+        ${row(L.corners, (d) => esc(cornerName(d.radius)))}
+        ${row(L.density, (d) => esc(densityName(d.density)))}
+        ${row(L.builtFrom, (d) => esc(d.refs.map((r) => r.name).join(", ") || "-"))}
+        ${row(L.bestFor, (d) => esc(d.bestFor || "-"))}
+      </tbody></table></div>`;
+  }
+  function render() {
+    document.documentElement.dataset.boardTheme = S.theme;
+    renderTop();
+    const grid = $("#b-grid"), focus = $("#b-focus");
+    grid.hidden = S.view !== "grid"; focus.hidden = S.view !== "focus";
+    if (S.view === "grid") { grid.innerHTML = dirs.map((d, i) => card(d, i, false)).join(""); focus.innerHTML = ""; }
+    else {
+      grid.innerHTML = "";
+      focus.innerHTML = `<div class="b-focus-bar"><button type="button" class="b-icon-btn" data-step="-1" aria-label="Previous direction">${ico("arrow-left")}</button>
+        <div class="b-seg" role="group">${dirs.map((d, j) => `<button type="button" data-focus="${j}" aria-pressed="${j === S.focus}">${esc(d.letter)}. ${esc(d.name)}</button>`).join("")}</div>
+        <button type="button" class="b-icon-btn" data-step="1" aria-label="Next direction">${ico("arrow-right")}</button></div>${card(dirs[S.focus], S.focus, true)}`;
+    }
+    renderMix();
+    renderCompare();
+    requestAnimationFrame(fitAll);
+  }
+
+  /* ---------- copy + toast ---------- */
+  let toastTimer = 0;
+  function toast(msg) { const t = $("#b-toast"); t.textContent = msg; t.classList.add("is-on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("is-on"), 3200); }
+  async function copy(text) {
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (_) { /* file:// and some previews block the async clipboard */ }
+    if (!ok) {
+      try { const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove(); } catch (_) { ok = false; }
+    }
+    toast(`${ok ? L.copied : L.copyFailed} ${text}`);
+  }
+
+  /* ---------- events ---------- */
+  const openFocus = (i) => { S.focus = i; S.view = "focus"; render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  document.addEventListener("click", (e) => {
+    const st = e.target.closest("[data-open-index]");
+    if (st) { openFocus(+st.dataset.openIndex); return; }
+    const b = e.target.closest("button"); if (!b) return;
+    const ds = b.dataset;
+    if (ds.bTheme) { S.theme = ds.bTheme; render(); }
+    else if (ds.bView) { S.view = ds.bView; render(); }
+    else if (ds.bPlatform) { S.platform = ds.bPlatform; render(); }
+    else if (ds.focus != null) { S.focus = +ds.focus; render(); }
+    else if (ds.step) { S.focus = (S.focus + +ds.step + dirs.length) % dirs.length; render(); }
+    else if (ds.mix) { S.mix[ds.mix] = +ds.i; renderMix(); requestAnimationFrame(fitAll); }
+    else if (ds.pick != null) { const d = dirs[+ds.pick]; copy(fill(L.pickText, { letter: d.letter, name: d.name })); }
+    else if (ds.copyText) copy(ds.copyText);
+    else if (ds.copy) copy(ds.copy);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("input, textarea, select") || e.metaKey || e.ctrlKey || e.altKey) return;
+    const st = e.target.closest && e.target.closest("[data-open-index]");
+    if (st && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openFocus(+st.dataset.openIndex); return; }
+    const k = e.key.toLowerCase();
+    if (k === "d") { S.theme = S.theme === "dark" ? "light" : "dark"; render(); }
+    else if (k === "g" || k === "escape") { if (S.view !== "grid") { S.view = "grid"; render(); } }
+    else if (/^[1-9]$/.test(k) && +k <= dirs.length) openFocus(+k - 1);
+    else if (S.view === "focus" && (k === "arrowright" || k === "arrowleft")) { S.focus = (S.focus + (k === "arrowright" ? 1 : -1) + dirs.length) % dirs.length; render(); }
+  });
+  new ResizeObserver(() => fitAll()).observe($("#b-main"));
+
+  render();
+  report(dirs.length);
+})();
+</script>
+</body>
+</html>

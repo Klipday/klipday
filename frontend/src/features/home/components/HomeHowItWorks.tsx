@@ -1,136 +1,93 @@
-import { useRef } from 'react';
-import { useGSAP } from '@gsap/react';
-import { motion } from 'framer-motion';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { HOME_HOW_IT_WORKS_CONTENT } from '../constants/home.constants';
-import type { HomeHowItWorksProps } from '../types';
-import { AutomatedPayoutMockup } from './AutomatedPayoutMockup';
-import { BrandClipReviewVisual } from './BrandClipReviewVisual';
-import { BrandCreateCampaignVisual } from './BrandCreateCampaignVisual';
-import { BrandEscrowTrackerVisual } from './BrandEscrowTrackerVisual';
-import { CreatorCampaignCardVisual } from './CreatorCampaignCardVisual';
-import { SectionBadge } from './SectionBadge';
-import { VerticalClipsCarouselMockup } from './VerticalClipsCarouselMockup';
-
-gsap.registerPlugin(ScrollTrigger);
+import { useRef, useState } from 'react';
+import { motion, useInView, useReducedMotion } from 'framer-motion';
+import {
+  HOME_HOW_IT_WORKS_CONTENT,
+  HOW_IT_WORKS_EYEBROW,
+  LANDING_SECTION_TITLE_CLASS,
+} from '../constants/home.constants';
+import type { HomeHowItWorksProps, HowItWorksStepSelection } from '../types';
+import { HowItWorksStage } from './HowItWorksStage';
+import { HowItWorksStepButton } from './HowItWorksStepButton';
 
 /**
- * Modern 3-Column Bento Grid for 'Cara Kerja / Langkah' section inspired by Linear and TernakKlip.
- * Features 3 elevated bento cards, each equipped with a dedicated interactive React Micro-UI stage
- * on top (CampaignModelSelectorMockup, VerticalClipsCarouselMockup, AutomatedPayoutMockup)
- * and a focused Title + 2-sentence copywriting container at the bottom.
+ * Cara Kerja: three steps on the left and a lit product stage on the right. Steps advance on
+ * their own while the section is on screen, and any step can be picked directly. The selection
+ * resets to the first step when the audience changes, derived during render instead of synced.
  *
- * @param props - Component properties including activeAudience and optional className.
- * @returns The rendered 3-column Bento Grid section.
+ * @param props - Active audience that decides the steps.
+ * @returns The rendered how it works section.
  */
 export function HomeHowItWorks({ activeAudience, className = '' }: HomeHowItWorksProps) {
-  const containerRef = useRef<HTMLElement>(null);
-  const headerRef = useRef<HTMLDivElement>(null);
-  const headerTitleRef = useRef<HTMLHeadingElement>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
-
+  const sectionRef = useRef<HTMLElement>(null);
+  const [selection, setSelection] = useState<HowItWorksStepSelection>({
+    audience: activeAudience,
+    index: 0,
+  });
+  const isInView = useInView(sectionRef, { amount: 0.4 });
+  const prefersReducedMotion = useReducedMotion();
+  const isReducedMotion = prefersReducedMotion === true;
   const content = HOME_HOW_IT_WORKS_CONTENT[activeAudience];
+  const activeIndex = selection.audience === activeAudience ? selection.index : 0;
+  const activeStep = content.steps[activeIndex];
+  const isAutoPlaying = isInView && !isReducedMotion;
 
-  // GSAP ScrollTrigger Entrance Choreography for Header
-  useGSAP(
-    () => {
-      const matchMediaInstance = gsap.matchMedia();
+  /**
+   * Activates the chosen step for the current audience.
+   *
+   * @param index - Zero-based step index.
+   * @returns void
+   */
+  function HandleSelect(index: number) {
+    setSelection({ audience: activeAudience, index });
+  }
 
-      matchMediaInstance.add('(prefers-reduced-motion: no-preference)', () => {
-        if (headerRef.current) {
-          gsap.from(headerRef.current, {
-            scrollTrigger: {
-              trigger: containerRef.current,
-              start: 'top 80%',
-              toggleActions: 'play none none none',
-            },
-            y: 20,
-            autoAlpha: 0,
-            duration: 0.6,
-            ease: 'power3.out',
-          });
-        }
-      });
+  /**
+   * Moves to the next step once the active step's time runs out, looping back to the first.
+   *
+   * @returns void
+   */
+  function HandleProgressComplete() {
+    const nextIndex = (activeIndex + 1) % content.steps.length;
+    setSelection({ audience: activeAudience, index: nextIndex });
+  }
 
-      return () => {
-        matchMediaInstance.revert();
-      };
-    },
-    { scope: containerRef }
-  );
-
-  const sectionClasses = `w-full max-w-5xl px-4 sm:px-6 py-16 sm:py-24 scroll-mt-20 ${className}`.trim();
+  const sectionClasses = `w-full scroll-mt-16 ${className}`.trim();
 
   return (
-    <section ref={containerRef} id="cara-kerja" className={sectionClasses}>
-      {/* Section Header */}
-      <div ref={headerRef} className="mb-12 sm:mb-16 text-center">
-        <SectionBadge className="mb-4">
-          {content.sectionPill}
-        </SectionBadge>
-        <h2
-          ref={headerTitleRef}
-          className="font-heading text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-white"
+    <section ref={sectionRef} id="cara-kerja" className={sectionClasses} aria-labelledby="how-it-works-title">
+      <div className="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:py-32">
+        <motion.div
+          className="max-w-2xl"
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.6 }}
+          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
         >
-          {content.title}
-        </h2>
+          <p className="text-sm text-zinc-500">{HOW_IT_WORKS_EYEBROW}</p>
+          <h2 id="how-it-works-title" className={`mt-4 ${LANDING_SECTION_TITLE_CLASS}`}>
+            {content.title}
+          </h2>
+        </motion.div>
+
+        <div className="mt-14 grid grid-cols-1 items-center gap-12 lg:mt-20 lg:grid-cols-12 lg:gap-16">
+          <ol className="border-t border-white/[0.08] lg:col-span-5">
+            {content.steps.map((step, index) => (
+              <HowItWorksStepButton
+                key={step.id}
+                step={step}
+                stepNumber={index + 1}
+                isActive={index === activeIndex}
+                isAutoPlaying={isAutoPlaying}
+                isReducedMotion={isReducedMotion}
+                onSelect={HandleSelect}
+                onProgressComplete={HandleProgressComplete}
+              />
+            ))}
+          </ol>
+
+          <HowItWorksStage visual={activeStep.visual} className="lg:col-span-7" />
+        </div>
       </div>
-
-      {/* 3-Column Bento Grid (1 col mobile, 2 cols tablet, 3 cols desktop) with Framer Motion transition */}
-      <motion.div
-        key={activeAudience}
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25 }}
-        ref={gridRef}
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 w-full"
-      >
-        {content.steps.map((step, index) => {
-          let stageContent = null;
-          if (activeAudience === 'creator') {
-            if (index === 0) {
-              stageContent = <CreatorCampaignCardVisual />;
-            } else if (index === 1) {
-              stageContent = <VerticalClipsCarouselMockup />;
-            } else {
-              stageContent = <AutomatedPayoutMockup />;
-            }
-          } else {
-            if (index === 0) {
-              stageContent = <BrandCreateCampaignVisual />;
-            } else if (index === 1) {
-              stageContent = <BrandClipReviewVisual />;
-            } else {
-              stageContent = <BrandEscrowTrackerVisual />;
-            }
-          }
-
-          const tabletSpanClass = index === 2 ? 'md:col-span-2 lg:col-span-1' : '';
-
-          return (
-            <div
-              key={step.stepNumber}
-              className={`opacity-100 ${tabletSpanClass} rounded-3xl bg-zinc-900/50 border border-white/[0.06] overflow-hidden flex flex-col justify-between group transition-all duration-300 hover:border-white/15 hover:bg-zinc-900/70`}
-            >
-              {/* Top Visual Stage */}
-              <div className="h-60 relative bg-zinc-950/60 m-2 rounded-2xl overflow-hidden flex items-center justify-center">
-                {stageContent}
-              </div>
-
-              {/* Bottom Content Container: ONLY Title + 2-Sentence Description */}
-              <div className="p-5 sm:p-6 text-left">
-                <h3 className="mb-2 font-heading text-lg font-bold text-white transition-colors group-hover:text-rose-100">
-                  {step.title}
-                </h3>
-                <p className="font-normal text-xs sm:text-sm leading-relaxed text-zinc-400">
-                  {step.description}
-                </p>
-              </div>
-            </div>
-          );
-        })}
-      </motion.div>
     </section>
   );
 }

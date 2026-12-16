@@ -1,24 +1,73 @@
+import type { Transition } from 'framer-motion';
 import type {
+  AudienceOption,
   AudienceType,
-  AutomatedPayoutCampaignRow,
+  BenefitReachExample,
   BenefitAudienceContent,
-  BottomBannerAudienceContent,
-  BrandEscrowClipRowItem,
-  BrandMultiplierClipItem,
+  ClosingCtaAudienceContent,
+  CutSegmentItem,
+  CutStoryFrameItem,
+  CutStoryAudienceContent,
   FaqHeaderContent,
   FaqItem,
   FooterLinkColumn,
   HeroAudienceContent,
-  HeroPayoutShareCardItem,
-  HeroVideoClipStageItem,
   HowItWorksAudienceContent,
-  ManifestoAudienceContent,
+  HowItWorksCampaignRowItem,
+  HowItWorksRecentVideoItem,
+  HowItWorksReviewDecision,
+  HowItWorksReviewItem,
+  LandingClipItem,
+  LandingExampleCampaign,
   NavLinkItem,
-  VerticalClipCardItem,
+  StatementAudienceContent,
 } from '../types';
 
 /** Example rate (Rupiah per 1.000 views) shared by every landing page illustration. */
 export const CAMPAIGN_EXAMPLE_CPM = 12000;
+
+/** How long each "Cara Kerja" step stays active before the next one takes over. */
+export const HOW_IT_WORKS_STEP_DURATION_SECONDS = 6.5;
+
+const LANDING_FOCUS_RING_CLASS =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090b]';
+
+/** The one crimson action on the page. A tinted shadow and inner highlight make it feel pressable without a neon glow. */
+export const LANDING_PRIMARY_BUTTON_CLASS = `inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#E11D48] px-6 text-[15px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_32px_-12px_rgba(225,29,72,0.7)] transition-[background-color,transform] duration-200 hover:bg-[#F43F5E] active:scale-[0.98] ${LANDING_FOCUS_RING_CLASS}`;
+
+export const LANDING_SECONDARY_BUTTON_CLASS = `inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/[0.12] bg-white/[0.03] px-6 text-[15px] font-medium text-zinc-200 transition-[background-color,border-color,color,transform] duration-200 hover:border-white/25 hover:bg-white/[0.06] hover:text-white active:scale-[0.98] ${LANDING_FOCUS_RING_CLASS}`;
+
+/** Section headline: medium weight with tight tracking, never bold. */
+export const LANDING_SECTION_TITLE_CLASS =
+  'font-display text-[clamp(2rem,3.7vw,3.1rem)] font-medium leading-[1.06] tracking-[-0.04em] text-white';
+
+export const LANDING_SECTION_BODY_CLASS = 'text-base leading-relaxed text-zinc-400 sm:text-[17px]';
+
+/** Glass surface shared by the floating product cards in the hero. */
+export const LANDING_FLOATING_CARD_CLASS =
+  'rounded-2xl border border-white/10 bg-zinc-900/75 p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_24px_60px_-16px_rgba(0,0,0,0.9)] backdrop-blur-xl';
+
+/** Product panel shown on the Cara Kerja stage, the same glass as the hero cards but larger. */
+export const LANDING_STAGE_CARD_CLASS =
+  'w-full rounded-2xl border border-white/10 bg-zinc-900/80 p-5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_30px_80px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl';
+
+export const DEFAULT_DISCORD_INVITE_URL = 'https://discord.gg/zzMgga7eZ';
+export const DEFAULT_WHATSAPP_SUPPORT_URL = 'https://wa.me/628998732627';
+
+/** Local landing photos, generated with Nano Banana 3 for this page. Everyone in them is fictional. */
+export const LANDING_IMAGES = {
+  lightLeak: '/assets/images/landing/light-leak.webp',
+  podcastWide: '/assets/images/landing/podcast-wide.webp',
+  podcastHost: '/assets/images/landing/podcast-host.webp',
+  skincare: '/assets/images/landing/skincare-review.webp',
+  gadget: '/assets/images/landing/gadget-review.webp',
+  creatorSetup: '/assets/images/landing/creator-setup.webp',
+  wallStreetFood: '/assets/images/landing/wall-street-food.webp',
+  wallRainCommute: '/assets/images/landing/wall-rain-commute.webp',
+  wallWarungKopi: '/assets/images/landing/wall-warung-kopi.webp',
+  wallNightMarket: '/assets/images/landing/wall-night-market.webp',
+  wallUnboxing: '/assets/images/landing/wall-unboxing.webp',
+} as const;
 
 export const HOME_NAV_LINKS: readonly NavLinkItem[] = [
   { label: 'Cara Kerja', href: '#cara-kerja' },
@@ -26,341 +75,557 @@ export const HOME_NAV_LINKS: readonly NavLinkItem[] = [
   { label: 'FAQ', href: '#faq' },
 ] as const;
 
+export const AUDIENCE_OPTIONS: readonly AudienceOption[] = [
+  { value: 'creator', label: 'Creator' },
+  { value: 'brand', label: 'Brand' },
+] as const;
+
 export const HOME_HERO_CONTENT: Record<AudienceType, HeroAudienceContent> = {
   creator: {
-    headlineLead: 'Klip Everyday.',
-    headlineHighlight: 'Cuan Everyday.',
+    headlineLines: ['Klip Everyday', 'Cuan Everyday'],
     subcopy:
-      'Ambil bahan video dari brand, potong bagian paling seru, terus post ke TikTok. Tiap 1.000 views ada bayarannya, walau akunmu masih 0 followers.',
-    ctaLabel: 'Mulai Ngeklip',
-    ctaHref: '/signup',
-    trustPill: 'Budget brand dikunci aman, cair mulai Rp50.000, tanpa minimal followers',
+      'Dari podcast dua jam, yang bikin orang berhenti scroll paling cuma semenit. Tugasmu nemuin semenit itu. Brand bayar tiap 1.000 views yang masuk, walau akunmu baru dibikin kemarin.',
+    primaryCtaLabel: 'Mulai Ngeklip',
+    primaryCtaHref: '/signup',
+    secondaryCtaLabel: 'Lihat cara kerja',
+    secondaryCtaHref: '#cara-kerja',
+    ctaNote: 'Gratis daftar. Nggak ada minimal followers.',
   },
   brand: {
-    headlineLead: 'Viral Everyday.',
-    headlineHighlight: 'Cuan Everyday.',
+    headlineLines: ['Viral Everyday', 'Cuan Everyday'],
     subcopy:
-      'Ratusan clipper bantu ramein produkmu di TikTok dengan berbagai gaya konten. Kamu cuma bayar tiap 1.000 views asli.',
-    ctaLabel: 'Buat Campaign',
-    ctaHref: '/signup',
-    trustPill: 'Budget tersimpan aman di Rekber Klipday, bayar hanya penayangan asli, sisa saldo otomatis kembali',
+      'Podcast atau video produk yang udah kamu upload masih nyimpen banyak momen buat FYP. Clipper yang motong dan posting di akun mereka. Kamu bayar per 1.000 views yang beneran masuk.',
+    primaryCtaLabel: 'Buat Campaign',
+    primaryCtaHref: '/signup',
+    secondaryCtaLabel: 'Lihat cara kerja',
+    secondaryCtaHref: '#cara-kerja',
+    ctaNote: 'Rate mulai Rp1.000 per 1.000 views. Sisa budget balik ke dompet.',
   },
 } as const;
 
-export const HERO_LEFT_VIDEO_CLIPS: readonly HeroVideoClipStageItem[] = [
+/** Fictional campaign. Every Rupiah figure on the page is derived from it with floor(views / 1000) * cpm. */
+export const LANDING_EXAMPLE_CAMPAIGN: LandingExampleCampaign = {
+  brandName: 'Ruang Usaha Podcast',
+  brandInitials: 'RU',
+  title: 'Clipping Ruang Usaha Eps. 42',
+  cpm: CAMPAIGN_EXAMPLE_CPM,
+  budget: 25_000_000,
+  campaignVerifiedViews: 1_284_930,
+  creatorVerifiedViews: 352_481,
+  pendingReviewCount: 5,
+} as const;
+
+export const HERO_CLIPS: readonly LandingClipItem[] = [
   {
-    id: 'clip-outer',
-    handle: '@podcast_bisnis',
-    sizeClassName:
-      'hidden md:flex md:w-[130px] md:h-[190px] lg:w-[132px] lg:h-[194px] xl:w-[168px] xl:h-[244px]',
-    imageSrc:
-      'https://images.unsplash.com/photo-1581368135153-a506cf13b1e1?auto=format&fit=crop&crop=faces&w=360&h=520&q=75',
-    caption: 'Jualan online itu soal konsisten',
-    progress: '38%',
-    delay: 0,
+    id: 'hero-podcast',
+    handle: '@dimas.cuts',
+    caption: 'Modal dua juta juga bisa mulai jualan',
+    views: 352_481,
+    imageSrc: LANDING_IMAGES.podcastHost,
+    imageAlt: 'Klip podcast bisnis vertikal, host sedang menjelaskan di depan mikrofon',
+    imagePosition: '50% 42%',
+    imageScale: 1,
   },
   {
-    id: 'clip-middle',
-    handle: '@adit_clip',
-    sizeClassName:
-      'flex w-[98px] h-[144px] sm:w-[136px] sm:h-[198px] md:w-[114px] md:h-[166px] lg:w-[114px] lg:h-[168px] xl:w-[142px] xl:h-[206px]',
-    imageSrc:
-      'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&crop=faces&w=320&h=460&q=75',
-    caption: 'Kerja remote itu capek juga',
-    progress: '62%',
-    delay: 0.25,
+    id: 'hero-skincare',
+    handle: '@nadaclips',
+    caption: 'Serum lokal yang lagi rame dibahas',
+    views: 84_210,
+    imageSrc: LANDING_IMAGES.skincare,
+    imageAlt: 'Klip ulasan serum lokal, kreator memegang botol serum ke arah kamera',
+    imagePosition: '50% 45%',
+    imageScale: 1,
   },
   {
-    id: 'clip-inner',
-    handle: '@maya_cut',
-    sizeClassName:
-      'hidden lg:flex lg:w-[98px] lg:h-[144px] xl:w-[116px] xl:h-[168px]',
-    imageSrc:
-      'https://images.unsplash.com/photo-1590650046871-92c887180603?auto=format&fit=crop&crop=faces&w=280&h=400&q=75',
-    caption: 'Ngopi tiap hari bikin boros',
-    progress: '24%',
-    delay: 0.5,
+    id: 'hero-gadget',
+    handle: '@bayu.edit',
+    caption: 'Headphone sejutaan, worth it nggak?',
+    views: 61_330,
+    imageSrc: LANDING_IMAGES.gadget,
+    imageAlt: 'Klip ulasan headphone, kreator menunjukkan headphone ke kamera',
+    imagePosition: '50% 42%',
+    imageScale: 1,
   },
 ] as const;
 
-export const HERO_RIGHT_PAYOUT_CARDS: readonly HeroPayoutShareCardItem[] = [
+export const CUT_STORY_CONTENT: Record<AudienceType, CutStoryAudienceContent> = {
+  creator: {
+    title: 'Nggak ada dua clipper yang motong di detik yang sama.',
+    description:
+      'Dari podcast 42 menit ini, ada yang ambil bagian modal dua juta, ada yang ambil soal resign. Selera kamu yang nentuin klip mana yang jalan.',
+    footnote: 'Contoh ilustrasi. Satu podcast 42 menit, empat klip dari empat clipper.',
+  },
+  brand: {
+    title: 'Kamu lihat satu video. Clipper lihat empat klip di dalamnya.',
+    description:
+      'Tiap clipper posting di akunnya sendiri pakai hook versinya. Produkmu muncul di depan penonton yang belum tentu follow akun brand kamu.',
+    footnote: 'Contoh ilustrasi. Satu podcast 42 menit, empat klip dari empat clipper.',
+  },
+} as const;
+
+/** Total length of the example footage on the editor timeline. */
+export const CUT_STORY_FOOTAGE_DURATION_SECONDS = 2538;
+
+/** Gap between caption words popping in, close to the pace of speech. */
+export const CLIP_CAPTION_WORD_STEP_SECONDS = 0.2;
+
+/** Latest a caption word may pop in; the CSS loop hides words for its last ~1s (see index.css). */
+export const CLIP_CAPTION_BUILD_MAX_SECONDS = 1;
+
+/** Start points in the 9s clip loop for the hero phones, so the three never move in sync. */
+export const HERO_CLIP_PLAYBACK_OFFSETS = { front: 0, left: 3, right: 6 } as const;
+
+/** Largest tilt of the hero stack toward the pointer, in degrees. */
+export const HERO_TILT_MAX_DEGREES = 5;
+
+/** How far each hero layer shifts with the pointer; cards shift more, so they read as closer. */
+export const HERO_PHONE_DEPTH_PX = 6;
+export const HERO_CARD_DEPTH_PX = 18;
+
+/** Frames on the footage strip: mostly the wide two camera shot, with cuts to the host close up like a real multicam podcast. */
+export const CUT_STORY_FRAMES: readonly CutStoryFrameItem[] = [
+  { imageSrc: LANDING_IMAGES.podcastWide, position: '20% 45%' },
+  { imageSrc: LANDING_IMAGES.podcastWide, position: '60% 45%' },
+  { imageSrc: LANDING_IMAGES.podcastHost, position: '50% 40%' },
+  { imageSrc: LANDING_IMAGES.podcastHost, position: '50% 48%' },
+  { imageSrc: LANDING_IMAGES.podcastWide, position: '40% 50%' },
+  { imageSrc: LANDING_IMAGES.podcastWide, position: '85% 45%' },
+  { imageSrc: LANDING_IMAGES.podcastWide, position: '50% 45%' },
+  { imageSrc: LANDING_IMAGES.podcastHost, position: '50% 44%' },
+  { imageSrc: LANDING_IMAGES.podcastWide, position: '70% 50%' },
+  { imageSrc: LANDING_IMAGES.podcastWide, position: '30% 45%' },
+  { imageSrc: LANDING_IMAGES.podcastHost, position: '50% 40%' },
+  { imageSrc: LANDING_IMAGES.podcastWide, position: '55% 48%' },
+] as const;
+
+export const CUT_STORY_CLIPS: readonly LandingClipItem[] = [
   {
-    id: 'payout-inner',
-    handle: '@fajar_edit',
-    creatorAmount: '+Rp2.316.000',
-    views: '193,6 rb views',
-    payoutChannel: 'Mandiri',
-    sizeClassName:
-      'hidden lg:flex lg:w-[108px] lg:h-[144px] xl:w-[128px] xl:h-[168px]',
-    amountClassName: 'text-[11px] xl:text-[13px]',
-    delay: 0.45,
+    id: 'cut-1',
+    handle: '@dimas.cuts',
+    caption: 'Modal dua juta juga bisa mulai jualan',
+    views: 352_481,
+    imageSrc: LANDING_IMAGES.podcastWide,
+    imageAlt: 'Potongan klip pertama dari podcast, host berbicara di depan mikrofon',
+    imagePosition: '98% 36%',
+    imageScale: 1.35,
   },
   {
-    id: 'payout-middle',
-    handle: '@maya_cut',
-    creatorAmount: '+Rp4.224.000',
-    views: '352,5 rb views',
-    payoutChannel: 'DANA',
-    sizeClassName:
-      'flex w-[106px] h-[144px] sm:w-[146px] sm:h-[198px] md:w-[122px] md:h-[166px] lg:w-[124px] lg:h-[168px] xl:w-[152px] xl:h-[206px]',
-    amountClassName: 'text-[11px] sm:text-sm md:text-xs xl:text-[15px]',
-    delay: 0.2,
+    id: 'cut-2',
+    handle: '@rara.klip',
+    caption: 'Kesalahan jualan online paling sering',
+    views: 142_904,
+    imageSrc: LANDING_IMAGES.podcastWide,
+    imageAlt: 'Potongan klip kedua dari podcast, tamu mendengarkan dengan serius',
+    imagePosition: '44% 38%',
+    imageScale: 1.5,
   },
   {
-    id: 'payout-outer',
-    handle: '@adit_clip',
-    creatorAmount: '+Rp3.048.000',
-    views: '254,1 rb views',
-    payoutChannel: 'BCA',
-    sizeClassName:
-      'hidden md:flex md:w-[138px] md:h-[190px] lg:w-[142px] lg:h-[194px] xl:w-[178px] xl:h-[244px]',
-    amountClassName: 'text-[13px] lg:text-sm xl:text-[17px]',
-    delay: 0,
+    id: 'cut-3',
+    handle: '@nadaclips',
+    caption: 'Jangan resign dulu sebelum dengar ini',
+    views: 98_115,
+    imageSrc: LANDING_IMAGES.podcastWide,
+    imageAlt: 'Potongan klip ketiga dari podcast, host menjelaskan sambil menggerakkan tangan',
+    imagePosition: '91% 52%',
+    imageScale: 1.25,
   },
+  {
+    id: 'cut-4',
+    handle: '@bayu.edit',
+    caption: 'Cara dapet pembeli pertama tanpa iklan',
+    views: 61_330,
+    imageSrc: LANDING_IMAGES.podcastWide,
+    imageAlt: 'Potongan klip keempat dari podcast, close up wajah host',
+    imagePosition: '97% 33%',
+    imageScale: 2,
+  },
+] as const;
+
+/** Gap between the cut clips' start points in the 9s clip loop, so the four play out of sync. */
+export const CUT_STORY_PLAYBACK_STEP_SECONDS = 2.25;
+
+/** Share of the scroll timeline a clip takes to rise out of its cut. */
+export const CUT_STORY_REVEAL_DURATION = 0.14;
+
+/** Where each revealed clip settles on desktop: turned toward the centre like a curved wall of screens. */
+export const CUT_STORY_ARC_DEGREES: readonly number[] = [14, 5, -5, -14] as const;
+
+export const CUT_STORY_SEGMENTS: readonly CutSegmentItem[] = [
+  { clipId: 'cut-1', startPercent: 8, widthPercent: 7, timecode: '03:23' },
+  { clipId: 'cut-2', startPercent: 31, widthPercent: 6, timecode: '13:07' },
+  { clipId: 'cut-3', startPercent: 55, widthPercent: 8, timecode: '23:16' },
+  { clipId: 'cut-4', startPercent: 78, widthPercent: 6, timecode: '33:00' },
+] as const;
+
+export const CUT_STORY_SOURCE_LABEL = 'Video dari brand, Ruang Usaha Eps. 42';
+
+/** Where the playhead rests when motion is reduced: past every cut, so all four clips are shown. */
+export const CUT_STORY_RESTING_PROGRESS = 0.84;
+
+export const CUT_STORY_RULER_LABELS: readonly string[] = [
+  '00:00',
+  '08:00',
+  '16:00',
+  '24:00',
+  '32:00',
+  '42:18',
 ] as const;
 
 export const HOME_HOW_IT_WORKS_CONTENT: Record<AudienceType, HowItWorksAudienceContent> = {
   creator: {
-    sectionPill: 'Cara Kerja',
-    title: 'Cuma 3 Langkah Buat Mulai Cuan',
+    title: 'Dari nemu campaign sampai saldo masuk, jalannya kayak gini.',
     steps: [
       {
-        stepNumber: '01',
-        badgeText: 'LANGKAH 01',
-        title: 'Pilih Campaign yang Kamu Suka',
+        id: 'creator-pick',
+        title: 'Pilih campaign',
         description:
-          'Cari brand yang pas sama gaya kontenmu. Bahan video dan brief udah disiapin, jadi nggak perlu bikin konten dari nol.',
+          'Tiap campaign nulis bayarannya di depan, lengkap sama sisa budget dan briefnya. Bahan videonya udah disiapin brand.',
+        visual: 'creator-campaign',
       },
       {
-        stepNumber: '02',
-        badgeText: 'LANGKAH 02',
-        title: 'Potong Video lalu Upload ke TikTok',
+        id: 'creator-post',
+        title: 'Posting di akunmu, kirim linknya',
         description:
-          'Ambil momen paling menarik, upload ke akun TikTok kamu, lalu tempel link videonya di Klipday.',
+          'Klipnya tayang di akun kamu sendiri. Habis posting, tempel linknya di Klipday biar brand bisa review.',
+        visual: 'creator-clips',
       },
       {
-        stepNumber: '03',
-        badgeText: 'LANGKAH 03',
-        title: 'Views Jalan, Saldo Ikut Nambah',
+        id: 'creator-earn',
+        title: 'Views dicek tiap tengah malam',
         description:
-          'Setelah klipmu disetujui, views asli dihitung jadi saldo. Saldo bisa ditarik mulai Rp50.000.',
+          'Jam 00.00 WIB views klip yang disetujui diperbarui. Begitu campaign selesai dicek admin, rewardnya masuk saldo.',
+        visual: 'creator-payout',
       },
     ],
   },
   brand: {
-    sectionPill: 'Cara Kerja',
-    title: 'Cara Simpel Bikin Produkmu Rame di FYP',
+    title: 'Kamu atur briefnya sekali, terus tinggal milih klip yang masuk.',
     steps: [
       {
-        stepNumber: '01',
-        badgeText: 'LANGKAH 01',
-        title: 'Siapin Bahan Video dan Atur Budget',
+        id: 'brand-setup',
+        title: 'Upload video, tulis brief',
         description:
-          'Upload footage produk atau podcast, tulis brief singkat, lalu tentukan bayaran per 1.000 views.',
+          'Cukup satu video panjang dan brief pendek. Bayaran per 1.000 views kamu atur sendiri, mulai Rp1.000.',
+        visual: 'brand-create',
       },
       {
-        stepNumber: '02',
-        badgeText: 'LANGKAH 02',
-        title: 'Cek dan Pilih Klip yang Masuk',
+        id: 'brand-review',
+        title: 'Pilih klip yang tayang',
         description:
-          'Clipper mulai setor potongan video. Kamu yang pilih mana yang tayang, atau minta revisi kalau belum pas.',
+          'Nggak ada klip yang dihitung sebelum kamu setujui. Yang kurang pas bisa diminta revisi, yang melenceng dari brief tinggal ditolak.',
+        visual: 'brand-review',
       },
       {
-        stepNumber: '03',
-        badgeText: 'LANGKAH 03',
-        title: 'Bayar Cuma Buat Video yang Ditonton',
+        id: 'brand-pay',
+        title: 'Bayar per 1.000 views',
         description:
-          'Budget cuma kepotong dari klip yang kamu setujui dan beneran ditonton. Sisanya di akhir campaign balik ke dompetmu.',
+          'Budget kepakai sedikit demi sedikit, sesuai views klip yang kamu setujui. Sisanya balik ke dompet Klipday pas campaign selesai.',
+        visual: 'brand-escrow',
       },
     ],
   },
 } as const;
 
-export const BRAND_MULTIPLIER_PHONE_CLIPS: readonly BrandMultiplierClipItem[] = [
+export const HOW_IT_WORKS_EYEBROW = 'Cara kerja';
+
+/**
+ * Example campaigns in the "Pilih campaign" deck, in browsing order: the clipper flips past two
+ * and lands on the example campaign. Brands are fictional; remaining budget is derived from views.
+ */
+export const HOW_IT_WORKS_CAMPAIGN_ROWS: readonly HowItWorksCampaignRowItem[] = [
   {
-    id: 'brand-clip-left',
-    handle: '@maya_cut',
-    views: '84 rb',
-    thumbnailSrc: '/assets/images/clip-maya.webp',
-    thumbnailAlt: 'Cuplikan video produk gaya ulasan cepat oleh @maya_cut',
-    rotate: -7,
-    yRange: [4, -4, 4],
-    duration: 4.4,
+    id: 'campaign-sonara',
+    brandName: 'Sonara Audio',
+    brandInitials: 'SA',
+    title: 'Unboxing Headphone ANC',
+    category: 'Teknologi',
+    cpm: 15000,
+    budget: 40_000_000,
+    verifiedViews: 1_220_000,
+    imageSrc: LANDING_IMAGES.gadget,
+    imagePosition: '50% 34%',
   },
   {
-    id: 'brand-clip-center',
-    handle: '@adit_clipper',
-    views: '142 rb',
-    thumbnailSrc: '/assets/images/clip-adit.webp',
-    thumbnailAlt: 'Cuplikan video produk utama di FYP oleh @adit_clipper',
-    rotate: 0,
-    yRange: [-5, 5, -5],
-    duration: 3.8,
-    isFocal: true,
+    id: 'campaign-glowria',
+    brandName: 'Glowria Skincare',
+    brandInitials: 'GS',
+    title: 'Review Serum Niacinamide',
+    category: 'Kecantikan',
+    cpm: 9000,
+    budget: 15_000_000,
+    verifiedViews: 466_000,
+    imageSrc: LANDING_IMAGES.skincare,
+    imagePosition: '50% 38%',
   },
   {
-    id: 'brand-clip-right',
-    handle: '@fajar_edit',
-    views: '61 rb',
-    thumbnailSrc: '/assets/images/clip-fajar.webp',
-    thumbnailAlt: 'Cuplikan video highlight fitur produk oleh @fajar_edit',
-    rotate: 7,
-    yRange: [3, -5, 3],
-    duration: 4.8,
+    id: 'campaign-ruang-usaha',
+    brandName: LANDING_EXAMPLE_CAMPAIGN.brandName,
+    brandInitials: LANDING_EXAMPLE_CAMPAIGN.brandInitials,
+    title: LANDING_EXAMPLE_CAMPAIGN.title,
+    category: 'Hiburan',
+    cpm: LANDING_EXAMPLE_CAMPAIGN.cpm,
+    budget: LANDING_EXAMPLE_CAMPAIGN.budget,
+    verifiedViews: LANDING_EXAMPLE_CAMPAIGN.campaignVerifiedViews,
+    imageSrc: LANDING_IMAGES.podcastWide,
+    imagePosition: '62% 45%',
   },
 ] as const;
 
-export const BRAND_ESCROW_CLIP_ROWS: readonly BrandEscrowClipRowItem[] = [
+/** When the deck moves on, in ms after the panel appears: next card, last card, press join, joined. */
+export const HOW_IT_WORKS_CAMPAIGN_STAGE_TIMES_MS: readonly number[] = [1500, 3000, 4100, 4400] as const;
+
+/** How far each card behind the front one peeks out above it. */
+export const HOW_IT_WORKS_DECK_PEEK_PX = 22;
+
+/** Cards further back than this sit at the same spot as the last visible one. */
+export const HOW_IT_WORKS_DECK_MAX_DEPTH = 2;
+
+/** The furthest point a passed card swings out to before it tucks in behind the deck. */
+export const HOW_IT_WORKS_DECK_SWING = { x: -330, y: 24, scale: 0.96, rotate: -14, brightness: 0.8 } as const;
+
+/** Seconds a passed card takes to swing out and tuck back in; it drops behind the others halfway. */
+export const HOW_IT_WORKS_DECK_CYCLE_SECONDS = 0.95;
+
+/** How deck cards settle into a new resting place. */
+export const HOW_IT_WORKS_DECK_SETTLE_TRANSITION: Transition = { type: 'spring', stiffness: 210, damping: 28 };
+
+/** The passed card must drop behind the others at the far end of its swing, not while it slides back over them. */
+export const HOW_IT_WORKS_DECK_CYCLE_TRANSITION: Transition = {
+  default: { duration: HOW_IT_WORKS_DECK_CYCLE_SECONDS, times: [0, 0.45, 1], ease: [0.32, 0.72, 0, 1] },
+  zIndex: { duration: 0, delay: HOW_IT_WORKS_DECK_CYCLE_SECONDS * 0.42 },
+};
+
+/** Steps of the real submission dialog, shown as the stepper in the "Kirim link" stage. */
+export const HOW_IT_WORKS_SUBMIT_STEPS: readonly string[] = ['Brief', 'Akun', 'Video', 'Kirim'] as const;
+
+/** Stepper positions in the "Kirim link" stage: picking a video, then sending it. */
+export const HOW_IT_WORKS_SUBMIT_PICK_STEP_INDEX = 2;
+export const HOW_IT_WORKS_SUBMIT_SEND_STEP_INDEX = 3;
+
+/** When the submission moves on, in ms after the panel appears: video picked, send pressed, sent. */
+export const HOW_IT_WORKS_SUBMIT_STAGE_TIMES_MS: readonly number[] = [1300, 2700, 3100] as const;
+
+/** Latest videos on the clipper's own account; the campaign clip is the one picked. */
+export const HOW_IT_WORKS_RECENT_VIDEOS: readonly HowItWorksRecentVideoItem[] = [
   {
-    id: 'escrow-clip-1',
-    handle: '@maya_cut',
-    views: '142 rb views',
-    cost: '-Rp1.704.000',
-    thumbnailSrc: '/assets/images/clip-maya.webp',
-    thumbnailAlt: 'Thumbnail klip @maya_cut',
+    id: 'recent-campaign-clip',
+    imageSrc: LANDING_IMAGES.podcastHost,
+    imagePosition: '50% 40%',
+    postedLabel: 'Hari ini',
+    isCampaignClip: true,
   },
   {
-    id: 'escrow-clip-2',
-    handle: '@fajar_edit',
-    views: '98 rb views',
-    cost: '-Rp1.176.000',
-    thumbnailSrc: '/assets/images/clip-fajar.webp',
-    thumbnailAlt: 'Thumbnail klip @fajar_edit',
+    id: 'recent-night-market',
+    imageSrc: LANDING_IMAGES.wallNightMarket,
+    imagePosition: '50% 45%',
+    postedLabel: '2 hari lalu',
+    isCampaignClip: false,
+  },
+  {
+    id: 'recent-street-food',
+    imageSrc: LANDING_IMAGES.wallStreetFood,
+    imagePosition: '50% 50%',
+    postedLabel: '4 hari lalu',
+    isCampaignClip: false,
   },
 ] as const;
+
+export const HOW_IT_WORKS_SUBMIT_DETAILS = {
+  accountLabel: 'Akun terverifikasi',
+  statusLabel: 'Menunggu review brand',
+} as const;
+
+/**
+ * Illustrative cumulative verified views of the example clip over its first seven daily syncs.
+ * It ends exactly at the example campaign's creator views, so the reward below it adds up.
+ */
+export const HOW_IT_WORKS_REWARD_DAILY_VIEWS: readonly number[] = [
+  21_408,
+  73_915,
+  148_260,
+  219_734,
+  284_102,
+  329_557,
+  LANDING_EXAMPLE_CAMPAIGN.creatorVerifiedViews,
+] as const;
+
+/** Drawing box of the views chart in the reward stage, in SVG units. */
+export const HOW_IT_WORKS_CHART_BOX = { width: 340, height: 112, inset: 6, headroom: 1.12 } as const;
+
+/** Recessive horizontal guides of the views chart, as shares of the plot height from the top. */
+export const HOW_IT_WORKS_CHART_GRID_FRACTIONS: readonly number[] = [0, 0.5, 1] as const;
+
+/** Seconds the views line takes to draw; the reward appears once it is done. */
+export const HOW_IT_WORKS_CHART_DRAW_SECONDS = 1.4;
+
+export const HOW_IT_WORKS_BRAND_SETUP_DETAILS = {
+  footageLabel: 'Ruang Usaha Eps. 42',
+  brief: 'Ambil momen paling seru, taruh hook di 3 detik pertama.',
+  reviewNote: 'Dicek admin dulu sebelum tayang',
+} as const;
+
+/**
+ * When the setup demo moves on, in ms after it comes into view: upload starts, upload done,
+ * brief written, rate set, budget set, submit pressed, submitted.
+ */
+export const HOW_IT_WORKS_SETUP_STAGE_TIMES_MS: readonly number[] = [150, 1300, 1600, 2600, 3400, 4300, 4600] as const;
+
+/** Setup stages, named, so the panel reads as the form it imitates. */
+export const HOW_IT_WORKS_SETUP_STAGES = {
+  uploading: 1,
+  uploaded: 2,
+  brief: 3,
+  rate: 4,
+  budget: 5,
+  pressing: 6,
+  submitted: 7,
+} as const;
+
+/** Seconds the footage upload bar takes to fill, ending just before the upload is marked done. */
+export const HOW_IT_WORKS_SETUP_UPLOAD_SECONDS = 1.05;
+
+/** Seconds the brief's placeholder takes to fade; the first word waits for it, so the two never overlap. */
+export const HOW_IT_WORKS_SETUP_PLACEHOLDER_FADE_SECONDS = 0.2;
+
+/** Where the example rate rests on the illustrative rate slider, as a share of its track. */
+export const HOW_IT_WORKS_SETUP_RATE_POSITION = 0.58;
+
+/** Clips arriving in the brand's review queue, in order, with the decision the demo makes on each. */
+export const HOW_IT_WORKS_REVIEW_QUEUE: readonly HowItWorksReviewItem[] = [
+  {
+    id: 'review-dimas',
+    clip: CUT_STORY_CLIPS[0],
+    submittedLabel: 'Dikirim 2 jam lalu',
+    decision: 'approve',
+    note: null,
+  },
+  {
+    id: 'review-bayu',
+    clip: CUT_STORY_CLIPS[3],
+    submittedLabel: 'Dikirim 3 jam lalu',
+    decision: 'revision',
+    note: 'Mulai dari kalimat kedua, biar hook lebih kena.',
+  },
+  {
+    id: 'review-rara',
+    clip: CUT_STORY_CLIPS[1],
+    submittedLabel: 'Dikirim 5 jam lalu',
+    decision: 'approve',
+    note: null,
+  },
+] as const;
+
+/** Stages each queued clip goes through: decision pressed, decision shown, next clip in focus. */
+export const HOW_IT_WORKS_REVIEW_STAGES_PER_CLIP = 3;
+
+/** When the review demo moves on, in ms after it comes into view, three stages per clip. */
+export const HOW_IT_WORKS_REVIEW_STAGE_TIMES_MS: readonly number[] = [
+  1100, 1400, 2000, 2700, 3000, 3900, 4500, 4800,
+] as const;
+
+export const HOW_IT_WORKS_REVIEW_STATUS_LABELS: Record<HowItWorksReviewDecision, string> = {
+  approve: 'Disetujui',
+  revision: 'Perlu revisi',
+} as const;
+
+/** How many clips the budget stage lists by name; every other approved clip is summed in one row. */
+export const HOW_IT_WORKS_BUDGET_CLIP_COUNT = 3;
+
+/** When the budget demo moves on, in ms after it comes into view: spending drawn, campaign finished. */
+export const HOW_IT_WORKS_BUDGET_STAGE_TIMES_MS: readonly number[] = [200, 3000] as const;
+
+/** Seconds between the spent budget slices drawing in, one per clip. */
+export const HOW_IT_WORKS_BUDGET_SEGMENT_STAGGER_SECONDS = 0.45;
 
 export const HOME_BENEFITS_CONTENT: Record<AudienceType, BenefitAudienceContent> = {
   creator: {
-    sectionPill: 'Benefit',
-    title: 'Kenapa Ngeklip di Klipday',
-    cpmCard: {
-      title: 'Tahu Bayarannya Sebelum Mulai Edit',
-      description:
-        'Rate per 1.000 views udah tertulis di tiap campaign, jadi kamu tahu hitungannya sebelum mulai edit.',
-      metricLabel: 'Rata rata bayaran campaign',
-      metricValue: 'Rp 12.000 per 1.000 views',
-      rawTargetValue: 12000,
-      metricPrefix: 'Rp ',
-      metricSuffix: ' per 1.000 views',
-      badgeText: 'Populer',
+    title: 'Bayarannya bisa kamu hitung sebelum mulai ngedit.',
+    subtitle: 'Rate per 1.000 views dan sisa budget kelihatan di tiap campaign, jadi kamu tahu worth it atau nggak.',
+    calculator: {
+      title: 'Kalau klipmu tembus segini',
+      description: 'Geser ke views yang kamu targetin, angkanya langsung kelihatan.',
+      resultLabel: 'Estimasi reward',
+      sliderLabel: 'Total views klipmu',
+      min: 10_000,
+      max: 500_000,
+      step: 10_000,
+      defaultValue: 120_000,
     },
-    followersCard: {
-      title: 'Akun Baru Tetap Dibayar',
-      description:
-        'Nggak ada syarat minimal followers. Yang dihitung views dari klipmu, bukan besar kecilnya akunmu.',
-      metricLabel: 'Syarat minimal followers',
-      metricValue: '0 Followers',
-      rawTargetValue: 0,
-      metricSuffix: ' Followers',
+    reach: {
+      title: 'Followers masih 0? Tetap dibayar.',
+      description: 'Syaratnya umur 18 tahun dan akun publik yang udah diverifikasi. Jumlah followers nggak masuk hitungan.',
     },
-    payoutCard: {
-      title: 'Tarik Saldo Mulai Rp50.000',
-      description:
-        'Begitu saldo sampai Rp50.000, kamu bisa cairin ke rekening bank atau e-wallet atas namamu.',
-      statusLabel: 'Saldo Tersedia',
-      statusValue: 'Siap Ditarik',
-      amountOrProtection: 'Rp 500.000',
-      rawTargetValue: 500000,
-      metricPrefix: 'Rp ',
-      buttonLabel: 'Tarik Saldo',
-      buttonHref: '/signup',
+    payout: {
+      title: 'Tarik saldo mulai Rp50.000',
+      description: 'Cairin ke rekening bank atau dompet digital atas nama kamu sendiri.',
     },
   },
   brand: {
-    sectionPill: 'Benefit',
-    title: 'Promosi yang Dibayar per Views',
-    cpmCard: {
-      title: 'Nggak Ada Views, Nggak Keluar Biaya',
-      description:
-        'Budget cuma kepakai kalau klip yang kamu setujui beneran ditonton orang.',
-      metricLabel: 'Biaya Tanpa Views',
-      metricValue: 'Rp 0',
-      rawTargetValue: 0,
-      metricPrefix: 'Rp ',
-      badgeText: '100% Penonton Nyata',
+    title: 'Tiap rupiah ada views yang bisa kamu cek.',
+    subtitle: 'Budget dan rate kamu tentuin sendiri. Views tiap klip dicatat tiap malam, jadi kelihatan uangnya ke mana.',
+    calculator: {
+      title: 'Budget segini, perkiraan views segini',
+      description: 'Geser budgetnya. Views asli tiap campaign bisa lebih atau kurang dari ini.',
+      resultLabel: 'Perkiraan views',
+      sliderLabel: 'Budget campaign',
+      min: 1_000_000,
+      max: 50_000_000,
+      step: 1_000_000,
+      defaultValue: 10_000_000,
     },
-    followersCard: {
-      title: 'Satu Materi Jadi Ratusan Konten',
-      description:
-        'Satu video panjang dipotong banyak clipper dengan hook yang berbeda, jadi produkmu lebih sering muncul di FYP.',
-      metricLabel: 'Variasi gaya konten',
-      metricValue: 'Ratusan klip',
-      rawTargetValue: 100,
-      metricSuffix: ' klip',
+    reach: {
+      title: 'Satu video, banyak gaya motong',
+      description: 'Ada clipper yang bikin lucu, ada yang langsung bahas harga. Tiap gaya narik penonton yang beda.',
     },
-    payoutCard: {
-      title: 'Sisa Budget Balik ke Dompet',
+    payout: {
+      title: 'Sisa budget balik ke dompet',
       description:
-        'Budget dikunci di saldo campaign selama campaign jalan. Yang nggak terpakai sampai campaign selesai dikembalikan ke dompet Klipday kamu.',
-      statusLabel: 'Jaminan Saldo Aman',
-      statusValue: 'Aktif 100%',
-      amountOrProtection: '100% Terlindungi',
-      rawTargetValue: 100,
-      metricSuffix: '% Terlindungi',
-      buttonLabel: 'Buat Campaign',
-      buttonHref: '/signup',
+        'Budget dikunci selama campaign jalan, jadi clipper yakin bakal dibayar. Yang nggak kepakai masuk lagi ke dompet Klipday pas campaign selesai.',
     },
   },
 } as const;
 
-export const HOME_MANIFESTO_CONTENT: Record<AudienceType, ManifestoAudienceContent> = {
+/** The new account shown on the creator reach card. Fictional handle; views are an illustration. */
+export const BENEFIT_REACH_EXAMPLE: BenefitReachExample = {
+  handle: '@sekar.klip',
+  views: 84_210,
+  imageSrc: LANDING_IMAGES.creatorSetup,
+  imageAlt: 'Kreator pemula menyiapkan HP di tripod buat rekam video pertamanya di kamar',
+} as const;
+
+/** Shown under the calculator so nobody reads the example rate as a promise. */
+export const BENEFIT_CALCULATOR_RATE_NOTE = 'Tiap campaign punya rate sendiri.';
+
+export const BENEFIT_PAYOUT_DESTINATIONS: readonly string[] = ['Rekening bank', 'Dompet digital'] as const;
+
+export const HOME_STATEMENT_CONTENT: Record<AudienceType, StatementAudienceContent> = {
   creator: {
-    line1: '“Berhenti Doom Scrolling.',
-    line2: 'Mulai Ngeklip dan Dapatkan',
-    line3: 'Hingga Jutaan Rupiah.”',
-    subtitle: 'Pilih campaign, potong videonya, post ke TikTok. Bayaran dihitung dari views asli.',
+    text: 'Jam satu pagi kamu masih scroll FYP, dan kamu tahu persis detik mana yang bikin orang berhenti. Selama ini insting itu kamu kasih gratis. Di Klipday, insting itu dibayar per 1.000 views.',
   },
   brand: {
-    line1: '“Berhenti Bakar Duit Iklan.',
-    line2: 'Biar Ratusan Clipper',
-    line3: 'yang Bikin Produkmu FYP.”',
-    subtitle: 'Bayarnya cuma per views asli. Sisa budget balik lagi ke saldo kamu.',
+    text: 'Kamu pernah bayar iklan yang dilewatin dalam dua detik. Kamu pernah bayar KOL di depan, terus videonya sepi. Di Klipday, budget baru kepakai pas views beneran masuk.',
   },
 } as const;
 
-export const DEFAULT_DISCORD_INVITE_URL = 'https://discord.gg/zzMgga7eZ';
-export const DEFAULT_WHATSAPP_SUPPORT_URL = 'https://wa.me/628998732627';
+/** Columns of the dimmed clip wall behind the statement, each drifting at its own pace. */
+export const STATEMENT_WALL_COLUMNS: readonly (readonly string[])[] = [
+  [LANDING_IMAGES.wallStreetFood, LANDING_IMAGES.skincare, LANDING_IMAGES.wallRainCommute],
+  [LANDING_IMAGES.wallWarungKopi, LANDING_IMAGES.podcastHost, LANDING_IMAGES.wallUnboxing],
+  [LANDING_IMAGES.wallNightMarket, LANDING_IMAGES.gadget, LANDING_IMAGES.wallStreetFood],
+  [LANDING_IMAGES.wallRainCommute, LANDING_IMAGES.wallWarungKopi, LANDING_IMAGES.skincare],
+  [LANDING_IMAGES.wallUnboxing, LANDING_IMAGES.wallNightMarket, LANDING_IMAGES.podcastHost],
+] as const;
 
-export const HOME_BOTTOM_BANNER_CONTENT: Record<AudienceType, BottomBannerAudienceContent> = {
-  creator: {
-    sectionPill: 'Komunitas',
-    heading: 'Ngumpul Bareng Anak Clipper Lainnya',
-    description:
-      'Dapet info campaign baru, bahas hook bareng, dan tanya langsung ke tim Klipday di Discord.',
-    ctaLabel: 'Gabung Discord',
-    ctaHref: DEFAULT_DISCORD_INVITE_URL,
-    isExternalCta: true,
-    widgetHeader: 'KLIPDAY CREATOR HUB',
-    widgetStatus: '1.2k Online',
-    channelsOrHighlights: [
-      { name: 'campaign baru', badgeText: 'Baru', isHighlight: true },
-      { name: 'bahas hook', badgeText: 'Ramai', isHighlight: false },
-      { name: 'bukti cair', badgeText: 'Aktif', isHighlight: false },
-    ],
-  },
-  brand: {
-    sectionPill: 'Mulai Sekarang',
-    heading: 'Siap Bikin Produkmu Rame di TikTok?',
-    description:
-      'Bikin campaign cuma butuh beberapa menit. Siapin bahan video, atur budget, terus biar clipper yang bantu nyebarin produkmu.',
-    ctaLabel: 'Buat Campaign',
-    ctaHref: '/signup',
-    isExternalCta: false,
-    widgetHeader: 'ESTIMASI JANGKAUAN CAMPAIGN',
-    widgetStatus: 'Saldo Terlindungi',
-    channelsOrHighlights: [
-      { name: '100% Views Terverifikasi', badgeText: 'Rp 0 Risiko', isHighlight: true },
-      { name: 'Pilih Klip Sendiri', badgeText: 'Bisa Revisi', isHighlight: false },
-      { name: 'Sisa Saldo Kembali Otomatis', badgeText: '100% Aman', isHighlight: false },
-    ],
-  },
-} as const;
+/** How far (px) each clip wall column drifts over the statement's scroll. */
+export const STATEMENT_WALL_DRIFT_PX = 120;
+
+/** Share of the statement's scroll used to light the words; the rest holds the finished sentence. */
+export const STATEMENT_REVEAL_END = 0.8;
 
 export const HOME_FAQ_HEADER: FaqHeaderContent = {
-  sectionPill: 'FAQ',
-  title: 'Yang Sering Ditanyain',
-  subtitle:
-    'Jawaban singkat soal cara mulai ngeklip, syarat akun, keamanan budget brand, sampai urusan tarik saldo.',
+  title: 'Yang sering ditanyain',
+  subtitle: 'Jawaban singkatnya di sini. Versi lengkapnya ada di halaman FAQ.',
+  fullFaqLabel: 'Baca FAQ lengkap',
 } as const;
 
 export const HOME_FAQS: readonly FaqItem[] = [
@@ -368,7 +633,7 @@ export const HOME_FAQS: readonly FaqItem[] = [
     id: 1,
     question: 'Sebenarnya Klipday itu platform apa?',
     answer:
-      'Klipday mempertemukan brand dengan clipper. Brand bikin kampanye lengkap sama brief, materi, tarif CPM, dan budget. Clipper bikin video pendek di TikTok, Instagram Reels, atau YouTube Shorts, terus dibayar sesuai views yang didapat.',
+      'Tempat brand nyari clipper, dan clipper nyari bayaran. Brand pasang campaign lengkap sama brief, materi video, rate per 1.000 views, dan budget. Clipper bikin video pendek di TikTok, Instagram Reels, atau YouTube Shorts, terus dibayar dari views yang masuk.',
   },
   {
     id: 2,
@@ -380,13 +645,13 @@ export const HOME_FAQS: readonly FaqItem[] = [
     id: 3,
     question: 'Gimana cara mulai cari cuan dari ngeklip?',
     answer:
-      'Daftar akun gratis, hubungkan akun sosial kamu lewat kode di bio, terus gabung ke kampanye yang kamu suka. Bikin video sesuai brief, upload dulu ke akun kamu, baru kirim link videonya ke Klipday. Brand yang review video kamu, bisa langsung disetujui atau diminta revisi.',
+      'Daftar gratis, terus hubungkan akun sosialmu pakai kode yang ditempel di bio. Setelah itu gabung ke campaign yang kamu suka. Bikin video sesuai brief, upload dulu ke akunmu, baru kirim linknya ke Klipday. Brand yang review, videomu bisa langsung disetujui atau diminta revisi.',
   },
   {
     id: 4,
     question: 'Kapan views dihitung dan kapan duitnya masuk?',
     answer:
-      'Views video yang udah disetujui diperbarui tiap hari jam 00.00 WIB. Views semua video kamu di satu kampanye digabung jadi satu total, jadi minimal dan maksimal views berlaku buat total itu. Begitu kampanye selesai dan dicek admin, reward kamu masuk ke saldo dompet.',
+      'Views video yang udah disetujui diperbarui tiap hari jam 00.00 WIB. Views semua videomu di satu campaign digabung jadi satu total, jadi minimal dan maksimal views berlaku buat total itu. Begitu campaign selesai dan dicek admin, rewardmu masuk ke saldo dompet.',
   },
   {
     id: 5,
@@ -398,9 +663,34 @@ export const HOME_FAQS: readonly FaqItem[] = [
     id: 6,
     question: 'Buat brand, budgetnya aman nggak?',
     answer:
-      'Budget kamu disimpan di Klipday dan cuma dipakai buat bayar video yang kamu setujui. Kampanye dicek admin dulu sebelum tayang, dan kalau ditolak budget balik ke saldo dompet kamu. Sisa budget yang nggak kepakai juga balik ke dompet pas kampanye selesai.',
+      'Budget kamu disimpan di Klipday dan cuma dipakai buat bayar video yang kamu setujui. Campaign dicek admin dulu sebelum tayang, dan kalau ditolak budgetnya balik ke saldo dompet kamu. Sisa budget yang nggak kepakai juga balik ke dompet pas campaign selesai.',
   },
 ] as const;
+
+export const HOME_CLOSING_CTA_CONTENT: Record<AudienceType, ClosingCtaAudienceContent> = {
+  creator: {
+    title: 'Mulai dari satu klip dulu.',
+    description:
+      'Klip pertama nggak harus sempurna, yang penting tayang dulu. Kalau mentok di hook, bahas aja bareng clipper lain di Discord.',
+    primaryLabel: 'Mulai Ngeklip',
+    primaryHref: '/signup',
+    secondaryLabel: 'Gabung Discord',
+    secondaryHref: DEFAULT_DISCORD_INVITE_URL,
+  },
+  brand: {
+    title: 'Kasih video lamamu kesempatan kedua.',
+    description:
+      'Pasang campaign pakai video yang udah kamu punya. Clipper yang motong, kamu tinggal milih klip mana yang tayang.',
+    primaryLabel: 'Buat Campaign',
+    primaryHref: '/signup',
+    secondaryLabel: 'Tanya Tim Klipday',
+    secondaryHref: DEFAULT_WHATSAPP_SUPPORT_URL,
+  },
+} as const;
+
+/** One line under the footer logo saying who Klipday is for and what it does between them. */
+export const HOME_FOOTER_TAGLINE =
+  'Brand bawa videonya, clipper bawa instingnya. Klipday yang catat views tiap klip dan ngurus bayarannya.';
 
 export const HOME_FOOTER_COLUMNS: readonly FooterLinkColumn[] = [
   {
@@ -424,68 +714,8 @@ export const HOME_FOOTER_COLUMNS: readonly FooterLinkColumn[] = [
   {
     title: 'Legal',
     links: [
-      { label: 'Syarat & Ketentuan', href: '/syarat-ketentuan' },
+      { label: 'Syarat dan Ketentuan', href: '/syarat-ketentuan' },
       { label: 'Kebijakan Privasi', href: '/kebijakan-privasi' },
     ],
-  },
-] as const;
-
-export const AUTOMATED_PAYOUT_CAMPAIGN_ROWS: readonly AutomatedPayoutCampaignRow[] = [
-  {
-    id: 'row-1',
-    title: 'Podcast Bisnis Ep. 42',
-    progress: 46,
-    payout: 'Rp276.000',
-    gradient: 'from-rose-500 to-rose-400',
-    delay: 0.1,
-  },
-  {
-    id: 'row-2',
-    title: 'Review Skincare Glow',
-    progress: 66,
-    payout: 'Rp396.000',
-    gradient: 'from-emerald-500 to-emerald-400',
-    delay: 0.25,
-  },
-  {
-    id: 'row-3',
-    title: 'E-Commerce Promo FYP',
-    progress: 54,
-    payout: 'Rp324.000',
-    gradient: 'from-rose-500 via-amber-400 to-emerald-400',
-    delay: 0.4,
-  },
-] as const;
-
-
-export const VERTICAL_CLIPS_MOCKUP_ITEMS: readonly VerticalClipCardItem[] = [
-  {
-    id: 'clip-1',
-    handle: '@maya_cut',
-    views: '86 rb',
-    thumbnailSrc: '/assets/images/clip-maya.webp',
-    thumbnailAlt: 'Thumbnail klip video ulasan produk oleh @maya_cut',
-    yRange: [-6, 6, -6],
-    duration: 4.6,
-  },
-  {
-    id: 'clip-2',
-    handle: '@adit_clipper',
-    views: '124 rb',
-    thumbnailSrc: '/assets/images/clip-adit.webp',
-    thumbnailAlt: 'Thumbnail klip video podcast oleh @adit_clipper',
-    isFocal: true,
-    yRange: [6, -8, 6],
-    duration: 3.8,
-  },
-  {
-    id: 'clip-3',
-    handle: '@fajar_edit',
-    views: '54 rb',
-    thumbnailSrc: '/assets/images/clip-fajar.webp',
-    thumbnailAlt: 'Thumbnail klip video ulasan teknologi oleh @fajar_edit',
-    yRange: [-8, 4, -8],
-    duration: 5.2,
-    delay: 0.4,
   },
 ] as const;

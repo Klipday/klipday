@@ -1,74 +1,82 @@
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { CloseIcon, HamburgerMenuIcon } from '@solar-icons/react/linear';
 import { Link } from 'react-router';
 import { KlipdayLogo } from '@/components';
-import { HOME_NAV_LINKS } from '../constants/home.constants';
+import { cn } from '@/lib/utils';
+import {
+  HOME_HERO_CONTENT,
+  HOME_NAV_LINKS,
+  LANDING_PRIMARY_BUTTON_CLASS,
+} from '../constants/home.constants';
 import type { HomeNavbarProps } from '../types';
+import { ScrollToSection } from '../utils';
+import { AudienceSwitch } from './AudienceSwitch';
 
 /**
- * Minimalist dark SaaS sticky navigation bar.
- * Features a clean text logo with signature crimson dot, text links,
- * audience switcher shortcut, and direct primary CTA.
+ * Sticky translucent landing navigation: logo, section links, the Creator/Brand switch,
+ * sign in and the audience's primary action. On mobile the links and actions fold into a drawer
+ * while the switch stays visible.
  *
- * @param props - Component properties defining audience mode and callbacks.
- * @returns The rendered sticky navbar element.
+ * @param props - Active audience and its change handler.
+ * @returns The rendered navbar.
  */
 export function HomeNavbar({ activeAudience, onAudienceChange, className = '' }: HomeNavbarProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const heroContent = HOME_HERO_CONTENT[activeAudience];
 
   /**
-   * Smoothly scrolls to a target section by ID.
+   * Scrolls to a section and closes the mobile drawer.
    *
-   * @param event - The mouse click event.
-   * @param targetId - HTML element ID to scroll towards.
+   * @param event - Anchor click event.
+   * @param href - Section hash.
    * @returns void
    */
-  const HandleNavScroll = (event: React.MouseEvent<HTMLAnchorElement>, targetId: string) => {
+  const HandleSectionLinkClick = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
+    ScrollToSection(event, href);
+    setIsMobileMenuOpen(false);
+  };
+
+  /**
+   * Returns to the top of the landing page instead of reloading the route.
+   *
+   * @param event - Logo click event.
+   * @returns void
+   */
+  const HandleLogoClick = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
-    const cleanId = targetId.replace('#', '');
-    const element = document.getElementById(cleanId);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
-    setIsMobileMenuOpen(false);
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const scrollBehavior: ScrollBehavior = prefersReducedMotion ? 'auto' : 'smooth';
+    window.scrollTo({ top: 0, behavior: scrollBehavior });
   };
 
   /**
-   * Toggles audience to brand or creator and scrolls to hero.
+   * Opens or closes the mobile drawer.
    *
    * @returns void
    */
-  const HandleAudienceSwitch = () => {
-    const nextAudience = activeAudience === 'creator' ? 'brand' : 'creator';
-    onAudienceChange(nextAudience);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    setIsMobileMenuOpen(false);
+  const HandleMenuToggle = () => {
+    setIsMobileMenuOpen((previous) => !previous);
   };
 
-  const navClasses = `sticky top-0 z-50 w-full bg-[#09090b]/80 backdrop-blur-md border-b border-white/5 ${className}`.trim();
+  const headerClasses = `sticky top-0 z-50 w-full border-b border-white/[0.06] bg-[#09090b]/70 backdrop-blur-xl ${className}`.trim();
+  const navLinkClass = 'text-[13px] text-zinc-400 transition-colors hover:text-white';
+  const compactCtaClass = cn(LANDING_PRIMARY_BUTTON_CLASS, 'hidden h-9 px-4 text-[13px] md:inline-flex');
+  const drawerCtaClass = cn(LANDING_PRIMARY_BUTTON_CLASS, 'mt-4 w-full');
 
   return (
-    <header className={navClasses}>
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-        {/* Left: Clean Brand Logo & Desktop Nav Links */}
-        <div className="flex items-center gap-8">
-          <Link
-            to="/"
-            onClick={(e) => {
-              e.preventDefault();
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            className="flex items-center transition-opacity hover:opacity-90"
-          >
-            <KlipdayLogo size="md" />
+    <header className={headerClasses}>
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
+        <div className="flex items-center gap-10">
+          <Link to="/" onClick={HandleLogoClick} aria-label="Klipday, kembali ke atas" className="shrink-0">
+            <KlipdayLogo size="sm" />
           </Link>
-          <nav className="hidden items-center gap-6 font-medium text-xs text-zinc-400 md:flex">
+          <nav aria-label="Navigasi halaman" className="hidden items-center gap-7 md:flex">
             {HOME_NAV_LINKS.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
-                onClick={(e) => HandleNavScroll(e, link.href)}
-                className="transition-colors hover:text-white"
+                onClick={(event) => HandleSectionLinkClick(event, link.href)}
+                className={navLinkClass}
               >
                 {link.label}
               </a>
@@ -76,76 +84,49 @@ export function HomeNavbar({ activeAudience, onAudienceChange, className = '' }:
           </nav>
         </div>
 
-        {/* Right: Desktop Action Links */}
-        <div className="hidden items-center gap-5 md:flex">
-          <button
-            type="button"
-            onClick={HandleAudienceSwitch}
-            className="font-medium text-xs text-zinc-400 transition-colors hover:text-white cursor-pointer"
-          >
-            {activeAudience === 'creator' ? 'Untuk Brand' : 'Untuk Creator'}
-          </button>
-          <Link
-            to="/signin"
-            className="font-medium text-xs text-zinc-400 transition-colors hover:text-white"
-          >
+        <div className="flex items-center gap-3 sm:gap-5">
+          <AudienceSwitch activeAudience={activeAudience} onAudienceChange={onAudienceChange} />
+          <Link to="/signin" className={`hidden md:inline ${navLinkClass}`}>
             Masuk
           </Link>
           <Link
-            to="/signup"
-            className="inline-flex items-center justify-center rounded-lg bg-rose-600 px-4 py-2 font-medium text-xs text-white shadow-sm transition-colors hover:bg-rose-500 active:scale-[0.98]"
+            to={heroContent.primaryCtaHref}
+            className={compactCtaClass}
           >
-            {activeAudience === 'creator' ? 'Mulai Ngeklip' : 'Buat Campaign'}
-          </Link>
-        </div>
-
-        {/* Mobile Hamburger Toggle Button */}
-        <div className="flex items-center gap-2 md:hidden">
-          <Link
-            to="/signup"
-            className="inline-flex items-center justify-center rounded-lg bg-rose-600 px-3.5 py-1.5 font-medium text-xs text-white shadow-sm transition-colors hover:bg-rose-500 active:scale-[0.98]"
-          >
-            {activeAudience === 'creator' ? 'Ngeklip' : 'Campaign'}
+            {heroContent.primaryCtaLabel}
           </Link>
           <button
             type="button"
-            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-            aria-label="Toggle navigation menu"
-            className="flex size-11 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/5 hover:text-white"
+            onClick={HandleMenuToggle}
+            aria-expanded={isMobileMenuOpen}
+            aria-label={isMobileMenuOpen ? 'Tutup menu' : 'Buka menu'}
+            className="flex size-10 items-center justify-center rounded-full text-zinc-300 transition-colors hover:bg-white/5 hover:text-white md:hidden"
           >
             {isMobileMenuOpen ? <CloseIcon className="size-5" /> : <HamburgerMenuIcon className="size-5" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Drawer Dropdown */}
       {isMobileMenuOpen && (
-        <div className="border-b border-white/5 bg-[#09090b]/95 px-6 py-4 backdrop-blur-xl md:hidden">
-          <nav className="flex flex-col gap-4 text-sm text-zinc-300">
+        <div className="border-t border-white/[0.06] px-5 pb-6 pt-2 md:hidden">
+          <nav aria-label="Navigasi halaman" className="flex flex-col divide-y divide-white/[0.06]">
             {HOME_NAV_LINKS.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
-                onClick={(e) => HandleNavScroll(e, link.href)}
-                className="transition-colors hover:text-white"
+                onClick={(event) => HandleSectionLinkClick(event, link.href)}
+                className="py-3.5 text-[15px] text-zinc-300 transition-colors hover:text-white"
               >
                 {link.label}
               </a>
             ))}
-            <div className="my-1 border-t border-white/5" />
-            <div className="flex items-center justify-between text-xs text-zinc-400">
-              <button
-                type="button"
-                onClick={HandleAudienceSwitch}
-                className="text-left font-medium hover:text-white"
-              >
-                {activeAudience === 'creator' ? 'Untuk Brand' : 'Untuk Creator'}
-              </button>
-              <Link to="/signin" className="hover:text-white">
-                Masuk
-              </Link>
-            </div>
+            <Link to="/signin" className="py-3.5 text-[15px] text-zinc-300 transition-colors hover:text-white">
+              Masuk
+            </Link>
           </nav>
+          <Link to={heroContent.primaryCtaHref} className={drawerCtaClass}>
+            {heroContent.primaryCtaLabel}
+          </Link>
         </div>
       )}
     </header>

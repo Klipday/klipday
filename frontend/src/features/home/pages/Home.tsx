@@ -2,30 +2,30 @@ import { useEffect, useState } from 'react';
 import { useGSAP } from '@gsap/react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { MotionConfig } from 'framer-motion';
 import { SyncRoutePageSeo } from '@/lib/seo';
 import {
   HomeBenefits,
-  HomeDiscordBanner,
+  HomeClipCutStory,
+  HomeClosingCta,
   HomeFaq,
   HomeFooter,
   HomeHero,
   HomeHowItWorks,
   HomeNavbar,
-  ScrollManifestoSection,
+  HomeStatement,
 } from '../components';
 import type { AudienceType } from '../types';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 /**
- * Landing HomePage orchestrator component.
- * Assembles the full ultra-clean minimalist dark SaaS experience:
- * Sticky Navbar, Interactive Hero with Spring-Morph Role Switcher & solid typography,
- * 3-step Cara Kerja laser-scrubbed timeline, Bento-grid Benefits with 60fps cursor spotlight,
- * Dark FAQ Accordion, Dynamic Bottom Banner, and Footer.
- * Zero-asset payload footprint for instantaneous mobile loading.
+ * Landing page orchestrator. Holds the Creator or Brand audience chosen in the navbar and passes
+ * it down, and lays the sections out in story order: hero, the cut story, how it works, benefits,
+ * the statement, FAQ and the closing call to action. A fixed grain layer sits over everything so
+ * flat dark areas read as film rather than plain fills.
  *
- * @returns The rendered Landing Page.
+ * @returns The rendered landing page.
  */
 function HomePage() {
   const [activeAudience, setActiveAudience] = useState<AudienceType>('creator');
@@ -35,26 +35,25 @@ function HomePage() {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#09090b] text-[#fafafa] antialiased selection:bg-rose-500/20 selection:text-rose-300 overflow-x-clip">
-      <HomeNavbar
-        activeAudience={activeAudience}
-        onAudienceChange={setActiveAudience}
-      />
+    <MotionConfig reducedMotion="user">
+      <div className="flex min-h-screen flex-col overflow-x-clip bg-[#09090b] font-display text-[#fafafa] antialiased selection:bg-rose-500/25 selection:text-white">
+        <div className="landing-grain pointer-events-none fixed inset-0 z-[60]" aria-hidden="true" />
 
-      <main className="flex flex-1 w-full flex-col items-center">
-        <HomeHero
-          activeAudience={activeAudience}
-          onAudienceChange={setActiveAudience}
-        />
-        <HomeHowItWorks activeAudience={activeAudience} />
-        <HomeBenefits activeAudience={activeAudience} />
-        <ScrollManifestoSection activeTab={activeAudience} />
-        <HomeFaq />
-        <HomeDiscordBanner activeAudience={activeAudience} />
-      </main>
+        <HomeNavbar activeAudience={activeAudience} onAudienceChange={setActiveAudience} />
 
-      <HomeFooter />
-    </div>
+        <main className="w-full flex-1">
+          <HomeHero activeAudience={activeAudience} />
+          <HomeClipCutStory activeAudience={activeAudience} />
+          <HomeHowItWorks activeAudience={activeAudience} />
+          <HomeBenefits activeAudience={activeAudience} />
+          <HomeStatement activeAudience={activeAudience} />
+          <HomeFaq />
+          <HomeClosingCta activeAudience={activeAudience} />
+        </main>
+
+        <HomeFooter />
+      </div>
+    </MotionConfig>
   );
 }
 
