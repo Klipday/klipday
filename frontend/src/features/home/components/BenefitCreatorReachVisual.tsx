@@ -24,7 +24,7 @@ export function BenefitCreatorReachVisual({ className = '' }: BenefitVisualProps
         className="h-full w-full object-cover object-[72%_40%] opacity-85"
       />
       <div
-        className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/55 to-transparent"
+        className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/80 to-transparent"
         aria-hidden="true"
       />
       <div

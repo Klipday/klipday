@@ -631,9 +631,9 @@ export const HOME_BENEFITS_CONTENT: Record<AudienceType, BenefitAudienceContent>
       rateNote: 'Tarif di Klipday bisa kamu atur sendiri mulai Rp1.000 per 1.000 views.',
     },
     reach: {
-      title: 'Satu materi, puluhan eksperimen hook gratis',
+      title: 'Satu video, banyak gaya hook',
       description:
-        'Ada clipper yang main angle edukasi, ada yang perbandingan harga, ada yang komedi. Kamu dapat pengujian kreatif massal tanpa bayar biaya produksi tambahan.',
+        'Ada clipper yang main angle edukasi, perbandingan harga, sampai komedi. Kamu dapat banyak variasi konten tanpa biaya produksi tambahan.',
     },
     payout: {
       title: 'Budget aman di escrow, sisa dana balik ke dompet',

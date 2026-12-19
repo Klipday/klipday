@@ -11,7 +11,7 @@ import { ClipFrame } from './ClipFrame';
  */
 export function BenefitBrandReachVisual({ className = '' }: BenefitVisualProps) {
   const [leftClip, centerClip, rightClip] = CUT_STORY_CLIPS;
-  const wrapperClasses = `relative mx-auto flex h-full w-full max-w-[340px] items-start justify-center pt-8 ${className}`.trim();
+  const wrapperClasses = `relative mx-auto flex h-full w-full max-w-[340px] items-start justify-center pt-1 ${className}`.trim();
 
   return (
     <div className={wrapperClasses}>
