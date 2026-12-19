@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import { motion, useInView, useReducedMotion } from 'framer-motion';
 import {
   HOME_HOW_IT_WORKS_CONTENT,
-  HOW_IT_WORKS_EYEBROW,
   LANDING_SECTION_TITLE_CLASS,
 } from '../constants/home.constants';
 import type { HomeHowItWorksProps, HowItWorksStepSelection } from '../types';
@@ -63,8 +62,7 @@ export function HomeHowItWorks({ activeAudience, className = '' }: HomeHowItWork
           viewport={{ once: true, amount: 0.6 }}
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
         >
-          <p className="text-sm text-zinc-500">{HOW_IT_WORKS_EYEBROW}</p>
-          <h2 id="how-it-works-title" className={`mt-4 ${LANDING_SECTION_TITLE_CLASS}`}>
+          <h2 id="how-it-works-title" className={LANDING_SECTION_TITLE_CLASS}>
             {content.title}
           </h2>
         </motion.div>

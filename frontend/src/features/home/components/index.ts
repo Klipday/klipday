@@ -1,5 +1,6 @@
 export { HomeNavbar } from './HomeNavbar';
 export { HomeHero } from './HomeHero';
+export { HomeTrustStrip } from './HomeTrustStrip';
 export { HomeClipCutStory } from './HomeClipCutStory';
 export { HomeHowItWorks } from './HomeHowItWorks';
 export { HomeBenefits } from './HomeBenefits';

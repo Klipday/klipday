@@ -93,7 +93,7 @@ export function HomeNavbar({ activeAudience, onAudienceChange, className = '' }:
             to={heroContent.primaryCtaHref}
             className={compactCtaClass}
           >
-            {heroContent.primaryCtaLabel}
+            {heroContent.navbarCtaLabel}
           </Link>
           <button
             type="button"

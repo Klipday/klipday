@@ -8,8 +8,7 @@ import type {
   CutSegmentItem,
   CutStoryFrameItem,
   CutStoryAudienceContent,
-  FaqHeaderContent,
-  FaqItem,
+  FaqAudienceContent,
   FooterLinkColumn,
   HeroAudienceContent,
   HowItWorksAudienceContent,
@@ -21,6 +20,7 @@ import type {
   LandingExampleCampaign,
   NavLinkItem,
   StatementAudienceContent,
+  TrustStripItem,
 } from '../types';
 
 /** Example rate (Rupiah per 1.000 views) shared by every landing page illustration. */
@@ -84,23 +84,70 @@ export const HOME_HERO_CONTENT: Record<AudienceType, HeroAudienceContent> = {
   creator: {
     headlineLines: ['Klip Everyday', 'Cuan Everyday'],
     subcopy:
-      'Dari podcast dua jam, yang bikin orang berhenti scroll paling cuma semenit. Tugasmu nemuin semenit itu. Brand bayar tiap 1.000 views yang masuk, walau akunmu baru dibikin kemarin.',
-    primaryCtaLabel: 'Mulai Ngeklip',
-    primaryCtaHref: '/signup',
-    secondaryCtaLabel: 'Lihat cara kerja',
+      'Dapatkan penghasilan modal potong video brand, lalu posting di akun sosial mediamu. Mulai 0 followers tetap bisa ikut dan dibayar per 1.000 views yang kamu hasilkan.',
+    navbarCtaLabel: 'Mulai Ngeklip',
+    primaryCtaLabel: 'Mulai Ngeklip Gratis',
+    primaryCtaHref: '/signup?role=creator',
+    secondaryCtaLabel: 'Lihat Cara Kerja',
     secondaryCtaHref: '#cara-kerja',
-    ctaNote: 'Gratis daftar. Nggak ada minimal followers.',
   },
   brand: {
     headlineLines: ['Viral Everyday', 'Cuan Everyday'],
     subcopy:
-      'Podcast atau video produk yang udah kamu upload masih nyimpen banyak momen buat FYP. Clipper yang motong dan posting di akun mereka. Kamu bayar per 1.000 views yang beneran masuk.',
-    primaryCtaLabel: 'Buat Campaign',
-    primaryCtaHref: '/signup',
-    secondaryCtaLabel: 'Lihat cara kerja',
-    secondaryCtaHref: '#cara-kerja',
-    ctaNote: 'Rate mulai Rp1.000 per 1.000 views. Sisa budget balik ke dompet.',
+      'Stop bakar budget di iklan yang dilewatin dalam 2 detik atau KOL mahal tanpa jaminan hasil. Upload satu video dan brief, clipper yang potong dan sebar ke FYP. Kamu hanya bayar per 1.000 views dari klip yang kamu setujui.',
+    navbarCtaLabel: 'Buat Campaign',
+    primaryCtaLabel: 'Buat Campaign Sekarang',
+    primaryCtaHref: '/signup?role=brand',
+    secondaryCtaLabel: 'Simulasi Budget dan Views',
+    secondaryCtaHref: '#benefit',
   },
+} as const;
+
+export const HOME_TRUST_STRIP_CONTENT: Record<AudienceType, readonly TrustStripItem[]> = {
+  creator: [
+    {
+      id: 'creator-trust-followers',
+      title: 'Mulai dari 0 followers',
+      visual: 'creator-followers',
+    },
+    {
+      id: 'creator-trust-materials',
+      title: 'Bahan video siap dari brand',
+      visual: 'creator-materials',
+    },
+    {
+      id: 'creator-trust-pooled',
+      title: 'Views semua klip digabung',
+      visual: 'creator-pooled',
+    },
+    {
+      id: 'creator-trust-withdraw',
+      title: 'Tarik saldo mulai Rp50.000',
+      visual: 'creator-withdraw',
+    },
+  ],
+  brand: [
+    {
+      id: 'brand-trust-cpm',
+      title: 'Mulai Rp1.000 per 1.000 views',
+      visual: 'brand-cpm',
+    },
+    {
+      id: 'brand-trust-curation',
+      title: 'Kurasi klip sebelum dihitung',
+      visual: 'brand-curation',
+    },
+    {
+      id: 'brand-trust-reach',
+      title: 'Tersebar organik di banyak akun',
+      visual: 'brand-reach',
+    },
+    {
+      id: 'brand-trust-refund',
+      title: 'Sisa budget balik ke dompet',
+      visual: 'brand-refund',
+    },
+  ],
 } as const;
 
 /** Fictional campaign. Every Rupiah figure on the page is derived from it with floor(views / 1000) * cpm. */
@@ -119,7 +166,7 @@ export const HERO_CLIPS: readonly LandingClipItem[] = [
   {
     id: 'hero-podcast',
     handle: '@dimas.cuts',
-    caption: 'Modal dua juta juga bisa mulai jualan',
+    caption: 'Modal 2 juta, ini cara mulai jualan tanpa nekat resign',
     views: 352_481,
     imageSrc: LANDING_IMAGES.podcastHost,
     imageAlt: 'Klip podcast bisnis vertikal, host sedang menjelaskan di depan mikrofon',
@@ -129,7 +176,7 @@ export const HERO_CLIPS: readonly LandingClipItem[] = [
   {
     id: 'hero-skincare',
     handle: '@nadaclips',
-    caption: 'Serum lokal yang lagi rame dibahas',
+    caption: 'Stop beli serum mahal sebelum cek 1 kandungan ini',
     views: 84_210,
     imageSrc: LANDING_IMAGES.skincare,
     imageAlt: 'Klip ulasan serum lokal, kreator memegang botol serum ke arah kamera',
@@ -139,7 +186,7 @@ export const HERO_CLIPS: readonly LandingClipItem[] = [
   {
     id: 'hero-gadget',
     handle: '@bayu.edit',
-    caption: 'Headphone sejutaan, worth it nggak?',
+    caption: 'Headphone 1 jutaan yang bikin brand mahal ketar-ketir',
     views: 61_330,
     imageSrc: LANDING_IMAGES.gadget,
     imageAlt: 'Klip ulasan headphone, kreator menunjukkan headphone ke kamera',
@@ -150,16 +197,16 @@ export const HERO_CLIPS: readonly LandingClipItem[] = [
 
 export const CUT_STORY_CONTENT: Record<AudienceType, CutStoryAudienceContent> = {
   creator: {
-    title: 'Nggak ada dua clipper yang motong di detik yang sama.',
+    title: 'Satu video panjang. Puluhan angle yang bisa kamu jual.',
     description:
-      'Dari podcast 42 menit ini, ada yang ambil bagian modal dua juta, ada yang ambil soal resign. Selera kamu yang nentuin klip mana yang jalan.',
-    footnote: 'Contoh ilustrasi. Satu podcast 42 menit, empat klip dari empat clipper.',
+      'Kamu nggak perlu bikin konten dari nol atau tampil di depan kamera. Ambil bahan dari brand, cari 30 detik paling memancing rasa penasaran, lalu ubah jadi klip FYP versimu. Selera hook kamu yang menentukan besarnya views.',
+    footnote: 'Contoh ilustrasi. Satu episode 42 menit dipecah jadi empat klip berbeda oleh empat clipper.',
   },
   brand: {
-    title: 'Kamu lihat satu video. Clipper lihat empat klip di dalamnya.',
+    title: 'Satu video kamu. Banyak angle baru yang menembus FYP.',
     description:
-      'Tiap clipper posting di akunnya sendiri pakai hook versinya. Produkmu muncul di depan penonton yang belum tentu follow akun brand kamu.',
-    footnote: 'Contoh ilustrasi. Satu podcast 42 menit, empat klip dari empat clipper.',
+      'Tim internal biasanya cuma sempat potong satu atau dua versi di akun brand. Di Klipday, tiap clipper membedah video yang sama dengan hook berbeda dan mempostingnya di akun mereka sendiri, menjangkau audiens baru yang belum follow akunmu.',
+    footnote: 'Contoh ilustrasi. Satu rekaman 42 menit menghasilkan empat sudut pandang berbeda untuk empat segmen penonton.',
   },
 } as const;
 
@@ -202,7 +249,7 @@ export const CUT_STORY_CLIPS: readonly LandingClipItem[] = [
   {
     id: 'cut-1',
     handle: '@dimas.cuts',
-    caption: 'Modal dua juta juga bisa mulai jualan',
+    caption: 'Modal 2 juta, ini cara mulai jualan tanpa nekat resign',
     views: 352_481,
     imageSrc: LANDING_IMAGES.podcastWide,
     imageAlt: 'Potongan klip pertama dari podcast, host berbicara di depan mikrofon',
@@ -212,7 +259,7 @@ export const CUT_STORY_CLIPS: readonly LandingClipItem[] = [
   {
     id: 'cut-2',
     handle: '@rara.klip',
-    caption: 'Kesalahan jualan online paling sering',
+    caption: '3 kesalahan jualan online yang bikin stok numpuk',
     views: 142_904,
     imageSrc: LANDING_IMAGES.podcastWide,
     imageAlt: 'Potongan klip kedua dari podcast, tamu mendengarkan dengan serius',
@@ -222,7 +269,7 @@ export const CUT_STORY_CLIPS: readonly LandingClipItem[] = [
   {
     id: 'cut-3',
     handle: '@nadaclips',
-    caption: 'Jangan resign dulu sebelum dengar ini',
+    caption: 'Jangan resign dulu sebelum kamu hitung angka ini',
     views: 98_115,
     imageSrc: LANDING_IMAGES.podcastWide,
     imageAlt: 'Potongan klip ketiga dari podcast, host menjelaskan sambil menggerakkan tangan',
@@ -232,7 +279,7 @@ export const CUT_STORY_CLIPS: readonly LandingClipItem[] = [
   {
     id: 'cut-4',
     handle: '@bayu.edit',
-    caption: 'Cara dapet pembeli pertama tanpa iklan',
+    caption: 'Cara dapet pembeli pertama tanpa bakar duit di ads',
     views: 61_330,
     imageSrc: LANDING_IMAGES.podcastWide,
     imageAlt: 'Potongan klip keempat dari podcast, close up wajah host',
@@ -273,60 +320,58 @@ export const CUT_STORY_RULER_LABELS: readonly string[] = [
 
 export const HOME_HOW_IT_WORKS_CONTENT: Record<AudienceType, HowItWorksAudienceContent> = {
   creator: {
-    title: 'Dari nemu campaign sampai saldo masuk, jalannya kayak gini.',
+    title: 'Pilih bahan, potong, cair. Tiga langkah tanpa ribet.',
     steps: [
       {
         id: 'creator-pick',
-        title: 'Pilih campaign',
+        title: 'Pilih campaign yang bayarannya masuk akal',
         description:
-          'Tiap campaign nulis bayarannya di depan, lengkap sama sisa budget dan briefnya. Bahan videonya udah disiapin brand.',
+          'Tarif per 1.000 views, sisa budget, brief, dan bahan video sudah terbuka di depan. Nggak perlu cari klien, nggak perlu tawar-menawar, dan nggak perlu tampil di kamera.',
         visual: 'creator-campaign',
       },
       {
         id: 'creator-post',
-        title: 'Posting di akunmu, kirim linknya',
+        title: 'Edit hook, posting, lalu kirim link',
         description:
-          'Klipnya tayang di akun kamu sendiri. Habis posting, tempel linknya di Klipday biar brand bisa review.',
+          'Unggah klip ke akun TikTok, Reels, atau YouTube Shorts milikmu tanpa minimal followers, lalu pilih videonya di Klipday. Brand akan review dan menyetujui klip yang sesuai brief.',
         visual: 'creator-clips',
       },
       {
         id: 'creator-earn',
-        title: 'Views dicek tiap tengah malam',
+        title: 'Views dicatat otomatis, reward masuk saldo',
         description:
-          'Jam 00.00 WIB views klip yang disetujui diperbarui. Begitu campaign selesai dicek admin, rewardnya masuk saldo.',
+          'Setiap 00.00 WIB, sistem memperbarui views klip yang disetujui dan selalu mengunci angka tertinggi. Begitu campaign selesai dicek admin, reward masuk ke saldo dompet.',
         visual: 'creator-payout',
       },
     ],
   },
   brand: {
-    title: 'Kamu atur briefnya sekali, terus tinggal milih klip yang masuk.',
+    title: 'Set brief sekali. Biarkan clipper yang sebar ke FYP.',
     steps: [
       {
         id: 'brand-setup',
-        title: 'Upload video, tulis brief',
+        title: 'Upload materi, atur brief dan tarif CPM',
         description:
-          'Cukup satu video panjang dan brief pendek. Bayaran per 1.000 views kamu atur sendiri, mulai Rp1.000.',
+          'Cukup siapkan satu video panjang atau aset produk dan panduan singkat. Kamu sendiri yang menentukan tarif per 1.000 views mulai Rp1.000, batas views, serta total budget.',
         visual: 'brand-create',
       },
       {
         id: 'brand-review',
-        title: 'Pilih klip yang tayang',
+        title: 'Kurasi setiap klip sebelum mulai dihitung',
         description:
-          'Nggak ada klip yang dihitung sebelum kamu setujui. Yang kurang pas bisa diminta revisi, yang melenceng dari brief tinggal ditolak.',
+          'Kontrol brand tetap di tanganmu. Setujui klip yang tajam, minta revisi hingga 2 kali jika hook kurang pas, atau tolak yang melenceng dari brief tanpa keluar biaya sepeser pun.',
         visual: 'brand-review',
       },
       {
         id: 'brand-pay',
-        title: 'Bayar per 1.000 views',
+        title: 'Bayar murni untuk views yang terverifikasi',
         description:
-          'Budget kepakai sedikit demi sedikit, sesuai views klip yang kamu setujui. Sisanya balik ke dompet Klipday pas campaign selesai.',
+          'Budget hanya terpotong sesuai views nyata klip yang kamu setujui dan tercatat setiap malam. Campaign selesai dan budget masih tersisa? Sisanya balik ke dompet Klipday kamu.',
         visual: 'brand-escrow',
       },
     ],
   },
 } as const;
-
-export const HOW_IT_WORKS_EYEBROW = 'Cara kerja';
 
 /**
  * Example campaigns in the "Pilih campaign" deck, in browsing order: the clipper flips past two
@@ -539,48 +584,61 @@ export const HOW_IT_WORKS_BUDGET_SEGMENT_STAGGER_SECONDS = 0.45;
 
 export const HOME_BENEFITS_CONTENT: Record<AudienceType, BenefitAudienceContent> = {
   creator: {
-    title: 'Bayarannya bisa kamu hitung sebelum mulai ngedit.',
-    subtitle: 'Rate per 1.000 views dan sisa budget kelihatan di tiap campaign, jadi kamu tahu worth it atau nggak.',
+    title: 'Tahu persis berapa yang kamu dapat sebelum buka editor.',
+    subtitle:
+      'Semua angka terbuka dari awal. Tarif per 1.000 views, sisa budget terkunci, sampai total views gabungan semua klipmu.',
     calculator: {
-      title: 'Kalau klipmu tembus segini',
-      description: 'Geser ke views yang kamu targetin, angkanya langsung kelihatan.',
+      title: 'Simulasi reward dari klipmu',
+      description:
+        'Geser target views dan lihat estimasi penghasilanmu. Di satu campaign, views semua videomu yang disetujui digabung jadi satu total.',
       resultLabel: 'Estimasi reward',
-      sliderLabel: 'Total views klipmu',
+      sliderLabel: 'Target total views',
       min: 10_000,
       max: 500_000,
       step: 10_000,
       defaultValue: 120_000,
+      minLabel: '10 rb views',
+      maxLabel: '500 rb views',
+      rateNote: 'Tiap campaign menetapkan tarif per 1.000 views yang berbeda.',
     },
     reach: {
-      title: 'Followers masih 0? Tetap dibayar.',
-      description: 'Syaratnya umur 18 tahun dan akun publik yang udah diverifikasi. Jumlah followers nggak masuk hitungan.',
+      title: 'Akun 0 followers? Tetap dibayar penuh.',
+      description:
+        'Algoritma FYP nggak peduli jumlah followers, begitu juga Klipday. Cukup berusia 18 tahun ke atas, pakai akun publik terverifikasi, dan fokus bikin hook yang menghentikan scroll.',
     },
     payout: {
       title: 'Tarik saldo mulai Rp50.000',
-      description: 'Cairin ke rekening bank atau dompet digital atas nama kamu sendiri.',
+      description:
+        'Cairkan penghasilan langsung ke rekening bank lokal atau dompet digital seperti DANA, GoPay, dan OVO atas namamu sendiri dengan riwayat transaksi yang transparan.',
     },
   },
   brand: {
-    title: 'Tiap rupiah ada views yang bisa kamu cek.',
-    subtitle: 'Budget dan rate kamu tentuin sendiri. Views tiap klip dicatat tiap malam, jadi kelihatan uangnya ke mana.',
+    title: 'Setiap rupiah terikat ke views yang bisa kamu cek.',
+    subtitle:
+      'Berhenti menebak ROI seperti di endorse KOL. Kamu tentukan tarif per 1.000 views, kurasi kualitasnya, dan pantau realisasi budget tiap malam.',
     calculator: {
-      title: 'Budget segini, perkiraan views segini',
-      description: 'Geser budgetnya. Views asli tiap campaign bisa lebih atau kurang dari ini.',
-      resultLabel: 'Perkiraan views',
+      title: 'Lihat jangkauan yang dibeli budgetmu',
+      description:
+        'Geser anggaran campaign untuk melihat estimasi views organik yang bisa kamu kunci di tarif contoh ini.',
+      resultLabel: 'Estimasi views terverifikasi',
       sliderLabel: 'Budget campaign',
       min: 1_000_000,
       max: 50_000_000,
       step: 1_000_000,
       defaultValue: 10_000_000,
+      minLabel: 'Rp1 jt',
+      maxLabel: 'Rp50 jt',
+      rateNote: 'Tarif di Klipday bisa kamu atur sendiri mulai Rp1.000 per 1.000 views.',
     },
     reach: {
-      title: 'Satu video, banyak gaya motong',
-      description: 'Ada clipper yang bikin lucu, ada yang langsung bahas harga. Tiap gaya narik penonton yang beda.',
+      title: 'Satu materi, puluhan eksperimen hook gratis',
+      description:
+        'Ada clipper yang main angle edukasi, ada yang perbandingan harga, ada yang komedi. Kamu dapat pengujian kreatif massal tanpa bayar biaya produksi tambahan.',
     },
     payout: {
-      title: 'Sisa budget balik ke dompet',
+      title: 'Budget aman di escrow, sisa dana balik ke dompet',
       description:
-        'Budget dikunci selama campaign jalan, jadi clipper yakin bakal dibayar. Yang nggak kepakai masuk lagi ke dompet Klipday pas campaign selesai.',
+        'Dana terkunci selama campaign aktif agar clipper yakin berkarya. Setiap rupiah yang tidak terpakai oleh views valid kembali ke dompet brand saat campaign selesai.',
     },
   },
 } as const;
@@ -593,17 +651,14 @@ export const BENEFIT_REACH_EXAMPLE: BenefitReachExample = {
   imageAlt: 'Kreator pemula menyiapkan HP di tripod buat rekam video pertamanya di kamar',
 } as const;
 
-/** Shown under the calculator so nobody reads the example rate as a promise. */
-export const BENEFIT_CALCULATOR_RATE_NOTE = 'Tiap campaign punya rate sendiri.';
-
 export const BENEFIT_PAYOUT_DESTINATIONS: readonly string[] = ['Rekening bank', 'Dompet digital'] as const;
 
 export const HOME_STATEMENT_CONTENT: Record<AudienceType, StatementAudienceContent> = {
   creator: {
-    text: 'Jam satu pagi kamu masih scroll FYP, dan kamu tahu persis detik mana yang bikin orang berhenti. Selama ini insting itu kamu kasih gratis. Di Klipday, insting itu dibayar per 1.000 views.',
+    text: 'Jam satu pagi kamu masih scroll FYP, dan kamu tahu persis detik mana yang bikin orang berhenti. Selama ini insting itu kamu buang gratis. Di Klipday, insting itu jadi penghasilan per 1.000 views.',
   },
   brand: {
-    text: 'Kamu pernah bayar iklan yang dilewatin dalam dua detik. Kamu pernah bayar KOL di depan, terus videonya sepi. Di Klipday, budget baru kepakai pas views beneran masuk.',
+    text: 'Iklan berbayar dilewatin dalam dua detik. Endorse KOL dibayar di muka, tapi viewsnya sering zonk. Di Klipday, budgetmu cuma keluar saat views organik benar-benar masuk.',
   },
 } as const;
 
@@ -622,75 +677,123 @@ export const STATEMENT_WALL_DRIFT_PX = 120;
 /** Share of the statement's scroll used to light the words; the rest holds the finished sentence. */
 export const STATEMENT_REVEAL_END = 0.8;
 
-export const HOME_FAQ_HEADER: FaqHeaderContent = {
-  title: 'Yang sering ditanyain',
-  subtitle: 'Jawaban singkatnya di sini. Versi lengkapnya ada di halaman FAQ.',
-  fullFaqLabel: 'Baca FAQ lengkap',
+export const HOME_FAQ_CONTENT: Record<AudienceType, FaqAudienceContent> = {
+  creator: {
+    header: {
+      title: 'Masih ragu sebelum mulai ngeklip?',
+      subtitle: 'Jawaban jujur untuk pertanyaan yang paling sering ditanyakan creator baru.',
+      fullFaqLabel: 'Baca FAQ lengkap',
+    },
+    items: [
+      {
+        id: 1,
+        question: 'Apakah akun 0 followers benar-benar bisa ikut dan dibayar?',
+        answer:
+          'Ya, tidak ada minimal followers sama sekali. Syaratnya berusia minimal 18 tahun, akun media sosial bersifat publik, dan kepemilikan akun diverifikasi sekali saja lewat kode KD-XXXX di bio. Setelah terverifikasi, kode boleh langsung dihapus.',
+      },
+      {
+        id: 2,
+        question: 'Gimana kalau satu videoku belum tembus minimal views?',
+        answer:
+          'Di Klipday, views semua videomu yang disetujui dalam satu campaign digabung jadi satu total. Misalnya syarat minimal 10.000 views, tiga video dengan 4.000, 3.500, dan 2.500 views tetap dihitung lolos dan dibayar.',
+      },
+      {
+        id: 3,
+        question: 'Apakah bahan videonya disediakan, atau saya harus syuting sendiri?',
+        answer:
+          'Bahan video dan panduan brief sudah disiapkan brand di halaman campaign. Kamu cukup mengunduh materinya, mencari momen paling menarik, mengedit hook versimu, lalu memposting di akun TikTok, Reels, atau YouTube Shorts milikmu.',
+      },
+      {
+        id: 4,
+        question: 'Apakah brand bisa kabur dan nggak bayar setelah klipku viral?',
+        answer:
+          'Tidak bisa. Brand wajib menyetor dan mengunci 100% budget campaign di Klipday sebelum campaign tayang. Campaign juga otomatis ditutup untuk pendaftar baru saat sisa budget tinggal 10% agar usahamu tetap terlindungi.',
+      },
+      {
+        id: 5,
+        question: 'Kapan views dihitung dan kapan saldo bisa ditarik?',
+        answer:
+          'Views klip yang disetujui diperbarui otomatis setiap hari pukul 00.00 WIB dan selalu memakai angka tertinggi yang pernah tercatat. Setelah campaign selesai dan diaudit, reward masuk ke saldo dompet Klipday kamu.',
+      },
+      {
+        id: 6,
+        question: 'Berapa minimal tarik saldo dan bagaimana ketentuan komisi platform?',
+        answer:
+          'Minimal tarik saldo Rp50.000 ke rekening bank lokal atau dompet digital yang sudah diverifikasi atas namamu. Klipday menerapkan komisi platform 20% pada penarikan saldo clipper. Rincian lengkapnya selalu tampil transparan di halaman dompet sebelum konfirmasi.',
+      },
+    ],
+  },
+  brand: {
+    header: {
+      title: 'Pertanyaan penting sebelum pasang campaign',
+      subtitle: 'Jawaban singkat soal biaya, kontrol kualitas, dan keamanan budget brand.',
+      fullFaqLabel: 'Baca FAQ lengkap',
+    },
+    items: [
+      {
+        id: 1,
+        question: 'Apa bedanya Klipday dengan TikTok Ads, Meta Ads, atau endorse KOL?',
+        answer:
+          'Iklan berbayar berhenti saat budget habis dan mudah dilewatin sebagai konten sponsor, sedangkan endorse KOL menuntut bayaran penuh di muka tanpa jaminan views. Di Klipday, klip disebar secara organik oleh banyak clipper dan kamu hanya membayar views nyata dari video yang kamu setujui.',
+      },
+      {
+        id: 2,
+        question: 'Berapa tarif per 1.000 views dan budget yang dibutuhkan?',
+        answer:
+          'Kamu bebas menentukan tarif CPM mulai dari Rp1.000 per 1.000 views, sekaligus batas minimal dan maksimal views per clipper serta total budget campaign. Periode campaign minimal 3 bulan dengan pengisian saldo mulai Rp50.000.',
+      },
+      {
+        id: 3,
+        question: 'Bagaimana jika ada klip yang melenceng dari citra brand saya?',
+        answer:
+          'Tidak ada klip yang mulai dihitung viewsnya sebelum kamu setujui. Di antrean kurasi, kamu bisa langsung menyetujui klip yang cocok, meminta revisi hingga 2 kali dengan catatan spesifik, atau menolak tanpa memotong budget sepeser pun.',
+      },
+      {
+        id: 4,
+        question: 'Bagaimana keamanan budget jika campaign sepi atau dana tidak habis?',
+        answer:
+          'Budget campaign disimpan aman di Klipday dan hanya terpotong sesuai views terverifikasi dari klip yang disetujui. Jika campaign ditolak saat moderasi atau masih ada sisa dana saat campaign selesai, seluruh sisa budget kembali ke saldo dompet brand kamu.',
+      },
+      {
+        id: 5,
+        question: 'Video seperti apa yang paling cocok dijadikan materi campaign?',
+        answer:
+          'Podcast, rekaman live, demo produk, video ulasan, iklan brand, hingga dokumentasi di balik layar. Cukup unggah satu atau beberapa video sumber beserta brief singkat, lalu biarkan clipper memecahnya menjadi banyak sudut pandang pendek.',
+      },
+      {
+        id: 6,
+        question: 'Bagaimana Klipday memastikan views yang dibayar bukan palsu?',
+        answer:
+          'Semua klip wajib tayang di akun publik terverifikasi dan dipantau setiap hari pukul 00.00 WIB. Sebelum penyelesaian campaign, tim admin memeriksa video secara manual dan mendiskualifikasi video yang melanggar aturan atau memanipulasi views.',
+      },
+    ],
+  },
 } as const;
-
-export const HOME_FAQS: readonly FaqItem[] = [
-  {
-    id: 1,
-    question: 'Sebenarnya Klipday itu platform apa?',
-    answer:
-      'Tempat brand nyari clipper, dan clipper nyari bayaran. Brand pasang campaign lengkap sama brief, materi video, rate per 1.000 views, dan budget. Clipper bikin video pendek di TikTok, Instagram Reels, atau YouTube Shorts, terus dibayar dari views yang masuk.',
-  },
-  {
-    id: 2,
-    question: 'Akun sosial masih 0 followers apa beneran bisa ikutan?',
-    answer:
-      'Bisa banget. Nggak ada minimal followers. Yang penting umur kamu minimal 18 tahun, akunnya publik, dan udah terverifikasi lewat kode di bio.',
-  },
-  {
-    id: 3,
-    question: 'Gimana cara mulai cari cuan dari ngeklip?',
-    answer:
-      'Daftar gratis, terus hubungkan akun sosialmu pakai kode yang ditempel di bio. Setelah itu gabung ke campaign yang kamu suka. Bikin video sesuai brief, upload dulu ke akunmu, baru kirim linknya ke Klipday. Brand yang review, videomu bisa langsung disetujui atau diminta revisi.',
-  },
-  {
-    id: 4,
-    question: 'Kapan views dihitung dan kapan duitnya masuk?',
-    answer:
-      'Views video yang udah disetujui diperbarui tiap hari jam 00.00 WIB. Views semua videomu di satu campaign digabung jadi satu total, jadi minimal dan maksimal views berlaku buat total itu. Begitu campaign selesai dan dicek admin, rewardmu masuk ke saldo dompet.',
-  },
-  {
-    id: 5,
-    question: 'Berapa minimal tarik saldo dan ada potongannya nggak?',
-    answer:
-      'Minimal tarik saldo Rp50.000 ke rekening bank atau dompet digital yang udah diverifikasi admin. Nantinya Klipday bakal motong komisi platform 20% dari tiap penarikan clipper. Selama potongan itu belum berlaku, saldo kamu masih ditransfer utuh.',
-  },
-  {
-    id: 6,
-    question: 'Buat brand, budgetnya aman nggak?',
-    answer:
-      'Budget kamu disimpan di Klipday dan cuma dipakai buat bayar video yang kamu setujui. Campaign dicek admin dulu sebelum tayang, dan kalau ditolak budgetnya balik ke saldo dompet kamu. Sisa budget yang nggak kepakai juga balik ke dompet pas campaign selesai.',
-  },
-] as const;
 
 export const HOME_CLOSING_CTA_CONTENT: Record<AudienceType, ClosingCtaAudienceContent> = {
   creator: {
-    title: 'Mulai dari satu klip dulu.',
+    title: 'Budget campaign lagi jalan. Ambil bagianmu sekarang.',
     description:
-      'Klip pertama nggak harus sempurna, yang penting tayang dulu. Kalau mentok di hook, bahas aja bareng clipper lain di Discord.',
-    primaryLabel: 'Mulai Ngeklip',
-    primaryHref: '/signup',
+      'Daftar gratis dalam semenit, pilih campaign pertamamu, dan ubah insting FYP jadi penghasilan. Butuh masukan soal hook atau bingung mulai? Bahas bareng clipper lain di Discord Klipday.',
+    primaryLabel: 'Mulai Ngeklip Gratis',
+    primaryHref: '/signup?role=creator',
     secondaryLabel: 'Gabung Discord',
     secondaryHref: DEFAULT_DISCORD_INVITE_URL,
   },
   brand: {
-    title: 'Kasih video lamamu kesempatan kedua.',
+    title: 'Ubah satu video jadi mesin views organik.',
     description:
-      'Pasang campaign pakai video yang udah kamu punya. Clipper yang motong, kamu tinggal milih klip mana yang tayang.',
-    primaryLabel: 'Buat Campaign',
-    primaryHref: '/signup',
-    secondaryLabel: 'Tanya Tim Klipday',
+      'Pasang campaign pertamamu dalam beberapa menit, atur tarif mulai Rp1.000 per 1.000 views, dan bayar hanya untuk views nyata. Ingin diskusi strategi brief dulu? Chat langsung tim Klipday.',
+    primaryLabel: 'Buat Campaign Sekarang',
+    primaryHref: '/signup?role=brand',
+    secondaryLabel: 'Konsultasi via WhatsApp',
     secondaryHref: DEFAULT_WHATSAPP_SUPPORT_URL,
   },
 } as const;
 
 /** One line under the footer logo saying who Klipday is for and what it does between them. */
 export const HOME_FOOTER_TAGLINE =
-  'Brand bawa videonya, clipper bawa instingnya. Klipday yang catat views tiap klip dan ngurus bayarannya.';
+  'Brand bawa videonya, clipper bawa hooknya. Klipday catat setiap views dan amankan setiap bayarannya.';
 
 export const HOME_FOOTER_COLUMNS: readonly FooterLinkColumn[] = [
   {

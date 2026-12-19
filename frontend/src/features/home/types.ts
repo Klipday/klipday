@@ -22,12 +22,28 @@ export interface AudienceOption {
 export interface HeroAudienceContent {
   readonly headlineLines: readonly [string, string];
   readonly subcopy: string;
+  readonly navbarCtaLabel: string;
   readonly primaryCtaLabel: string;
   readonly primaryCtaHref: string;
   readonly secondaryCtaLabel: string;
   readonly secondaryCtaHref: string;
-  /** A short line under the buttons that answers the biggest worry before clicking. */
-  readonly ctaNote: string;
+}
+
+export type TrustStripVisualKey =
+  | 'creator-followers'
+  | 'creator-materials'
+  | 'creator-pooled'
+  | 'creator-withdraw'
+  | 'brand-cpm'
+  | 'brand-curation'
+  | 'brand-reach'
+  | 'brand-refund';
+
+/** One verifiable platform highlight shown in the four-column strip directly beneath the hero. */
+export interface TrustStripItem {
+  readonly id: string;
+  readonly title: string;
+  readonly visual: TrustStripVisualKey;
 }
 
 /** A vertical short-form clip shown on the landing page, cropped from a local photo. */
@@ -265,6 +281,9 @@ export interface BenefitCalculatorContent {
   readonly max: number;
   readonly step: number;
   readonly defaultValue: number;
+  readonly minLabel: string;
+  readonly maxLabel: string;
+  readonly rateNote: string;
 }
 
 export interface BenefitCardContent {
@@ -312,6 +331,11 @@ export interface FaqHeaderContent {
   readonly fullFaqLabel: string;
 }
 
+export interface FaqAudienceContent {
+  readonly header: FaqHeaderContent;
+  readonly items: readonly FaqItem[];
+}
+
 export interface HomeNavbarProps {
   readonly activeAudience: AudienceType;
   readonly onAudienceChange: (audience: AudienceType) => void;
@@ -326,6 +350,19 @@ export interface AudienceSwitchProps {
 
 export interface HomeHeroProps {
   readonly activeAudience: AudienceType;
+  readonly className?: string;
+}
+
+export interface HomeTrustStripProps {
+  readonly activeAudience: AudienceType;
+  readonly className?: string;
+}
+
+export interface HomeTrustStripIllustrationProps {
+  readonly visual: TrustStripVisualKey;
+  readonly delaySeconds: number;
+  readonly isVisible: boolean;
+  readonly isReducedMotion: boolean;
   readonly className?: string;
 }
 
@@ -434,6 +471,7 @@ export interface StatementWallColumnProps {
 }
 
 export interface HomeFaqProps {
+  readonly activeAudience: AudienceType;
   readonly className?: string;
 }
 

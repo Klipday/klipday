@@ -47,8 +47,7 @@ function RenderFooterLink(link: NavLinkItem, isHomePage: boolean) {
 /**
  * Minimalist, edge-aligned 3-column dark footer shared across the landing page and public info pages.
  * Presents Klipday's brand summary alongside structured Platform, Bantuan, and Legal links.
- * On the landing page it matches the wider landing grid and closes with an oversized wordmark;
- * info pages keep their narrower reading width.
+ * On the landing page it matches the wider landing grid; info pages keep their narrower reading width.
  *
  * @param props - Component properties including optional className.
  * @returns The rendered footer landmark element.
@@ -116,19 +115,10 @@ export function HomeFooter({ className = '' }: HomeFooterProps) {
         </div>
 
         {/* Bottom Copyright Strip */}
-        <div className="flex flex-col items-start justify-between gap-2 border-t border-white/[0.06] py-6 text-xs text-zinc-500 sm:flex-row sm:items-center">
+        <div className="flex flex-col items-start justify-between gap-2 pb-8 pt-2 text-xs text-zinc-500 sm:flex-row sm:items-center">
           <p>&copy; {currentYear} Klipday. Seluruh hak cipta dilindungi.</p>
           <p>Klip everyday, cuan everyday.</p>
         </div>
-
-        {isHomePage ? (
-          <p
-            className="-mb-[0.2em] select-none text-[clamp(4.5rem,20vw,18rem)] font-medium leading-[0.85] tracking-[-0.06em] text-white/[0.04]"
-            aria-hidden="true"
-          >
-            Klipday<span className="text-[#E11D48]/40">.</span>
-          </p>
-        ) : null}
       </div>
     </footer>
   );

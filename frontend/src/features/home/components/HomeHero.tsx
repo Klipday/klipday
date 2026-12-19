@@ -93,7 +93,7 @@ export function HomeHero({ activeAudience, className = '' }: HomeHeroProps) {
         <div className="lg:col-span-7">
           <h1
             id="hero-title"
-            className="font-display text-[clamp(2.75rem,7.2vw,5.75rem)] font-medium leading-[0.98] tracking-[-0.045em] text-white"
+            className="font-display text-[clamp(2.45rem,6.4vw,5.25rem)] font-medium leading-[0.98] tracking-[-0.04em] text-white"
           >
             {content.headlineLines.map((line) => (
               <span key={line} className="-mb-[0.12em] block overflow-hidden pb-[0.12em]">
@@ -105,7 +105,7 @@ export function HomeHero({ activeAudience, className = '' }: HomeHeroProps) {
             ))}
           </h1>
 
-          <p className="hero-fade hero-subcopy mt-7 max-w-[31rem] text-[17px] leading-relaxed text-zinc-400 sm:text-lg">
+          <p className="hero-fade hero-subcopy mt-7 max-w-[34rem] text-[17px] leading-relaxed text-zinc-300 sm:text-lg">
             {content.subcopy}
           </p>
 
@@ -122,7 +122,6 @@ export function HomeHero({ activeAudience, className = '' }: HomeHeroProps) {
               {content.secondaryCtaLabel}
             </a>
           </div>
-          <p className="hero-fade mt-4 text-sm text-zinc-500">{content.ctaNote}</p>
         </div>
 
         <div className="hero-stack px-6 sm:px-10 lg:col-span-5 lg:px-0">

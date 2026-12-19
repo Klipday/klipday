@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Slider } from '@/components/ui/slider';
 import {
-  BENEFIT_CALCULATOR_RATE_NOTE,
   CAMPAIGN_EXAMPLE_CPM,
   HOME_BENEFITS_CONTENT,
 } from '../constants/home.constants';
@@ -27,7 +26,7 @@ export function BenefitCalculatorCard({ activeAudience, className = '' }: Benefi
   const formattedSliderValue = isCreator ? FormatFullViews(sliderValue) : FormatRupiah(sliderValue);
   const formattedRate = FormatRupiah(CAMPAIGN_EXAMPLE_CPM);
   const sliderValues = [sliderValue];
-  const rateNote = `Contoh pakai rate ${formattedRate} per 1.000 views. ${BENEFIT_CALCULATOR_RATE_NOTE}`;
+  const rateNote = `Simulasi contoh tarif ${formattedRate} per 1.000 views. ${content.rateNote}`;
 
   /**
    * Stores the slider's new position.
@@ -78,7 +77,11 @@ export function BenefitCalculatorCard({ activeAudience, className = '' }: Benefi
           thumbAriaLabel={content.sliderLabel}
           className="mt-4"
         />
-        <p className="mt-4 text-xs text-zinc-600">{rateNote}</p>
+        <div className="mt-2.5 flex items-center justify-between text-xs text-zinc-400 tabular-nums">
+          <span>{content.minLabel}</span>
+          <span>{content.maxLabel}</span>
+        </div>
+        <p className="mt-4 text-xs text-zinc-400">{rateNote}</p>
       </div>
     </article>
   );

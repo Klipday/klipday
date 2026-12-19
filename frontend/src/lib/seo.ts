@@ -11,9 +11,9 @@ const NOINDEX_ROBOTS_CONTENT = 'noindex, nofollow';
 
 const STATIC_ROUTE_SEO_MAP: Readonly<Record<string, PageSeoOptions>> = {
   '/': {
-    title: 'Klipday - Platform Clipping Video Pendek Indonesia',
+    title: 'Klipday - Klip Everyday, Cuan Everyday | Platform Clipping Indonesia',
     description:
-      'Klipday mempertemukan Brand dengan Clipper untuk mendistribusikan video pendek di TikTok, Instagram Reels, dan YouTube Shorts. Brand membayar per 1.000 views, Clipper dibayar dari views video yang disetujui.',
+      'Platform clipping video pendek Indonesia. Creator mulai 0 followers dibayar per 1.000 views dengan budget terkunci. Brand sebar klip organik ke FYP TikTok, Reels, dan YouTube Shorts mulai Rp1.000 per 1.000 views.',
     canonicalPath: '/',
   },
   '/faq': {

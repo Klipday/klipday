@@ -14,6 +14,7 @@ import {
   HomeHowItWorks,
   HomeNavbar,
   HomeStatement,
+  HomeTrustStrip,
 } from '../components';
 import type { AudienceType } from '../types';
 
@@ -43,11 +44,12 @@ function HomePage() {
 
         <main className="w-full flex-1">
           <HomeHero activeAudience={activeAudience} />
+          <HomeTrustStrip activeAudience={activeAudience} />
           <HomeClipCutStory activeAudience={activeAudience} />
           <HomeHowItWorks activeAudience={activeAudience} />
           <HomeBenefits activeAudience={activeAudience} />
           <HomeStatement activeAudience={activeAudience} />
-          <HomeFaq />
+          <HomeFaq activeAudience={activeAudience} />
           <HomeClosingCta activeAudience={activeAudience} />
         </main>
 

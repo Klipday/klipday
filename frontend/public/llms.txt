@@ -1,13 +1,13 @@
 # Klipday
 
-> Klipday (https://klipday.com) adalah platform clipping video pendek di Indonesia yang mempertemukan Brand dengan Clipper. Brand membuat kampanye berisi brief, materi, tarif CPM, dan budget. Clipper membuat video untuk TikTok, Instagram Reels, atau YouTube Shorts dan dibayar dari views video yang disetujui Brand.
+> Klipday (https://klipday.com): Klip Everyday, Cuan Everyday. Platform clipping video pendek di Indonesia yang mempertemukan Brand dengan Creator (Clipper). Brand membuat kampanye berisi brief, materi, tarif CPM mulai Rp1.000 per 1.000 views, dan budget terkunci. Creator mulai 0 followers memotong video untuk TikTok, Instagram Reels, atau YouTube Shorts dan dibayar berdasarkan views terverifikasi dari video yang disetujui Brand.
 
 ## Ringkasan Cara Kerja
 
 - **Untuk Brand**: Buat kampanye dengan tarif CPM mulai Rp1.000 per 1.000 views dan periode minimal 3 bulan. Budget dibayar di muka lewat saldo dompet atau transfer bank, lalu kampanye diperiksa Admin sebelum tayang. Brand meninjau setiap video yang masuk (setujui, minta revisi, atau tolak). Kampanye yang ditolak permanen dan sisa budget yang tidak terpakai dikembalikan ke saldo dompet Brand.
 - **Untuk Clipper**: Tanpa minimal followers. Syaratnya berusia minimal 18 tahun, akun publik, dan akun media sosial terverifikasi lewat kode `KD-XXXX` di bio. Clipper bergabung ke kampanye, mengunggah video di akunnya sendiri, lalu mengirim tautan videonya.
 - **Views & Reward**: Views video yang disetujui diperbarui otomatis setiap hari pukul 00.00 WIB. Views semua video seorang Clipper di satu kampanye digabung, lalu batas minimal dan maksimal views berlaku untuk totalnya. Reward = (views ÷ 1.000, dibulatkan ke bawah) × CPM. Setelah kampanye selesai, Admin menyelesaikan pembagian budget dan reward masuk ke saldo dompet Clipper.
-- **Dompet & Penarikan**: Top up dan penarikan masing-masing Rp50.000 sampai Rp100.000.000, ke rekening bank atau e-wallet yang sudah diverifikasi Admin. Komisi platform 20% atas penarikan Clipper dan biaya admin Rp10.000 atas penarikan Brand akan diberlakukan; sampai saat itu penarikan dibayarkan utuh.
+- **Dompet & Penarikan**: Top up dan penarikan masing-masing Rp50.000 sampai Rp100.000.000, ke rekening bank atau e-wallet yang sudah diverifikasi Admin. Komisi platform 20% berlaku untuk penarikan Clipper dan biaya admin Rp10.000 untuk penarikan Brand.
 
 ## Halaman Kunci
 
