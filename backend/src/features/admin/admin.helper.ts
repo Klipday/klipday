@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
-import { CampaignStatus, Role, Status, SubmissionStatus } from '../../generated/prisma/enums.js';
+import { CampaignStatus, RewardModel, Role, Status, SubmissionStatus } from '../../generated/prisma/enums.js';
 import { prisma } from '../../utils/prisma.js';
+import { ResolvePerVideoCapacity } from '../campaign/campaign.helper.js';
 import {
   ADMIN_KYC_SELECT,
   ADMIN_TOPUP_SELECT,
@@ -22,6 +23,8 @@ import type {
   FifoSubmissionAllocationInput,
   FifoSubmissionAllocationResult,
   PooledRewardSubmissionInput,
+  RewardAllocationCampaign,
+  SettlementRewardFields,
 } from './admin.types.js';
 
 /**
@@ -147,33 +150,38 @@ export function ComputeCreatorPooledTargets(
 }
 
 /**
- * Computes FIFO reward allocations across approved campaign submissions.
- * Each video's target comes from its creator's pooled reward (see `ComputeCreatorPooledTargets`).
- * Preserves previously locked incremental earnings first, then distributes any available
- * or freed-up campaign budget (e.g. after a disqualification reshuffle) strictly in FIFO order (#1 -> #N)
- * to submissions that have unpaid eligible views.
+ * Converts a stored Rupiah amount (Decimal, number or null) into a safe whole Rupiah number.
+ *
+ * @param value - Stored amount from Prisma.
+ * @returns Non-negative whole Rupiah, 0 when missing or invalid.
+ */
+function ToWholeRupiah(value: Prisma.Decimal | number | null | undefined): number {
+  const rawValue = value !== null && value !== undefined ? Number(value) : 0;
+  const wholeRupiah = Number.isFinite(rawValue) ? Math.max(0, Math.floor(rawValue)) : 0;
+  return wholeRupiah;
+}
+
+/**
+ * Runs the two-pass budget FIFO over precomputed per-video targets.
+ * Pass 1 keeps already-allocated earnings that still fit their target and the budget; pass 2 hands any
+ * remaining or freed-up budget (e.g. after a disqualification) down the queue (#1 -> #N) to unpaid targets.
  *
  * @param budget - Total campaign budget locked in escrow.
- * @param minViews - Minimum total views per creator for the campaign.
- * @param maxViews - Maximum total views paid per creator for the campaign.
- * @param cpm - Campaign CPM rate in Rupiah.
  * @param submissions - Approved submissions ordered by `submittedAt ASC, createdAt ASC, id ASC`.
+ * @param targetsById - Target reward per submission id in whole Rupiah.
  * @returns Detailed per-submission allocations, total allocated creator rewards, and unspent brand refund.
  */
-export function ComputeCampaignFifoAllocations(
+function AllocateTargetsFifo(
   budget: number,
-  minViews: number,
-  maxViews: number,
-  cpm: number,
   submissions: FifoSubmissionAllocationInput[],
+  targetsById: ReadonlyMap<string, number>,
 ): FifoCampaignAllocationSummary {
   const safeBudget = Number.isFinite(budget) ? Math.max(0, Math.floor(budget)) : 0;
   let remainingBudget = safeBudget;
-  const pooledTargets = ComputeCreatorPooledTargets(minViews, maxViews, cpm, submissions);
 
-  // Pass 1: Take each clip's pooled target and preserve valid already-allocated earnings within budget
+  // Pass 1: Take each clip's target and preserve valid already-allocated earnings within budget
   const firstPassItems = submissions.map((sub) => {
-    const targetEarnings = pooledTargets.get(sub.id) ?? 0;
+    const targetEarnings = targetsById.get(sub.id) ?? 0;
     const sanitizedCurrent = Number.isFinite(sub.currentEarnings)
       ? Math.max(0, Math.floor(sub.currentEarnings))
       : 0;
@@ -220,6 +228,95 @@ export function ComputeCampaignFifoAllocations(
   };
 
   return summary;
+}
+
+/**
+ * Computes FIFO reward allocations across approved submissions of a CPM campaign.
+ * Each video's target comes from its creator's pooled reward (see `ComputeCreatorPooledTargets`).
+ * Preserves previously locked incremental earnings first, then distributes any available
+ * or freed-up campaign budget (e.g. after a disqualification reshuffle) strictly in FIFO order (#1 -> #N)
+ * to submissions that have unpaid eligible views.
+ *
+ * @param budget - Total campaign budget locked in escrow.
+ * @param minViews - Minimum total views per creator for the campaign.
+ * @param maxViews - Maximum total views paid per creator for the campaign.
+ * @param cpm - Campaign CPM rate in Rupiah.
+ * @param submissions - Approved submissions ordered by `submittedAt ASC, createdAt ASC, id ASC`.
+ * @returns Detailed per-submission allocations, total allocated creator rewards, and unspent brand refund.
+ */
+export function ComputeCampaignFifoAllocations(
+  budget: number,
+  minViews: number,
+  maxViews: number,
+  cpm: number,
+  submissions: FifoSubmissionAllocationInput[],
+): FifoCampaignAllocationSummary {
+  const pooledTargets = ComputeCreatorPooledTargets(minViews, maxViews, cpm, submissions);
+  const summary = AllocateTargetsFifo(budget, submissions, pooledTargets);
+  return summary;
+}
+
+/**
+ * Computes the target reward of each eligible submission for either reward model.
+ * Per-video campaigns pay the fixed price for every approved video, whatever its views; CPM campaigns
+ * split each creator's pooled view reward across their videos.
+ *
+ * @param campaign - Reward model, rates and view thresholds of the campaign.
+ * @param submissions - Eligible submissions ordered by `submittedAt ASC, createdAt ASC, id ASC`.
+ * @returns Map of submission id to its target reward in whole Rupiah.
+ */
+export function ComputeCampaignRewardTargets(
+  campaign: RewardAllocationCampaign,
+  submissions: PooledRewardSubmissionInput[],
+): Map<string, number> {
+  if (campaign.rewardModel === RewardModel.PER_VIDEO) {
+    const ratePerVideo = ToWholeRupiah(campaign.ratePerVideo);
+    const fixedTargets = new Map(submissions.map((sub) => [sub.id, ratePerVideo]));
+    return fixedTargets;
+  }
+
+  const cpm = ToWholeRupiah(campaign.cpm);
+  const minViews = campaign.minViews ?? 0;
+  const maxViews = campaign.maxViews ?? 0;
+  const pooledTargets = ComputeCreatorPooledTargets(minViews, maxViews, cpm, submissions);
+  return pooledTargets;
+}
+
+/**
+ * Computes reward allocations for any campaign, branching on its reward model. This is the only entry
+ * point settlement, disqualification, the admin dashboard and the daily cron may use, so a per-video
+ * campaign is never run through the CPM view formula (which would value its videos at Rp0).
+ *
+ * @param campaign - Budget, reward model, rates and view thresholds of the campaign.
+ * @param submissions - Approved submissions ordered by `submittedAt ASC, createdAt ASC, id ASC`.
+ * @returns Detailed per-submission allocations, total allocated creator rewards, and unspent brand refund.
+ */
+export function ComputeCampaignRewardAllocations(
+  campaign: RewardAllocationCampaign,
+  submissions: FifoSubmissionAllocationInput[],
+): FifoCampaignAllocationSummary {
+  const budget = ToWholeRupiah(campaign.budget);
+  const targetsById = ComputeCampaignRewardTargets(campaign, submissions);
+  const summary = AllocateTargetsFifo(budget, submissions, targetsById);
+  return summary;
+}
+
+/**
+ * Resolves the reward display fields shared by settlement cards and summaries.
+ *
+ * @param campaign - Budget, reward model and per-video price of the campaign.
+ * @returns Reward model (CPM when unset), per-video price and total slots (null on CPM campaigns).
+ */
+export function ResolveSettlementRewardFields(campaign: RewardAllocationCampaign): SettlementRewardFields {
+  const rewardModel = campaign.rewardModel ?? RewardModel.CPM;
+  const capacity = ResolvePerVideoCapacity(campaign);
+  const ratePerVideo = rewardModel === RewardModel.PER_VIDEO ? ToWholeRupiah(campaign.ratePerVideo) : null;
+  const fields: SettlementRewardFields = {
+    rewardModel,
+    ratePerVideo,
+    videoSlots: capacity ? capacity.videoSlots : null,
+  };
+  return fields;
 }
 
 /**
@@ -518,6 +615,8 @@ export async function BuildCampaignSettlementSummaryById(
       id: true,
       title: true,
       campaignStatus: true,
+      rewardModel: true,
+      ratePerVideo: true,
       cpm: true,
       minViews: true,
       maxViews: true,
@@ -604,13 +703,8 @@ export async function BuildCampaignSettlementSummaryById(
     currentEarnings: Number(sub.earnings ?? 0),
   }));
 
-  const fifoSummary = ComputeCampaignFifoAllocations(
-    budget,
-    minViews,
-    maxViews,
-    cpm,
-    fifoInputs,
-  );
+  const fifoSummary = ComputeCampaignRewardAllocations(campaign, fifoInputs);
+  const rewardFields = ResolveSettlementRewardFields(campaign);
 
   const allocationById = new Map(
     fifoSummary.allocations.map((alloc) => [alloc.id, alloc]),
@@ -641,7 +735,7 @@ export async function BuildCampaignSettlementSummaryById(
       sub.submissionStatus === SubmissionStatus.APPROVED ||
       sub.submissionStatus === SubmissionStatus.VERIFIED,
   );
-  const pooledTargetsById = ComputeCreatorPooledTargets(minViews, maxViews, cpm, pooledEligibleSubmissions);
+  const pooledTargetsById = ComputeCampaignRewardTargets(campaign, pooledEligibleSubmissions);
 
   let activeFifoSequence = 0;
   let flaggedSubmissionsCount = 0;
@@ -720,9 +814,12 @@ export async function BuildCampaignSettlementSummaryById(
     title: campaign.title ?? 'Kampanye Tanpa Judul',
     campaignStatus: campaign.campaignStatus,
     freezeReason,
+    rewardModel: rewardFields.rewardModel,
     cpm,
     minViews,
     maxViews,
+    ratePerVideo: rewardFields.ratePerVideo,
+    videoSlots: rewardFields.videoSlots,
     budget,
     allocatedCreatorRewards,
     verifiedCreatorRewards,

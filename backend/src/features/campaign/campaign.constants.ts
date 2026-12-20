@@ -1,5 +1,6 @@
 import type { Prisma } from '../../generated/prisma/client.js';
-import { CampaignStatus, PaymentStatus, Status, SubmissionStatus } from '../../generated/prisma/enums.js';
+import { CampaignStatus, PaymentStatus, Status } from '../../generated/prisma/enums.js';
+import { SLOT_RESERVING_SUBMISSION_STATUSES } from '../submission/submission.constants.js';
 
 /**
  * Whitelist of scalar fields copied 1:1 from the campaign edit payload into Prisma update queries.
@@ -9,10 +10,13 @@ export const SCALAR_FIELDS = [
   'description',
   'campaignType',
   'campaignCategory',
+  'contentFormat',
+  'rewardModel',
   'thumbnailUrl',
   'platforms',
   'mainMediaUrl',
   'cpm',
+  'ratePerVideo',
   'minViews',
   'maxViews',
   'maxSubmissions',
@@ -61,6 +65,13 @@ export const CAMPAIGN_FIELD_LIMITS = {
   BUDGET_DECIMAL_PLACES: 2,
   JAKARTA_UTC_OFFSET_MS: 7 * 60 * 60 * 1000,
   MIN_CAMPAIGN_DURATION_MONTHS: 3,
+  // One approved video must reach the Rp50.000 minimum creator withdrawal on its own.
+  MIN_RATE_PER_VIDEO_VALUE: 50_000,
+  MAX_RATE_PER_VIDEO_VALUE: 1_000_000_000,
+  MAX_VIDEO_SLOTS: 10_000,
+  // Per-video campaigns pay on approval rather than on accumulated views, so they need no 3-month window.
+  MIN_PER_VIDEO_CAMPAIGN_DURATION_DAYS: 14,
+  MS_PER_DAY: 24 * 60 * 60 * 1000,
 } as const;
 
 export const CAMPAIGN_RATE_LIMITS = {
@@ -77,7 +88,15 @@ export const DEFAULT_PAGE = 1;
 export const DEFAULT_LIMIT = 10;
 export const MAX_LIMIT = 100;
 
-export const CAMPAIGN_SORT_OPTIONS = ['latest', 'highest_cpm', 'lowest_cpm', 'highest_total_budget', 'highest_maximum_views'] as const;
+export const CAMPAIGN_SORT_OPTIONS = [
+  'latest',
+  'highest_cpm',
+  'lowest_cpm',
+  'highest_rate_per_video',
+  'lowest_rate_per_video',
+  'highest_total_budget',
+  'highest_maximum_views',
+] as const;
 
 /**
  * Truly lean base select projection for campaign card feeds (GET /campaigns, GET /campaigns/featured).
@@ -89,6 +108,9 @@ const CAMPAIGN_CARD_SELECT = {
   description: true,
   campaignType: true,
   campaignCategory: true,
+  contentFormat: true,
+  rewardModel: true,
+  ratePerVideo: true,
   thumbnailUrl: true,
   platforms: true,
   maxSubmissions: true,
@@ -185,6 +207,8 @@ export const CAMPAIGN_DETAIL_SELECT = {
   },
 } as const satisfies Prisma.CampaignSelect;
 
+// Loads every submission that holds a per-video slot; only the approved and verified ones count
+// toward the spent budget (EnrichCampaignEscrowMetrics filters them by status).
 const ESCROW_SUBMISSIONS_SELECT = {
   lastMetricsSyncedAt: true,
   finalSnapshotSyncedAt: true,
@@ -192,11 +216,12 @@ const ESCROW_SUBMISSIONS_SELECT = {
     where: {
       status: Status.ACTIVE,
       submissionStatus: {
-        in: [SubmissionStatus.APPROVED, SubmissionStatus.VERIFIED],
+        in: [...SLOT_RESERVING_SUBMISSION_STATUSES],
       },
     },
     select: {
       earnings: true,
+      submissionStatus: true,
     },
   },
 } as const satisfies Prisma.CampaignSelect;
@@ -289,7 +314,7 @@ export const CAMPAIGN_MESSAGES = {
 
   // Wizard completeness validations
   STEP_1_INCOMPLETE: 'Langkah 1 belum lengkap: Judul, deskripsi, kategori, platform, tautan media utama, dan thumbnail wajib diisi.',
-  STEP_2_NO_MATERIALS: 'Langkah 2 belum lengkap: Minimal satu materi kampanye aktif wajib ditambahkan.',
+  STEP_2_NO_MATERIALS: 'Langkah 2 belum lengkap: Kampanye clipping wajib punya minimal satu materi aktif.',
   STEP_2_INVALID_MATERIALS: 'Langkah 2 belum lengkap: Seluruh materi kampanye harus memiliki nama, tipe, dan tautan yang valid.',
   STEP_3_NO_BRIEF: 'Langkah 3 belum lengkap: Brief dan panduan kampanye wajib diisi.',
   STEP_3_INCOMPLETE_BRIEF: 'Langkah 3 belum lengkap: Tujuan, pesan utama, dan call-to-action wajib diisi.',
@@ -298,6 +323,8 @@ export const CAMPAIGN_MESSAGES = {
   STEP_4_INVALID_VIEWS: 'Langkah 4 belum lengkap: Batas tayangan minimum dan maksimum tidak valid.',
   STEP_4_NO_DATES: 'Langkah 4 belum lengkap: Tanggal mulai dan tanggal selesai wajib diisi.',
   STEP_4_INVALID_DATES: 'Langkah 4 belum lengkap: Tanggal berakhir harus lebih lambat dari tanggal mulai.',
+  STEP_4_INVALID_RATE_PER_VIDEO: 'Langkah 4 belum lengkap: Harga per video minimal Rp 50.000.',
+  STEP_4_INVALID_PER_VIDEO_BUDGET: 'Langkah 4 belum lengkap: Total anggaran harus kelipatan harga per video.',
 
   // Reward & date logic
   REWARD_MAX_LESS_THAN_MIN: 'Batas tayangan maksimum tidak boleh lebih kecil dari tayangan minimum.',
@@ -307,6 +334,15 @@ export const CAMPAIGN_MESSAGES = {
   DATE_END_BEFORE_START: 'Tanggal berakhir harus lebih lambat dari tanggal mulai.',
   DATE_DURATION_TOO_SHORT:
     'Periode kampanye minimal 3 bulan. Tanggal berakhir paling cepat 3 bulan setelah tanggal mulai.',
+  DATE_DURATION_TOO_SHORT_PER_VIDEO:
+    'Periode kampanye bayar per video minimal 14 hari. Tanggal berakhir paling cepat 14 hari setelah tanggal mulai.',
+
+  // Content format & reward model
+  CLIPPING_REQUIRES_CPM: 'Kampanye clipping hanya bisa dibayar per views (CPM).',
+  REWARD_FIELDS_MISMATCH: 'Data hadiah tidak sesuai dengan sistem pembayaran kampanye.',
+  REWARD_BUDGET_NOT_MULTIPLE_OF_RATE: 'Total anggaran harus kelipatan harga per video.',
+  REWARD_VIDEO_SLOTS_EXCEEDED: 'Jumlah video yang dibutuhkan maksimal 10.000 video.',
+  REWARD_MAX_SUBMISSIONS_EXCEEDS_SLOTS: 'Batas video per kreator tidak boleh lebih dari jumlah video yang dibutuhkan.',
   DATE_END_PAST: 'Tanggal berakhir kampanye harus di masa mendatang.',
 
   // Thumbnail upload & storage
@@ -328,6 +364,10 @@ export const CAMPAIGN_MESSAGES = {
   CPM_INTEGER: 'Tarif CPM harus berupa bilangan bulat Rupiah.',
   CPM_MIN_VALUE: 'Tarif CPM minimal Rp 1.000.',
   CPM_MAX_EXCEEDED: 'Tarif CPM melebihi batas maksimum yang diizinkan.',
+  RATE_PER_VIDEO_NUMBER_REQUIRED: 'Harga per video harus berupa angka.',
+  RATE_PER_VIDEO_INTEGER: 'Harga per video harus berupa bilangan bulat Rupiah.',
+  RATE_PER_VIDEO_MIN_VALUE: 'Harga per video minimal Rp 50.000.',
+  RATE_PER_VIDEO_MAX_EXCEEDED: 'Harga per video melebihi batas maksimum yang diizinkan.',
   PLATFORMS_REQUIRED: 'Minimal satu platform promosi wajib dipilih.',
   MAX_SUBMISSIONS_INVALID: 'Batas maksimal video per kreator harus berupa bilangan bulat antara 1 hingga 50.',
   MIN_VIEWS_NUMBER_REQUIRED: 'Tayangan minimum harus berupa angka.',
@@ -370,6 +410,8 @@ export const CAMPAIGN_MESSAGES = {
   BRIEF_ARRAY_MAX_ITEMS: 'Maksimal 30 item untuk setiap daftar panduan atau tagar.',
   BRIEF_GUIDELINES_MAX_EXCEEDED: 'Panduan tambahan maksimal 3000 karakter.',
   CAMPAIGN_TYPE_INVALID: 'Jenis kampanye tidak valid.',
+  CONTENT_FORMAT_INVALID: 'Format kampanye tidak valid. Pilihan: Clipping atau UGC.',
+  REWARD_MODEL_INVALID: 'Sistem pembayaran kreator tidak valid. Pilihan: per views (CPM) atau per video.',
   CAMPAIGN_CATEGORY_INVALID: 'Kategori kampanye tidak valid.',
   PLATFORM_INVALID: 'Platform tidak valid.',
   PAGE_NUMBER_REQUIRED: 'Halaman harus berupa angka.',
@@ -383,6 +425,8 @@ export const CAMPAIGN_MESSAGES = {
   SORT_INVALID: 'Parameter urutkan tidak valid.',
   CATEGORY_FILTER_INVALID: 'Filter kategori tidak valid.',
   CAMPAIGN_TYPE_FILTER_INVALID: 'Filter jenis kampanye tidak valid.',
+  CONTENT_FORMAT_FILTER_INVALID: 'Filter format kampanye tidak valid.',
+  REWARD_MODEL_FILTER_INVALID: 'Filter cara bayar kampanye tidak valid.',
   PLATFORM_FILTER_INVALID: 'Filter platform tidak valid.',
   CAMPAIGN_STATUS_FILTER_INVALID: 'Filter status kampanye tidak valid.',
 
@@ -407,5 +451,7 @@ export const CAMPAIGN_MESSAGES = {
   REJECTION_REASON_REQUIRED: 'Alasan penolakan wajib diisi saat menolak pembayaran.',
   ADMIN_ACTION_INVALID: 'Tindakan verifikasi admin tidak valid. Pilihan: APPROVE, REJECT.',
   ADMIN_NOT_FOUND: 'Profil admin tidak ditemukan.',
-  BUDGET_LOCKED_AFTER_PAYMENT: 'Tarif CPM dan total anggaran tidak dapat diubah karena pembayaran sudah dikirim atau diverifikasi.',
+  BUDGET_LOCKED_AFTER_PAYMENT: 'Tarif kreator dan total anggaran tidak dapat diubah karena pembayaran sudah dikirim atau diverifikasi.',
+  REWARD_MODEL_LOCKED_AFTER_PAYMENT:
+    'Format kampanye dan sistem pembayaran tidak dapat diubah karena pembayaran sudah dikirim atau diverifikasi.',
 } as const;

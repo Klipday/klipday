@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { FeaturedCampaignSlideProps } from '../types';
-import { FormatCpmDisplay, GetCampaignCategoryBadgeLabel } from '../utils';
+import { GetCampaignCategoryBadgeLabel, ResolveCampaignRewardRate } from '../utils';
 
 /**
  * Individual slide inside the featured campaign hero carousel.
@@ -19,7 +19,7 @@ export function FeaturedCampaignSlide({ campaign, isActive, onSelect, className 
   const title = campaign.title?.trim() || 'Kampanye Tanpa Judul';
   const brandName = campaign.brand?.companyName || 'Brand';
   const brandInitial = brandName.charAt(0).toUpperCase();
-  const cpmDisplay = FormatCpmDisplay(campaign.cpm);
+  const rewardRate = ResolveCampaignRewardRate(campaign);
   const categoryBadge = GetCampaignCategoryBadgeLabel(campaign.campaignCategory);
 
   /**
@@ -99,12 +99,12 @@ export function FeaturedCampaignSlide({ campaign, isActive, onSelect, className 
           </span>
         </div>
 
-        {/* CPM Rate Display */}
+        {/* Reward Rate Display */}
         <div className="flex items-baseline gap-1.5 pt-1">
           <span className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-            {cpmDisplay}
+            {rewardRate.amount}
           </span>
-          <span className="text-xs font-medium text-zinc-400 sm:text-sm">/ 1K Views</span>
+          <span className="text-xs font-medium text-zinc-400 sm:text-sm">{rewardRate.unit}</span>
         </div>
 
         {/* Primary Theme CTA Button */}

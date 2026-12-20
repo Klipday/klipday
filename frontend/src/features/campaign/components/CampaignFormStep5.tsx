@@ -16,12 +16,19 @@ import { Button } from '@/components/ui/button';
 import { GetWizardStepPath } from '../config/wizard-steps';
 import { UseCampaignWizardContext, UseSubmitCampaignMutation } from '../hooks';
 import type { WizardStepSlug } from '../types';
-import { CalculateCampaignProjections, ValidateCampaignCompleteness } from '../utils';
+import {
+  CalculateCampaignProjections,
+  CalculatePerVideoProjections,
+  FormatDateForInput,
+  ResolvePerVideoSlotCount,
+  ValidateCampaignCompleteness,
+} from '../utils';
 import { CampaignReviewBasicInfo } from './CampaignReviewBasicInfo';
 import { CampaignReviewBrief } from './CampaignReviewBrief';
 import { CampaignReviewCompletenessAlert } from './CampaignReviewCompletenessAlert';
 import { CampaignDanaAmanNotice } from './CampaignDanaAmanNotice';
 import { CampaignReviewMaterials } from './CampaignReviewMaterials';
+import { CampaignReviewPerVideoReward } from './CampaignReviewPerVideoReward';
 import { CampaignReviewReward } from './CampaignReviewReward';
 
 /**
@@ -48,6 +55,16 @@ export function CampaignFormStep5() {
     maxViews: campaign?.maxViews != null ? Number(campaign.maxViews) : 0,
     startDate: campaign?.startDate ?? undefined,
     endDate: campaign?.endDate ?? undefined,
+  });
+
+  const isPerVideo = campaign?.rewardModel === 'PER_VIDEO';
+  const ratePerVideo = campaign?.ratePerVideo != null ? Number(campaign.ratePerVideo) : 0;
+  const perVideoProjections = CalculatePerVideoProjections({
+    ratePerVideo,
+    videoSlots: ResolvePerVideoSlotCount(Number(campaign?.budget ?? 0), ratePerVideo) ?? 0,
+    maxSubmissions: campaign?.maxSubmissions === undefined ? 1 : campaign.maxSubmissions,
+    startDate: FormatDateForInput(campaign?.startDate),
+    endDate: FormatDateForInput(campaign?.endDate),
   });
 
   /**
@@ -101,10 +118,25 @@ export function CampaignFormStep5() {
       <CampaignReviewBrief brief={campaign.brief} onEdit={() => HandleNavigateToStep('step-3')} />
 
       {/* SECTION 4: Hadiah & Anggaran */}
-      <CampaignReviewReward campaign={campaign} projections={projections} onEdit={() => HandleNavigateToStep('step-4')} />
+      {isPerVideo ? (
+        <CampaignReviewPerVideoReward
+          campaign={campaign}
+          projections={perVideoProjections}
+          onEdit={() => HandleNavigateToStep('step-4')}
+        />
+      ) : (
+        <CampaignReviewReward campaign={campaign} projections={projections} onEdit={() => HandleNavigateToStep('step-4')} />
+      )}
 
       {/* SISTEM DANA AMAN NOTICE */}
-      <CampaignDanaAmanNotice variant="review" />
+      <CampaignDanaAmanNotice
+        variant="review"
+        description={
+          isPerVideo
+            ? 'Setelah Anda menekan tombol submit, tim admin Klipday akan mereview kampanye Anda sebelum tayang. Setelah disetujui, dana disimpan secara aman melalui sistem dana aman. Slot video yang tidak terisi akan dikembalikan otomatis saat kampanye selesai.'
+            : undefined
+        }
+      />
 
       {/* ACTION FOOTER BAR */}
       <div className="flex items-center justify-between pt-2 border-t border-border">

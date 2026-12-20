@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import { CampaignStatus, CampaignType, Category, MaterialType, Platform } from '../../generated/prisma/enums.js';
+import {
+  CampaignStatus,
+  CampaignType,
+  Category,
+  ContentFormat,
+  MaterialType,
+  Platform,
+  RewardModel,
+} from '../../generated/prisma/enums.js';
 import {
   ADMIN_PAYMENT_VERIFY_ACTIONS,
   CAMPAIGN_FIELD_LIMITS,
@@ -81,6 +89,13 @@ const cpmField = z
   .min(CAMPAIGN_FIELD_LIMITS.MIN_CPM_VALUE, CAMPAIGN_MESSAGES.CPM_MIN_VALUE)
   .max(CAMPAIGN_FIELD_LIMITS.MAX_CPM_VALUE, CAMPAIGN_MESSAGES.CPM_MAX_EXCEEDED);
 
+const ratePerVideoField = z
+  .number({ error: CAMPAIGN_MESSAGES.RATE_PER_VIDEO_NUMBER_REQUIRED })
+  .finite(CAMPAIGN_MESSAGES.RATE_PER_VIDEO_NUMBER_REQUIRED)
+  .int(CAMPAIGN_MESSAGES.RATE_PER_VIDEO_INTEGER)
+  .min(CAMPAIGN_FIELD_LIMITS.MIN_RATE_PER_VIDEO_VALUE, CAMPAIGN_MESSAGES.RATE_PER_VIDEO_MIN_VALUE)
+  .max(CAMPAIGN_FIELD_LIMITS.MAX_RATE_PER_VIDEO_VALUE, CAMPAIGN_MESSAGES.RATE_PER_VIDEO_MAX_EXCEEDED);
+
 const minViewsField = z
   .number({ error: CAMPAIGN_MESSAGES.MIN_VIEWS_NUMBER_REQUIRED })
   .int(CAMPAIGN_MESSAGES.MIN_VIEWS_INTEGER)
@@ -134,9 +149,10 @@ const campaignMaterialItemSchema = z.object({
   url: BuildHttpUrlSchema(CAMPAIGN_MESSAGES.MATERIAL_URL_INVALID),
 });
 
+// The minimum of one material only applies to clipping campaigns, so it is checked in
+// ValidateCampaignFormatLogic where the campaign's content format is known.
 const campaignMaterialsSchema = z
   .array(campaignMaterialItemSchema)
-  .min(1, CAMPAIGN_MESSAGES.MATERIALS_REQUIRED)
   .max(CAMPAIGN_FIELD_LIMITS.MATERIALS_MAX_COUNT, CAMPAIGN_MESSAGES.MATERIALS_MAX_EXCEEDED);
 
 const buildBriefArraySchema = (emptyItemMsg: string) =>
@@ -201,6 +217,8 @@ export const campaignEditSchema = z
     description: descriptionField.optional(),
     campaignType: z.enum(CampaignType, { error: CAMPAIGN_MESSAGES.CAMPAIGN_TYPE_INVALID }).optional(),
     campaignCategory: z.enum(Category, { error: CAMPAIGN_MESSAGES.CAMPAIGN_CATEGORY_INVALID }).optional(),
+    contentFormat: z.enum(ContentFormat, { error: CAMPAIGN_MESSAGES.CONTENT_FORMAT_INVALID }).optional(),
+    rewardModel: z.enum(RewardModel, { error: CAMPAIGN_MESSAGES.REWARD_MODEL_INVALID }).optional(),
     thumbnailUrl: thumbnailUrlField.optional(),
     platforms: platformsField.optional(),
     maxSubmissions: maxSubmissionsField.optional(),
@@ -208,6 +226,7 @@ export const campaignEditSchema = z
     materials: campaignMaterialsSchema.optional(),
     brief: campaignBriefSchema.optional(),
     cpm: cpmField.optional(),
+    ratePerVideo: ratePerVideoField.optional(),
     minViews: minViewsField.optional(),
     maxViews: maxViewsField.optional(),
     budget: budgetField.optional(),
@@ -256,6 +275,8 @@ export const campaignQuerySchema = z.object({
   search: searchQueryField,
   category: z.enum(Category, { error: CAMPAIGN_MESSAGES.CATEGORY_FILTER_INVALID }).optional(),
   campaignType: z.enum(CampaignType, { error: CAMPAIGN_MESSAGES.CAMPAIGN_TYPE_FILTER_INVALID }).optional(),
+  contentFormat: z.enum(ContentFormat, { error: CAMPAIGN_MESSAGES.CONTENT_FORMAT_FILTER_INVALID }).optional(),
+  rewardModel: z.enum(RewardModel, { error: CAMPAIGN_MESSAGES.REWARD_MODEL_FILTER_INVALID }).optional(),
   platform: z.enum(Platform, { error: CAMPAIGN_MESSAGES.PLATFORM_FILTER_INVALID }).optional(),
   campaignStatus: z.enum(CampaignStatus, { error: CAMPAIGN_MESSAGES.CAMPAIGN_STATUS_FILTER_INVALID }).optional(),
   sort: campaignQuerySortEnum.optional(),

@@ -5,9 +5,9 @@ export type { MissingStepItem, CampaignCompletenessResult };
 /**
  * Checks whether a campaign has completed all required fields across the 4 wizard steps:
  * - Step 1: title, description, category, platform, mainMediaUrl, and thumbnailUrl
- * - Step 2: at least one active material with valid name, type, and url
+ * - Step 2: valid materials, with at least one required for clipping campaigns
  * - Step 3: brief with purpose, keyMessage, and callToAction
- * - Step 4: cpm, budget, minViews, maxViews, and valid dates
+ * - Step 4: reward fields for the campaign's reward model and valid dates
  *
  * @param campaign - The campaign entity to inspect.
  * @returns Object with isComplete boolean and list of incomplete steps.
@@ -45,7 +45,10 @@ export function ValidateCampaignCompleteness(campaign?: Partial<Campaign> | null
       stepNumber: 2,
       slug: 'step-2',
       title: 'Materi & Aset',
-      reason: 'Minimal satu materi atau aset kampanye wajib diisi lengkap.',
+      reason:
+        campaign.contentFormat === 'UGC'
+          ? 'Setiap materi yang ditambahkan wajib diisi lengkap.'
+          : 'Minimal satu materi atau aset kampanye wajib diisi lengkap.',
     });
   }
 
@@ -65,7 +68,10 @@ export function ValidateCampaignCompleteness(campaign?: Partial<Campaign> | null
       stepNumber: 4,
       slug: 'step-4',
       title: 'Hadiah & Anggaran',
-      reason: 'Tarif CPM, batas tayangan, total anggaran, atau jadwal tanggal kampanye belum valid.',
+      reason:
+        campaign.rewardModel === 'PER_VIDEO'
+          ? 'Harga per video, jumlah video, atau jadwal tanggal kampanye belum valid.'
+          : 'Tarif CPM, batas tayangan, total anggaran, atau jadwal tanggal kampanye belum valid.',
     });
   }
 

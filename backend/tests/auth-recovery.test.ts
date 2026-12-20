@@ -186,8 +186,8 @@ describe('Auth Recovery & Verification Module', () => {
         isEmailVerified: false,
       } as never);
 
-      const updateManyMock = jest.fn<() => Promise<{ count: number }>>().mockResolvedValue({ count: 1 });
-      const accountUpdateMock = jest.fn<() => Promise<Record<string, unknown>>>().mockResolvedValue({});
+      const updateManyMock = jest.fn<(args: unknown) => Promise<{ count: number }>>().mockResolvedValue({ count: 1 });
+      const accountUpdateMock = jest.fn<(args: unknown) => Promise<Record<string, unknown>>>().mockResolvedValue({});
 
       jest.spyOn(prisma, '$transaction').mockImplementation((async (
         callback: (tx: {
@@ -559,8 +559,8 @@ describe('Auth Recovery & Verification Module', () => {
 
       jest.spyOn(bcrypt, 'hash').mockResolvedValue('new-hashed-password' as never);
 
-      const updateManyMock = jest.fn<() => Promise<{ count: number }>>().mockResolvedValue({ count: 1 });
-      const accountUpdateMock = jest.fn<() => Promise<Record<string, unknown>>>().mockResolvedValue({});
+      const updateManyMock = jest.fn<(args: unknown) => Promise<{ count: number }>>().mockResolvedValue({ count: 1 });
+      const accountUpdateMock = jest.fn<(args: unknown) => Promise<Record<string, unknown>>>().mockResolvedValue({});
 
       jest.spyOn(prisma, '$transaction').mockImplementation((async (
         callback: (tx: {

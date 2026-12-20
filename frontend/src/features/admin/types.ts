@@ -1,3 +1,4 @@
+import type { ContentFormatOption, RewardModelOption } from '@/features/campaign/schemas';
 import type { Campaign } from '@/features/campaign/types';
 import type { SubmissionStatus } from '@/features/submission/types';
 
@@ -44,9 +45,12 @@ export interface AdminSettlementCampaignCardDto {
   campaignType: CampaignType;
   campaignStatus: CampaignStatus;
   thumbnailUrl: string | null;
+  rewardModel?: RewardModelOption;
   cpm: number;
   minViews: number;
   maxViews: number;
+  ratePerVideo?: number | null;
+  videoSlots?: number | null;
   budget: number;
   allocatedEarnings: number;
   verifiedEarnings: number;
@@ -105,9 +109,12 @@ export interface AdminCampaignSettlementSummaryDto {
   title: string;
   campaignStatus: CampaignStatus;
   freezeReason: FreezeReasonType;
+  rewardModel?: RewardModelOption;
   cpm: number;
   minViews: number;
   maxViews: number;
+  ratePerVideo?: number | null;
+  videoSlots?: number | null;
   budget: number;
   allocatedCreatorRewards: number;
   verifiedCreatorRewards: number;
@@ -205,6 +212,7 @@ export interface AdminFifoSubmissionRowProps {
 
 export interface AdminDisqualifySubmissionDialogProps {
   submission: AdminFifoSubmissionItemDto | null;
+  isPerVideo: boolean;
   open: boolean;
   isPending: boolean;
   onOpenChange: (open: boolean) => void;
@@ -276,6 +284,9 @@ export interface AdminModerationCampaignCardDto {
   campaignType: CampaignType;
   campaignStatus: CampaignStatus;
   thumbnailUrl: string | null;
+  contentFormat?: ContentFormatOption;
+  rewardModel?: RewardModelOption;
+  ratePerVideo?: number | null;
   cpm: number;
   minViews: number;
   maxViews: number;

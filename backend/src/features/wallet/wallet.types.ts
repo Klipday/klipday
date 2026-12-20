@@ -1,6 +1,7 @@
 import type {
   PaymentStatus,
   PayoutStatus,
+  RewardModel,
   WalletTransactionType,
 } from '../../generated/prisma/enums.js';
 
@@ -104,6 +105,8 @@ export interface CreatorTransactionItem {
   campaignId: string | null;
   campaignTitle: string | null;
   cpmRate: number | null;
+  rewardModel: RewardModel | null;
+  ratePerVideo: number | null;
   submissionId: string | null;
   videoUrl: string | null;
   verifiedViews: number | null;

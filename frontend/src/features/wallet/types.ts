@@ -1,3 +1,5 @@
+import type { RewardModelOption } from '@/features/campaign/schemas';
+
 export type WalletTransactionType =
   | 'ALL'
   | 'BRAND_DEPOSIT'
@@ -43,6 +45,10 @@ export interface WalletTransactionItem {
   campaignId: string | null;
   submissionId: string | null;
   createdAt: string;
+  cpmRate?: number | null;
+  rewardModel?: RewardModelOption | null;
+  ratePerVideo?: number | null;
+  verifiedViews?: number | null;
 }
 
 export interface TopUpRequestRecord {
@@ -287,6 +293,8 @@ export interface CreatorTransactionItem {
   campaignId: string | null;
   campaignTitle: string | null;
   cpmRate: number | null;
+  rewardModel: RewardModelOption | null;
+  ratePerVideo: number | null;
   submissionId: string | null;
   videoUrl: string | null;
   verifiedViews: number | null;

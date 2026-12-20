@@ -130,6 +130,13 @@ export function AdminCampaignSettlementView({
   }
 
   const isSettled = summary.campaignStatus === 'FINISHED';
+  const isPerVideo = summary.rewardModel === 'PER_VIDEO';
+  const disqualifyOutcomeText = isPerVideo
+    ? 'Video lain tetap dibayar sesuai harga per video, slot yang kosong terbuka lagi untuk kreator lain, dan sisa'
+    : 'Alokasi reward otomatis dialihkan ke urutan kreator berikutnya dan sisa';
+  const flaggedActionText = isPerVideo
+    ? 'agar bayarannya tidak ikut dicairkan dan slotnya terbuka lagi.'
+    : 'agar alokasi anggaran otomatis dialihkan ke kreator berikutnya.';
 
   return (
     <div className={cn('space-y-6', className)}>
@@ -184,7 +191,7 @@ export function AdminCampaignSettlementView({
           )}
           {!isSettled && !summary.canFinalize && (
             <p className="text-center text-xs text-muted-foreground">
-              {GetFreezeReasonLabel(summary.freezeReason)}
+              {GetFreezeReasonLabel(summary.freezeReason, isPerVideo)}
             </p>
           )}
         </div>
@@ -197,8 +204,7 @@ export function AdminCampaignSettlementView({
             <strong className="font-medium text-foreground">
               Penyesuaian Anggaran Otomatis:
             </strong>{' '}
-            Terdapat {summary.disqualifiedCount} video yang didiskualifikasi. Alokasi
-            reward otomatis dialihkan ke urutan kreator berikutnya dan sisa{' '}
+            Terdapat {summary.disqualifiedCount} video yang didiskualifikasi. {disqualifyOutcomeText}{' '}
             <span className="font-medium text-foreground tabular-nums">
               {FormatRupiah(summary.brandRefundAmount)}
             </span>{' '}
@@ -216,7 +222,7 @@ export function AdminCampaignSettlementView({
               Perhatian: Terdapat {summary.flaggedSubmissionsCount} Video Terindikasi Dihapus atau Privat
             </p>
             <p className="text-amber-200/90 leading-relaxed">
-              Tayangan video tersebut dibekukan pada nilai terakhir. Silakan tinjau dan lakukan diskualifikasi pada baris video yang bersangkutan jika memang telah dihapus agar alokasi anggaran otomatis dialihkan ke kreator berikutnya.
+              Tayangan video tersebut dibekukan pada nilai terakhir. Silakan tinjau dan lakukan diskualifikasi pada baris video yang bersangkutan jika memang telah dihapus {flaggedActionText}
             </p>
           </div>
         </div>
@@ -279,6 +285,7 @@ export function AdminCampaignSettlementView({
       {/* Confirmation Dialogs */}
       <AdminDisqualifySubmissionDialog
         submission={targetDisqualifySub}
+        isPerVideo={isPerVideo}
         open={Boolean(targetDisqualifySub)}
         isPending={disqualifyMutation.isPending}
         onOpenChange={(open) => {

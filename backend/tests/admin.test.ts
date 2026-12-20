@@ -7,6 +7,7 @@ import {
   PaymentStatus,
   PayoutAccountType,
   PayoutStatus,
+  RewardModel,
   Role,
   Status,
   SubmissionStatus,
@@ -488,12 +489,12 @@ describe('Admin Campaign Moderation Module', () => {
 
       const mockTx = {
         wallet: {
-          findFirst: jest.fn().mockResolvedValue(mockBrandWallet),
-          update: jest.fn().mockResolvedValue(mockBrandWallet),
+          findFirst: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue(mockBrandWallet),
+          update: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue(mockBrandWallet),
         },
-        campaignPayment: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-        walletTransaction: { create: jest.fn().mockResolvedValue({}) },
-        campaign: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+        campaignPayment: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }) },
+        walletTransaction: { create: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({}) },
+        campaign: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }) },
       };
 
       jest.spyOn(prisma, '$transaction').mockImplementation(async (callback: unknown) => {
@@ -567,12 +568,12 @@ describe('Admin Campaign Moderation Module', () => {
 
       const mockTx = {
         wallet: {
-          findFirst: jest.fn().mockResolvedValue(mockBrandWallet),
-          update: jest.fn().mockResolvedValue(mockBrandWallet),
+          findFirst: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue(mockBrandWallet),
+          update: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue(mockBrandWallet),
         },
-        campaignPayment: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-        walletTransaction: { create: jest.fn().mockResolvedValue({}) },
-        campaign: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+        campaignPayment: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }) },
+        walletTransaction: { create: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({}) },
+        campaign: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }) },
       };
 
       jest.spyOn(prisma, '$transaction').mockImplementation(async (callback: unknown) => {
@@ -663,13 +664,13 @@ describe('Admin Campaign Moderation Module', () => {
       const expectedNewBalance = Number(mockBrandWallet.balance) + expectedRefundAmount;
 
       const mockTx = {
-        campaignPayment: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-        walletTransaction: { create: jest.fn().mockResolvedValue({}) },
+        campaignPayment: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }) },
+        walletTransaction: { create: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({}) },
         wallet: {
-          findFirst: jest.fn().mockResolvedValue(mockBrandWallet),
-          update: jest.fn().mockResolvedValue({ ...mockBrandWallet, balance: new Prisma.Decimal(expectedNewBalance) }),
+          findFirst: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue(mockBrandWallet),
+          update: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ ...mockBrandWallet, balance: new Prisma.Decimal(expectedNewBalance) }),
         },
-        campaign: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+        campaign: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }) },
       };
 
       jest.spyOn(prisma, '$transaction').mockImplementation(async (callback: unknown) => {
@@ -743,13 +744,13 @@ describe('Admin Campaign Moderation Module', () => {
       jest.spyOn(prisma.wallet, 'findFirst').mockResolvedValue(mockBrandWallet as never);
 
       const mockTx = {
-        campaignPayment: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-        walletTransaction: { create: jest.fn().mockResolvedValue({}) },
+        campaignPayment: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }) },
+        walletTransaction: { create: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({}) },
         wallet: {
-          findFirst: jest.fn().mockResolvedValue(mockBrandWallet),
-          update: jest.fn().mockResolvedValue(mockBrandWallet),
+          findFirst: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue(mockBrandWallet),
+          update: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue(mockBrandWallet),
         },
-        campaign: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+        campaign: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }) },
       };
 
       jest.spyOn(prisma, '$transaction').mockImplementation(async (callback: unknown) => {
@@ -792,7 +793,7 @@ describe('Admin Campaign Moderation Module', () => {
       jest.spyOn(prisma.campaign, 'findFirst').mockResolvedValue(sampleInReviewCampaign as never);
 
       const mockTx = {
-        campaign: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+        campaign: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 0 }) },
         wallet: { update: jest.fn() },
         walletTransaction: { create: jest.fn() },
       };
@@ -1330,15 +1331,15 @@ describe('Admin Campaign Moderation Module', () => {
           } as never);
 
         const mockTx = {
-          topUpRequest: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+          topUpRequest: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }) },
           wallet: {
-            findUniqueOrThrow: jest.fn().mockResolvedValue({
+            findUniqueOrThrow: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({
               id: sampleTopUp.walletId,
               balance: new Prisma.Decimal(500000),
             }),
-            update: jest.fn().mockResolvedValue({}),
+            update: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({}),
           },
-          walletTransaction: { create: jest.fn().mockResolvedValue({}) },
+          walletTransaction: { create: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({}) },
         };
 
         jest.spyOn(prisma, '$transaction').mockImplementation(async (callback: unknown) => {
@@ -1402,7 +1403,7 @@ describe('Admin Campaign Moderation Module', () => {
         jest.spyOn(prisma.topUpRequest, 'findFirst').mockResolvedValue(sampleTopUp as never);
 
         const mockTx = {
-          topUpRequest: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) }, // simulated concurrent update
+          topUpRequest: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 0 }) }, // simulated concurrent update
           wallet: {
             findUniqueOrThrow: jest.fn(),
             update: jest.fn(),
@@ -1842,13 +1843,13 @@ describe('Admin Campaign Moderation Module', () => {
           } as never);
 
         const mockTx = {
-          payoutRequest: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+          payoutRequest: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }) },
           walletTransaction: {
-            findFirst: jest.fn().mockResolvedValue(null), // no transaction yet
-            create: jest.fn().mockResolvedValue({}),
+            findFirst: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue(null), // no transaction yet
+            create: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({}),
           },
           wallet: {
-            findUniqueOrThrow: jest.fn().mockResolvedValue({
+            findUniqueOrThrow: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({
               id: sampleWithdrawal.walletId,
               balance: new Prisma.Decimal(100000),
             }),
@@ -1910,9 +1911,9 @@ describe('Admin Campaign Moderation Module', () => {
           } as never);
 
         const mockTx = {
-          payoutRequest: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+          payoutRequest: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }) },
           walletTransaction: {
-            findFirst: jest.fn().mockResolvedValue({ id: 'existing-txn-id' }), // already exists!
+            findFirst: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ id: 'existing-txn-id' }), // already exists!
             create: jest.fn(),
           },
           wallet: { findUniqueOrThrow: jest.fn() },
@@ -1951,11 +1952,11 @@ describe('Admin Campaign Moderation Module', () => {
           } as never);
 
         const mockTx = {
-          payoutRequest: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-          wallet: { update: jest.fn().mockResolvedValue({}) },
+          payoutRequest: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }) },
+          wallet: { update: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({}) },
           walletTransaction: {
-            findFirst: jest.fn().mockResolvedValue({ id: 'premature-txn-1' }),
-            update: jest.fn().mockResolvedValue({}),
+            findFirst: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ id: 'premature-txn-1' }),
+            update: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({}),
           },
         };
 
@@ -2001,7 +2002,7 @@ describe('Admin Campaign Moderation Module', () => {
         jest.spyOn(prisma.payoutRequest, 'findFirst').mockResolvedValue(sampleWithdrawal as never);
 
         const mockTx = {
-          payoutRequest: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) }, // race condition
+          payoutRequest: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 0 }) }, // race condition
           walletTransaction: { findFirst: jest.fn(), create: jest.fn() },
           wallet: { findUniqueOrThrow: jest.fn() },
         };
@@ -2042,9 +2043,9 @@ describe('Admin Campaign Moderation Module', () => {
           } as never);
 
         const mockTx = {
-          payoutRequest: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+          payoutRequest: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }) },
           walletTransaction: {
-            findFirst: jest.fn().mockResolvedValue({ id: 'existing-txn' }),
+            findFirst: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ id: 'existing-txn' }),
             create: jest.fn(),
           },
           wallet: { findUniqueOrThrow: jest.fn() },
@@ -2081,10 +2082,10 @@ describe('Admin Campaign Moderation Module', () => {
           } as never);
 
         const mockTx = {
-          payoutRequest: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-          wallet: { update: jest.fn().mockResolvedValue({}) },
+          payoutRequest: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }) },
+          wallet: { update: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({}) },
           walletTransaction: {
-            findFirst: jest.fn().mockResolvedValue(null), // no premature transaction!
+            findFirst: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue(null), // no premature transaction!
             update: jest.fn(),
           },
         };
@@ -2644,7 +2645,7 @@ describe('Admin Campaign Moderation Module', () => {
 
         const mockTx = {
           brandPayoutAccount: {
-            updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+            updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 0 }),
             findFirst: jest.fn(),
             update: jest.fn(),
           },
@@ -2691,11 +2692,11 @@ describe('Admin Campaign Moderation Module', () => {
         const mockTx = {
           brandPayoutAccount: {
             updateMany: jest
-              .fn()
+              .fn<(args?: unknown) => Promise<unknown>>()
               .mockResolvedValueOnce({ count: 1 }) // transition PENDING -> VERIFIED
               .mockResolvedValueOnce({ count: 1 }), // clear any unverified isPrimary
-            findFirst: jest.fn().mockResolvedValue(null), // no existing VERIFIED primary
-            update: jest.fn().mockResolvedValue({}),
+            findFirst: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue(null), // no existing VERIFIED primary
+            update: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({}),
           },
         };
 
@@ -2768,8 +2769,8 @@ describe('Admin Campaign Moderation Module', () => {
 
         const mockTx = {
           brandPayoutAccount: {
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-            findFirst: jest.fn().mockResolvedValue({ id: 'existing-verified-primary' }),
+            updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }),
+            findFirst: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ id: 'existing-verified-primary' }),
             update: jest.fn(),
           },
         };
@@ -2816,12 +2817,12 @@ describe('Admin Campaign Moderation Module', () => {
 
         const mockTx = {
           brandPayoutAccount: {
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }),
             findFirst: jest
-              .fn()
+              .fn<(args?: unknown) => Promise<unknown>>()
               .mockResolvedValueOnce(null) // no remaining primary account in tx
               .mockResolvedValueOnce({ id: 'fallback-verified-kyc-999' }), // fallback VERIFIED account
-            update: jest.fn().mockResolvedValue({}),
+            update: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({}),
           },
         };
 
@@ -2905,8 +2906,8 @@ describe('Admin Campaign Moderation Module', () => {
 
         const mockTx = {
           brandPayoutAccount: {
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-            findFirst: jest.fn().mockResolvedValue(null),
+            updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }),
+            findFirst: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue(null),
             update: jest.fn(),
           },
         };
@@ -2964,9 +2965,9 @@ describe('Admin Campaign Moderation Module', () => {
 
         const mockTx = {
           brandPayoutAccount: {
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-            findFirst: jest.fn().mockResolvedValue({ id: 'already-primary-verified' }),
-            update: jest.fn().mockResolvedValue({}),
+            updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }),
+            findFirst: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ id: 'already-primary-verified' }),
+            update: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({}),
           },
         };
 
@@ -3017,8 +3018,8 @@ describe('Admin Campaign Moderation Module', () => {
 
         const mockTx = {
           brandPayoutAccount: {
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-            findFirst: jest.fn().mockResolvedValue({ id: 'concurrently-selected-primary' }),
+            updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }),
+            findFirst: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ id: 'concurrently-selected-primary' }),
             update: jest.fn(),
           },
         };
@@ -3063,12 +3064,12 @@ describe('Admin Campaign Moderation Module', () => {
 
         const mockTx = {
           brandPayoutAccount: {
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }),
             findFirst: jest
-              .fn()
+              .fn<(args?: unknown) => Promise<unknown>>()
               .mockResolvedValueOnce(null) // 0 primary accounts remain after rejecting targetKyc
               .mockResolvedValueOnce({ id: 'previous-verified-brand-kyc' }),
-            update: jest.fn().mockResolvedValue({}),
+            update: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({}),
           },
         };
 
@@ -3203,7 +3204,8 @@ describe('Admin Campaign Moderation Module', () => {
           ],
         },
       ];
-      jest.spyOn(prisma.campaign, 'findMany').mockImplementation(async (args: unknown) => {
+      // Prisma delegates return PrismaPromise, which a plain async function cannot satisfy.
+      jest.spyOn(prisma.campaign, 'findMany').mockImplementation((async (args: unknown) => {
         const query = args as { where?: { campaignStatus?: unknown } };
         if (query?.where?.campaignStatus === CampaignStatus.IN_REVIEW) {
           return [
@@ -3222,7 +3224,7 @@ describe('Admin Campaign Moderation Module', () => {
           ] as never;
         }
         return mockSettlementCampaigns as never;
-      });
+      }) as never);
 
       // Top up counts and sums
       jest
@@ -3230,13 +3232,13 @@ describe('Admin Campaign Moderation Module', () => {
         .mockResolvedValueOnce(2) // submittedCount
         .mockResolvedValueOnce(1); // pendingCount
 
-      jest.spyOn(prisma.topUpRequest, 'aggregate').mockImplementation(async (args: unknown) => {
+      jest.spyOn(prisma.topUpRequest, 'aggregate').mockImplementation((async (args: unknown) => {
         const query = args as { where?: { status?: unknown } };
         if (query?.where?.status === PaymentStatus.SUBMITTED) {
           return { _sum: { totalPayable: new Prisma.Decimal(15000000) } } as never;
         }
         return { _sum: { totalPayable: new Prisma.Decimal(25000000) } } as never;
-      });
+      }) as never);
 
       // Withdrawals counts and sums
       jest
@@ -3244,13 +3246,13 @@ describe('Admin Campaign Moderation Module', () => {
         .mockResolvedValueOnce(4) // pendingCount
         .mockResolvedValueOnce(1); // cancellationCount
 
-      jest.spyOn(prisma.payoutRequest, 'aggregate').mockImplementation(async (args: unknown) => {
+      jest.spyOn(prisma.payoutRequest, 'aggregate').mockImplementation((async (args: unknown) => {
         const query = args as { where?: { payoutStatus?: unknown } };
         if (query?.where?.payoutStatus === PayoutStatus.PENDING) {
           return { _sum: { amount: new Prisma.Decimal(6450000) } } as never;
         }
         return { _sum: { amount: new Prisma.Decimal(45000000) } } as never;
-      });
+      }) as never);
 
       // KYC counts
       jest
@@ -3645,7 +3647,7 @@ describe('Admin Campaign Moderation Module', () => {
         { id: 'sub-b', creatorId: 'creator-1', verifiedViews: 3000, earnings: new Prisma.Decimal(3000) },
         { id: 'sub-c', creatorId: 'creator-1', verifiedViews: 2000, earnings: new Prisma.Decimal(2000) },
       ];
-      const updateSpy = jest.fn<() => Promise<unknown>>().mockResolvedValue({});
+      const updateSpy = jest.fn<(args: unknown) => Promise<unknown>>().mockResolvedValue({});
       const txMock = {
         $queryRaw: jest.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
         campaign: {
@@ -3689,6 +3691,64 @@ describe('Admin Campaign Moderation Module', () => {
         where: { id: 'sub-c' },
         data: { earnings: new Prisma.Decimal(0) },
       });
+      txSpy.mockRestore();
+    });
+
+    it('leaves other per-video payouts untouched when a per-video submission is disqualified', async () => {
+      jest.spyOn(prisma.submission, 'findFirst').mockResolvedValue({
+        id: 'sub-a',
+        campaignId: 'camp-pv',
+        submissionStatus: SubmissionStatus.APPROVED,
+        campaign: { id: 'camp-pv', campaignStatus: CampaignStatus.ACTIVE },
+      } as never);
+      jest.spyOn(prisma.campaign, 'findFirst').mockResolvedValue(null);
+
+      const updateSpy = jest.fn<() => Promise<unknown>>().mockResolvedValue({});
+      const txMock = {
+        $queryRaw: jest.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+        campaign: {
+          findFirst: jest.fn<() => Promise<unknown>>().mockResolvedValue({
+            id: 'camp-pv',
+            title: 'UGC Per Video',
+            campaignStatus: CampaignStatus.ACTIVE,
+            rewardModel: RewardModel.PER_VIDEO,
+            ratePerVideo: new Prisma.Decimal(100_000),
+            budget: new Prisma.Decimal(300_000),
+            cpm: null,
+            minViews: null,
+            maxViews: null,
+            brand: { accountId: 'brand-acc' },
+          }),
+        },
+        submission: {
+          updateMany: jest.fn<(args: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }),
+          findMany: jest.fn<() => Promise<unknown>>().mockResolvedValue([
+            { id: 'sub-b', creatorId: 'creator-2', verifiedViews: 40, earnings: new Prisma.Decimal(100_000) },
+          ]),
+          update: updateSpy,
+        },
+      };
+      const txSpy = jest
+        .spyOn(prisma, '$transaction')
+        .mockImplementation(async (cb: (tx: never) => Promise<unknown>) => cb(txMock as never));
+
+      const req = CreateMockRequest({
+        account: { sub: 'admin-acc', role: Role.ADMIN },
+        params: { id: 'sub-a' },
+        body: { reviewNote: 'Video melanggar brief' },
+      });
+      const { res } = CreateMockResponse();
+      const next = CreateMockNext();
+
+      await DisqualifySettlementSubmission(req, res, next);
+
+      expect(txMock.submission.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ submissionStatus: SubmissionStatus.REJECTED }),
+        }),
+      );
+      // Low views never shrink a per-video payout, so the remaining approved video needs no update
+      expect(updateSpy).not.toHaveBeenCalled();
       txSpy.mockRestore();
     });
 

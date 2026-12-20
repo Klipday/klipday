@@ -1,6 +1,7 @@
-import { CampaignStatus } from '../../generated/prisma/enums.js';
+import { CampaignStatus, ContentFormat, RewardModel } from '../../generated/prisma/enums.js';
 import { CalculateMinimumRequiredBudget } from '../admin/admin.helper.js';
 import { CAMPAIGN_FIELD_LIMITS, CAMPAIGN_MESSAGES } from './campaign.constants.js';
+import { ResolvePerVideoSlotCount } from './campaign.helper.js';
 import {
   adminVerifyPaymentSchema,
   bankTransferPaymentSchema,
@@ -56,21 +57,39 @@ function AddCalendarMonthsToDayMs(dayMs: number, months: number): number {
 }
 
 /**
- * Checks whether a campaign period meets the minimum duration on Asia/Jakarta calendar days.
+ * Checks whether a campaign period meets the minimum duration for its reward model on Asia/Jakarta calendar days.
+ * CPM campaigns need whole calendar months so views have time to build up; per-video campaigns
+ * only need a short window because creators are paid per approved video.
  *
  * @param startDate - Campaign start date.
  * @param endDate - Campaign end date.
- * @returns True when the end date is at least the minimum number of months after the start date.
+ * @param rewardModel - The campaign's reward model.
+ * @returns True when the end date is at least the minimum duration after the start date.
  */
-function IsCampaignDurationLongEnough(startDate: Date, endDate: Date): boolean {
+function IsCampaignDurationLongEnough(startDate: Date, endDate: Date, rewardModel: RewardModel): boolean {
   const startDayMs = ToJakartaCalendarDayMs(startDate);
   const endDayMs = ToJakartaCalendarDayMs(endDate);
-  const minimumEndDayMs = AddCalendarMonthsToDayMs(
-    startDayMs,
-    CAMPAIGN_FIELD_LIMITS.MIN_CAMPAIGN_DURATION_MONTHS,
-  );
+  const minimumEndDayMs =
+    rewardModel === RewardModel.PER_VIDEO
+      ? startDayMs +
+        CAMPAIGN_FIELD_LIMITS.MIN_PER_VIDEO_CAMPAIGN_DURATION_DAYS * CAMPAIGN_FIELD_LIMITS.MS_PER_DAY
+      : AddCalendarMonthsToDayMs(startDayMs, CAMPAIGN_FIELD_LIMITS.MIN_CAMPAIGN_DURATION_MONTHS);
   const isLongEnough = endDayMs >= minimumEndDayMs;
   return isLongEnough;
+}
+
+/**
+ * Picks the "period too short" message that matches the campaign's reward model.
+ *
+ * @param rewardModel - The campaign's reward model.
+ * @returns The localized validation message.
+ */
+function ResolveDurationTooShortMessage(rewardModel: RewardModel): string {
+  const message =
+    rewardModel === RewardModel.PER_VIDEO
+      ? CAMPAIGN_MESSAGES.DATE_DURATION_TOO_SHORT_PER_VIDEO
+      : CAMPAIGN_MESSAGES.DATE_DURATION_TOO_SHORT;
+  return message;
 }
 
 /**
@@ -92,15 +111,92 @@ export function ValidateCampaignEditBody(body: unknown): CampaignEditInput | str
 }
 
 /**
+ * Validates the content format and reward model rules for campaign edit input:
+ * clipping campaigns are always paid per view, each reward model only accepts its own Step 4 fields,
+ * and clipping campaigns keep at least one material because creators cut their clips from it.
+ *
+ * @param input - The parsed campaign edit input.
+ * @param existing - Existing campaign fields from the database.
+ * @returns An error message string if a rule is violated, otherwise null.
+ */
+export function ValidateCampaignFormatLogic(input: CampaignEditInput, existing?: CampaignExistingFields): string | null {
+  const effectiveContentFormat = input.contentFormat ?? existing?.contentFormat ?? ContentFormat.CLIPPING;
+  const effectiveRewardModel = input.rewardModel ?? existing?.rewardModel ?? RewardModel.CPM;
+
+  if (effectiveContentFormat === ContentFormat.CLIPPING && effectiveRewardModel !== RewardModel.CPM) {
+    return CAMPAIGN_MESSAGES.CLIPPING_REQUIRES_CPM;
+  }
+
+  const hasCpmFields = input.cpm !== undefined || input.minViews !== undefined || input.maxViews !== undefined;
+  if (effectiveRewardModel === RewardModel.PER_VIDEO && hasCpmFields) {
+    return CAMPAIGN_MESSAGES.REWARD_FIELDS_MISMATCH;
+  }
+
+  if (effectiveRewardModel === RewardModel.CPM && input.ratePerVideo !== undefined) {
+    return CAMPAIGN_MESSAGES.REWARD_FIELDS_MISMATCH;
+  }
+
+  const isClearingClippingMaterials =
+    effectiveContentFormat === ContentFormat.CLIPPING && input.materials !== undefined && input.materials.length === 0;
+  if (isClearingClippingMaterials) {
+    return CAMPAIGN_MESSAGES.MATERIALS_REQUIRED;
+  }
+
+  return null;
+}
+
+/**
+ * Validates per-video pricing rules for campaign edit input: the budget must be an exact multiple
+ * of the price per video, the slot count stays within the platform limit, and one creator cannot be
+ * allowed more videos than the campaign has slots.
+ *
+ * @param input - The parsed campaign edit input.
+ * @param existing - Optional existing campaign fields from the database.
+ * @returns An error message string if a rule is violated, otherwise null.
+ */
+function ValidatePerVideoRewardLogic(input: CampaignEditInput, existing?: CampaignExistingFields): string | null {
+  const effectiveRate = Number(input.ratePerVideo ?? existing?.ratePerVideo ?? 0);
+  const effectiveBudget = Number(input.budget ?? existing?.budget ?? 0);
+
+  // Nothing to compare until Step 4 has set both amounts; final submit enforces completeness
+  if (effectiveRate <= 0 || effectiveBudget <= 0) {
+    return null;
+  }
+
+  const slotCount = ResolvePerVideoSlotCount(effectiveBudget, effectiveRate);
+  if (slotCount === null) {
+    return CAMPAIGN_MESSAGES.REWARD_BUDGET_NOT_MULTIPLE_OF_RATE;
+  }
+
+  if (slotCount > CAMPAIGN_FIELD_LIMITS.MAX_VIDEO_SLOTS) {
+    return CAMPAIGN_MESSAGES.REWARD_VIDEO_SLOTS_EXCEEDED;
+  }
+
+  const effectiveMaxSubmissions =
+    input.maxSubmissions !== undefined ? input.maxSubmissions : existing?.maxSubmissions;
+  if (typeof effectiveMaxSubmissions === 'number' && effectiveMaxSubmissions > slotCount) {
+    return CAMPAIGN_MESSAGES.REWARD_MAX_SUBMISSIONS_EXCEEDS_SLOTS;
+  }
+
+  return null;
+}
+
+/**
  * Validates reward and pricing rules for campaign edit input.
- * Ensures that maxViews is not less than minViews, budget is not less than CPM,
- * and budget can fund at least one creator reaching minimum views.
+ * Per-video campaigns are checked by `ValidatePerVideoRewardLogic`. CPM campaigns must keep maxViews
+ * at or above minViews, a budget of at least one CPM, and enough budget to fund one creator reaching minimum views.
  *
  * @param input - The parsed campaign edit input.
  * @param existing - Optional existing campaign fields from the database.
  * @returns An error message string if a rule is violated, otherwise null.
  */
 export function ValidateCampaignRewardLogic(input: CampaignEditInput, existing?: CampaignExistingFields): string | null {
+  const effectiveRewardModel = input.rewardModel ?? existing?.rewardModel ?? RewardModel.CPM;
+  if (effectiveRewardModel === RewardModel.PER_VIDEO) {
+    const perVideoError = ValidatePerVideoRewardLogic(input, existing);
+    return perVideoError;
+  }
+
   const effectiveMinViews = Number(input.minViews ?? existing?.minViews ?? 0);
   const effectiveMaxViews = Number(input.maxViews ?? existing?.maxViews ?? 0);
 
@@ -141,6 +237,7 @@ export function ValidateCampaignDateLogic(input: CampaignEditInput, existing?: C
 
   const rawStartDate = input.startDate ?? existing?.startDate;
   const rawEndDate = input.endDate ?? existing?.endDate;
+  const effectiveRewardModel = input.rewardModel ?? existing?.rewardModel ?? RewardModel.CPM;
   const todayDayMs = ToJakartaCalendarDayMs(new Date());
 
   if (rawStartDate) {
@@ -177,8 +274,9 @@ export function ValidateCampaignDateLogic(input: CampaignEditInput, existing?: C
         return CAMPAIGN_MESSAGES.DATE_END_BEFORE_START;
       }
 
-      if (!IsCampaignDurationLongEnough(effectiveStartDate, effectiveEndDate)) {
-        return CAMPAIGN_MESSAGES.DATE_DURATION_TOO_SHORT;
+      if (!IsCampaignDurationLongEnough(effectiveStartDate, effectiveEndDate, effectiveRewardModel)) {
+        const durationMessage = ResolveDurationTooShortMessage(effectiveRewardModel);
+        return durationMessage;
       }
     }
 
@@ -212,10 +310,17 @@ export function ValidateCampaignSubmitCompleteness(campaign: CampaignSubmitCheck
     return CAMPAIGN_MESSAGES.STEP_1_INCOMPLETE;
   }
 
-  // Step 2: Materials & Assets
+  const contentFormat = campaign.contentFormat ?? ContentFormat.CLIPPING;
+  const rewardModel = campaign.rewardModel ?? RewardModel.CPM;
+
+  if (contentFormat === ContentFormat.CLIPPING && rewardModel !== RewardModel.CPM) {
+    return CAMPAIGN_MESSAGES.CLIPPING_REQUIRES_CPM;
+  }
+
+  // Step 2: Materials & Assets (required for clipping, optional for UGC)
   const activeMaterials = campaign.materials?.filter((item) => item.status === 'ACTIVE') ?? [];
 
-  if (activeMaterials.length === 0) {
+  if (contentFormat === ContentFormat.CLIPPING && activeMaterials.length === 0) {
     return CAMPAIGN_MESSAGES.STEP_2_NO_MATERIALS;
   }
 
@@ -245,6 +350,47 @@ export function ValidateCampaignSubmitCompleteness(campaign: CampaignSubmitCheck
   }
 
   // Step 4: Reward & Budget
+  const rewardError =
+    rewardModel === RewardModel.PER_VIDEO
+      ? ValidatePerVideoSubmitReward(campaign)
+      : ValidateCpmSubmitReward(campaign);
+
+  if (rewardError) {
+    return rewardError;
+  }
+
+  if (!campaign.startDate || !campaign.endDate) {
+    return CAMPAIGN_MESSAGES.STEP_4_NO_DATES;
+  }
+
+  const startDate = new Date(campaign.startDate).getTime();
+  const endDate = new Date(campaign.endDate).getTime();
+
+  if (Number.isNaN(startDate) || Number.isNaN(endDate) || endDate <= startDate) {
+    return CAMPAIGN_MESSAGES.STEP_4_INVALID_DATES;
+  }
+
+  if (endDate <= Date.now()) {
+    return CAMPAIGN_MESSAGES.DATE_END_PAST;
+  }
+
+  if (!IsCampaignDurationLongEnough(new Date(startDate), new Date(endDate), rewardModel)) {
+    const durationMessage = ResolveDurationTooShortMessage(rewardModel);
+    return durationMessage;
+  }
+
+  return null;
+}
+
+/**
+ * Validates the Step 4 CPM fields of a campaign before final submission:
+ * CPM of at least the platform minimum, a budget of at least one CPM, a valid view range,
+ * and enough budget to pay one creator who reaches the minimum views.
+ *
+ * @param campaign - The campaign entity being submitted.
+ * @returns Error string message if invalid, or null if valid.
+ */
+function ValidateCpmSubmitReward(campaign: CampaignSubmitCheckRecord): string | null {
   const cpm = campaign.cpm != null ? Number(campaign.cpm) : 0;
   const budget = campaign.budget != null ? Number(campaign.budget) : 0;
   const minViews = campaign.minViews != null ? Number(campaign.minViews) : 0;
@@ -270,23 +416,36 @@ export function ValidateCampaignSubmitCompleteness(campaign: CampaignSubmitCheck
     return CAMPAIGN_MESSAGES.REWARD_BUDGET_BELOW_MIN_PAYOUT;
   }
 
-  if (!campaign.startDate || !campaign.endDate) {
-    return CAMPAIGN_MESSAGES.STEP_4_NO_DATES;
+  return null;
+}
+
+/**
+ * Validates the Step 4 per-video fields of a campaign before final submission:
+ * a price per video of at least the platform minimum, a budget that splits into whole slots,
+ * a slot count within the platform limit, and a per-creator limit no larger than the slot count.
+ *
+ * @param campaign - The campaign entity being submitted.
+ * @returns Error string message if invalid, or null if valid.
+ */
+function ValidatePerVideoSubmitReward(campaign: CampaignSubmitCheckRecord): string | null {
+  const ratePerVideo = campaign.ratePerVideo != null ? Number(campaign.ratePerVideo) : 0;
+  const budget = campaign.budget != null ? Number(campaign.budget) : 0;
+
+  if (ratePerVideo < CAMPAIGN_FIELD_LIMITS.MIN_RATE_PER_VIDEO_VALUE) {
+    return CAMPAIGN_MESSAGES.STEP_4_INVALID_RATE_PER_VIDEO;
   }
 
-  const startDate = new Date(campaign.startDate).getTime();
-  const endDate = new Date(campaign.endDate).getTime();
-
-  if (Number.isNaN(startDate) || Number.isNaN(endDate) || endDate <= startDate) {
-    return CAMPAIGN_MESSAGES.STEP_4_INVALID_DATES;
+  const slotCount = ResolvePerVideoSlotCount(budget, ratePerVideo);
+  if (slotCount === null) {
+    return CAMPAIGN_MESSAGES.STEP_4_INVALID_PER_VIDEO_BUDGET;
   }
 
-  if (endDate <= Date.now()) {
-    return CAMPAIGN_MESSAGES.DATE_END_PAST;
+  if (slotCount > CAMPAIGN_FIELD_LIMITS.MAX_VIDEO_SLOTS) {
+    return CAMPAIGN_MESSAGES.REWARD_VIDEO_SLOTS_EXCEEDED;
   }
 
-  if (!IsCampaignDurationLongEnough(new Date(startDate), new Date(endDate))) {
-    return CAMPAIGN_MESSAGES.DATE_DURATION_TOO_SHORT;
+  if (typeof campaign.maxSubmissions === 'number' && campaign.maxSubmissions > slotCount) {
+    return CAMPAIGN_MESSAGES.REWARD_MAX_SUBMISSIONS_EXCEEDS_SLOTS;
   }
 
   return null;

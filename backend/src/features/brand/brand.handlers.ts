@@ -1285,6 +1285,8 @@ export async function GetBrandDashboardSummary(
           title: camp.title,
           category: camp.campaignCategory,
           cpm: Number(camp.cpm || 0),
+          rewardModel: camp.rewardModel,
+          ratePerVideo: camp.ratePerVideo !== null ? Number(camp.ratePerVideo) : null,
           budget,
           spent,
           verifiedViews,

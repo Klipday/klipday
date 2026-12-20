@@ -3,27 +3,35 @@
  * Handles countdown calculation, date range formatting, earning calculations,
  * and clipboard copy operations for social media instructions.
  */
-import { addMonths } from 'date-fns';
+import { addDays, addMonths } from 'date-fns';
 import { FormatDateInputValue, ParseDateInputValue } from '@/lib/utils';
+import type { RewardModelOption } from '../schemas';
+import type { CampaignCapacitySource } from '../types';
 import { CalculateExactRewardRupiah } from './campaign-reward';
 
-// Mirrors backend CAMPAIGN_FIELD_LIMITS.MIN_CAMPAIGN_DURATION_MONTHS.
+// Mirrors backend CAMPAIGN_FIELD_LIMITS.MIN_CAMPAIGN_DURATION_MONTHS and MIN_PER_VIDEO_CAMPAIGN_DURATION_DAYS.
 export const MIN_CAMPAIGN_DURATION_MONTHS = 3;
+export const MIN_PER_VIDEO_CAMPAIGN_DURATION_DAYS = 14;
 
 /**
- * Returns the earliest allowed campaign end date for a start date.
- * `addMonths` clamps to the end of shorter months (30 November -> 28 February), matching the backend rule.
+ * Returns the earliest allowed campaign end date for a start date and reward model.
+ * CPM campaigns run at least 3 calendar months (`addMonths` clamps to the end of shorter months,
+ * 30 November -> 28 February, matching the backend rule); per-video campaigns run at least 14 days.
  *
  * @param startDate - Campaign start date in `YYYY-MM-DD` form.
+ * @param rewardModel - The campaign's reward model, CPM when omitted.
  * @returns Earliest end date in `YYYY-MM-DD` form, or an empty string when the start date is not set.
  */
-export function GetMinimumCampaignEndDate(startDate?: string | null): string {
+export function GetMinimumCampaignEndDate(startDate?: string | null, rewardModel: RewardModelOption = 'CPM'): string {
   const parsedStartDate = ParseDateInputValue(startDate);
   if (!parsedStartDate) {
     return '';
   }
 
-  const minimumEndDate = addMonths(parsedStartDate, MIN_CAMPAIGN_DURATION_MONTHS);
+  const minimumEndDate =
+    rewardModel === 'PER_VIDEO'
+      ? addDays(parsedStartDate, MIN_PER_VIDEO_CAMPAIGN_DURATION_DAYS)
+      : addMonths(parsedStartDate, MIN_CAMPAIGN_DURATION_MONTHS);
   const formatted = FormatDateInputValue(minimumEndDate);
   return formatted;
 }
@@ -33,17 +41,23 @@ export function GetMinimumCampaignEndDate(startDate?: string | null): string {
 export const JOIN_MIN_REMAINING_BUDGET_PERCENT = 10;
 
 /**
- * Checks whether a campaign has too little budget left to accept new clippers.
+ * Checks whether a campaign no longer accepts new creators. Per-video campaigns close once every
+ * paid slot is taken; CPM campaigns close once the remaining budget reaches the join threshold.
  *
- * @param remainingBudgetPercent - Remaining budget percentage (0-100) from the campaign payload.
- * @returns True when the remaining budget is at or below the join threshold.
+ * @param campaign - Campaign reward model with its remaining slots and budget percentage.
+ * @returns True when new creators can no longer join.
  */
-export function IsCampaignClosedForNewJoins(remainingBudgetPercent?: number | null): boolean {
-  if (typeof remainingBudgetPercent !== 'number') {
+export function IsCampaignClosedForNewJoins(campaign: CampaignCapacitySource): boolean {
+  if (campaign.rewardModel === 'PER_VIDEO') {
+    const isSlotsFull = typeof campaign.remainingSlots === 'number' && campaign.remainingSlots <= 0;
+    return isSlotsFull;
+  }
+
+  if (typeof campaign.remainingBudgetPercent !== 'number') {
     return false;
   }
 
-  const isClosed = remainingBudgetPercent <= JOIN_MIN_REMAINING_BUDGET_PERCENT;
+  const isClosed = campaign.remainingBudgetPercent <= JOIN_MIN_REMAINING_BUDGET_PERCENT;
   return isClosed;
 }
 

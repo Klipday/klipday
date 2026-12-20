@@ -30,6 +30,7 @@ import {
 } from './campaign.constants.js';
 import {
   BuildCampaignEditFields,
+  BuildRewardModelResetFields,
   BuildCampaignsOrderBy,
   BuildCampaignsWhereClause,
   CampaignTransactionError,
@@ -48,6 +49,7 @@ import {
   ValidateBankTransferPaymentBody,
   ValidateCampaignDateLogic,
   ValidateCampaignEditBody,
+  ValidateCampaignFormatLogic,
   ValidateCampaignQuery,
   ValidateCampaignRewardLogic,
   ValidateCampaignSubmitCompleteness,
@@ -153,6 +155,10 @@ export async function EditCampaign(req: Request, res: Response, next: NextFuncti
         campaignStatus: true,
         updatedAt: true,
         thumbnailUrl: true,
+        contentFormat: true,
+        rewardModel: true,
+        ratePerVideo: true,
+        maxSubmissions: true,
         minViews: true,
         maxViews: true,
         budget: true,
@@ -216,11 +222,31 @@ export async function EditCampaign(req: Request, res: Response, next: NextFuncti
         input.budget !== undefined && Number(input.budget) !== Number(ownedCampaign.budget ?? 0);
       const isAttemptingCpmChange =
         input.cpm !== undefined && Number(input.cpm) !== Number(ownedCampaign.cpm ?? 0);
+      const isAttemptingRateChange =
+        input.ratePerVideo !== undefined &&
+        Number(input.ratePerVideo) !== Number(ownedCampaign.ratePerVideo ?? 0);
 
-      if (isAttemptingBudgetChange || isAttemptingCpmChange) {
+      if (isAttemptingBudgetChange || isAttemptingCpmChange || isAttemptingRateChange) {
         SendError(res, CAMPAIGN_MESSAGES.BUDGET_LOCKED_AFTER_PAYMENT, 400);
         return;
       }
+
+      // Creators join on the terms the brand paid for, so the deal type cannot change after payment
+      const isAttemptingFormatChange =
+        input.contentFormat !== undefined && input.contentFormat !== ownedCampaign.contentFormat;
+      const isAttemptingRewardModelChange =
+        input.rewardModel !== undefined && input.rewardModel !== ownedCampaign.rewardModel;
+
+      if (isAttemptingFormatChange || isAttemptingRewardModelChange) {
+        SendError(res, CAMPAIGN_MESSAGES.REWARD_MODEL_LOCKED_AFTER_PAYMENT, 400);
+        return;
+      }
+    }
+
+    const formatError = ValidateCampaignFormatLogic(input, ownedCampaign);
+    if (formatError) {
+      SendError(res, formatError, 400);
+      return;
     }
 
     const rewardError = ValidateCampaignRewardLogic(input, ownedCampaign);
@@ -238,7 +264,10 @@ export async function EditCampaign(req: Request, res: Response, next: NextFuncti
       return;
     }
 
-    const updateFields = BuildCampaignEditFields(input);
+    const editFields = BuildCampaignEditFields(input);
+    const nextRewardModel = input.rewardModel ?? ownedCampaign.rewardModel;
+    const resetFields = BuildRewardModelResetFields(ownedCampaign.rewardModel, nextRewardModel);
+    const updateFields: Prisma.CampaignUpdateInput = { ...editFields, ...resetFields };
     const optimisticWhere: Prisma.CampaignWhereUniqueInput = {
       id: ownedCampaign.id,
       status: Status.ACTIVE,

@@ -1297,7 +1297,7 @@ describe('Brand Wallet Feature Module', () => {
       jest
         .spyOn(prisma.brandPayoutAccount, 'findFirst')
         .mockResolvedValue(verifiedBrandPayoutAccount as never);
-      jest.spyOn(prisma, '$transaction').mockImplementation(async (callback: never) => {
+      jest.spyOn(prisma, '$transaction').mockImplementation(async (callback: unknown) => {
         const tx = {
           brandPayoutAccount: {
             findFirst: jest.fn().mockResolvedValue(verifiedBrandPayoutAccount as never),

@@ -21,10 +21,17 @@ import {
   UploadPaymentProof,
   VerifyCampaignPayment,
 } from '../src/features/campaign/campaign.handlers.js';
-import { EnrichCampaignEscrowMetrics } from '../src/features/campaign/campaign.helper.js';
+import {
+  BuildCampaignsOrderBy,
+  BuildCampaignsWhereClause,
+  EnrichCampaignEscrowMetrics,
+  ResolvePerVideoCapacity,
+} from '../src/features/campaign/campaign.helper.js';
+import { campaignQuerySchema } from '../src/features/campaign/campaign.schemas.js';
 import {
   ValidateCampaignDateLogic,
   ValidateCampaignEditBody,
+  ValidateCampaignFormatLogic,
   ValidateCampaignQuery,
   ValidateCampaignRewardLogic,
   ValidateCampaignSubmitCompleteness,
@@ -33,12 +40,15 @@ import {
   CampaignStatus,
   CampaignType,
   Category,
+  ContentFormat,
   Industry,
   MaterialType,
   PaymentStatus,
   Platform,
+  RewardModel,
   Role,
   Status,
+  SubmissionStatus,
   WalletTransactionType,
 } from '../src/generated/prisma/enums.js';
 import { Prisma } from '../src/generated/prisma/client.js';
@@ -85,6 +95,10 @@ describe('Campaign Feature Module', () => {
   fourMonthsLater.setMonth(fourMonthsLater.getMonth() + 4);
 
   const sampleUpdatedAt = new Date('2026-11-18T10:00:00.000Z');
+
+  // Per-video campaigns only need 14 days, so this fixture ends 20 days out.
+  const twentyDaysLater = new Date();
+  twentyDaysLater.setDate(twentyDaysLater.getDate() + 20);
 
   const sampleCompleteCampaign = {
     id: 'camp-123',
@@ -270,6 +284,151 @@ describe('Campaign Feature Module', () => {
       });
     });
 
+    describe('ValidateCampaignFormatLogic', () => {
+      it('rejects a clipping campaign paid per video', () => {
+        const error = ValidateCampaignFormatLogic(
+          { rewardModel: RewardModel.PER_VIDEO },
+          { contentFormat: ContentFormat.CLIPPING, rewardModel: RewardModel.CPM },
+        );
+        expect(error).toBe(CAMPAIGN_MESSAGES.CLIPPING_REQUIRES_CPM);
+      });
+
+      it('allows a UGC campaign paid per video', () => {
+        const error = ValidateCampaignFormatLogic({
+          contentFormat: ContentFormat.UGC,
+          rewardModel: RewardModel.PER_VIDEO,
+        });
+        expect(error).toBeNull();
+      });
+
+      it('rejects CPM fields on a per-video campaign and the per-video price on a CPM campaign', () => {
+        const cpmOnPerVideo = ValidateCampaignFormatLogic(
+          { cpm: 10000 },
+          { contentFormat: ContentFormat.UGC, rewardModel: RewardModel.PER_VIDEO },
+        );
+        const rateOnCpm = ValidateCampaignFormatLogic(
+          { ratePerVideo: 100000 },
+          { contentFormat: ContentFormat.UGC, rewardModel: RewardModel.CPM },
+        );
+        expect(cpmOnPerVideo).toBe(CAMPAIGN_MESSAGES.REWARD_FIELDS_MISMATCH);
+        expect(rateOnCpm).toBe(CAMPAIGN_MESSAGES.REWARD_FIELDS_MISMATCH);
+      });
+
+      it('requires materials for clipping but lets UGC clear them', () => {
+        const clippingError = ValidateCampaignFormatLogic(
+          { materials: [] },
+          { contentFormat: ContentFormat.CLIPPING, rewardModel: RewardModel.CPM },
+        );
+        const ugcError = ValidateCampaignFormatLogic(
+          { materials: [] },
+          { contentFormat: ContentFormat.UGC, rewardModel: RewardModel.PER_VIDEO },
+        );
+        expect(clippingError).toBe(CAMPAIGN_MESSAGES.MATERIALS_REQUIRED);
+        expect(ugcError).toBeNull();
+      });
+    });
+
+    describe('ValidateCampaignRewardLogic (per video)', () => {
+      const perVideoExisting = { contentFormat: ContentFormat.UGC, rewardModel: RewardModel.PER_VIDEO };
+
+      it('passes when the budget splits into whole slots', () => {
+        const error = ValidateCampaignRewardLogic(
+          { ratePerVideo: 150000, budget: 3000000, maxSubmissions: 2 },
+          perVideoExisting,
+        );
+        expect(error).toBeNull();
+      });
+
+      it('rejects a budget that is not a multiple of the price per video', () => {
+        const error = ValidateCampaignRewardLogic({ ratePerVideo: 150000, budget: 1000000 }, perVideoExisting);
+        expect(error).toBe(CAMPAIGN_MESSAGES.REWARD_BUDGET_NOT_MULTIPLE_OF_RATE);
+      });
+
+      it('rejects more slots than the platform limit', () => {
+        const error = ValidateCampaignRewardLogic({ ratePerVideo: 50000, budget: 50000 * 10001 }, perVideoExisting);
+        expect(error).toBe(CAMPAIGN_MESSAGES.REWARD_VIDEO_SLOTS_EXCEEDED);
+      });
+
+      it('rejects a per-creator limit larger than the slot count', () => {
+        const error = ValidateCampaignRewardLogic(
+          { ratePerVideo: 100000, budget: 300000, maxSubmissions: 5 },
+          perVideoExisting,
+        );
+        expect(error).toBe(CAMPAIGN_MESSAGES.REWARD_MAX_SUBMISSIONS_EXCEEDS_SLOTS);
+      });
+
+      it('ignores CPM view rules on per-video campaigns', () => {
+        const error = ValidateCampaignRewardLogic(
+          { ratePerVideo: 100000, budget: 1000000 },
+          { ...perVideoExisting, minViews: 5000, maxViews: 100 },
+        );
+        expect(error).toBeNull();
+      });
+    });
+
+    describe('ValidateCampaignDateLogic (per video)', () => {
+      it('accepts a 14 day period and rejects 13 days with the per-video message', () => {
+        const start = new Date('2030-01-15T05:00:00.000Z');
+        const fourteenDays = new Date('2030-01-29T05:00:00.000Z');
+        const thirteenDays = new Date('2030-01-28T05:00:00.000Z');
+        const existing = { rewardModel: RewardModel.PER_VIDEO };
+
+        const exactError = ValidateCampaignDateLogic({ startDate: start, endDate: fourteenDays }, existing);
+        const shortError = ValidateCampaignDateLogic({ startDate: start, endDate: thirteenDays }, existing);
+
+        expect(exactError).toBeNull();
+        expect(shortError).toBe(CAMPAIGN_MESSAGES.DATE_DURATION_TOO_SHORT_PER_VIDEO);
+      });
+    });
+
+    describe('ValidateCampaignSubmitCompleteness (UGC)', () => {
+      const completePerVideoCampaign = {
+        ...sampleCompleteCampaign,
+        contentFormat: ContentFormat.UGC,
+        rewardModel: RewardModel.PER_VIDEO,
+        cpm: null,
+        minViews: null,
+        maxViews: null,
+        ratePerVideo: 150000,
+        budget: 3000000,
+        maxSubmissions: 1,
+        endDate: twentyDaysLater,
+        materials: [],
+      };
+
+      it('passes a per-video UGC campaign with no materials and a 20 day period', () => {
+        const error = ValidateCampaignSubmitCompleteness(completePerVideoCampaign);
+        expect(error).toBeNull();
+      });
+
+      it('rejects a price per video below the minimum', () => {
+        const error = ValidateCampaignSubmitCompleteness({
+          ...completePerVideoCampaign,
+          ratePerVideo: 40000,
+          budget: 400000,
+        });
+        expect(error).toBe(CAMPAIGN_MESSAGES.STEP_4_INVALID_RATE_PER_VIDEO);
+      });
+
+      it('rejects a budget that does not split into whole slots', () => {
+        const error = ValidateCampaignSubmitCompleteness({
+          ...completePerVideoCampaign,
+          budget: 3100000,
+        });
+        expect(error).toBe(CAMPAIGN_MESSAGES.STEP_4_INVALID_PER_VIDEO_BUDGET);
+      });
+
+      it('still applies the 3 month minimum to UGC campaigns paid per view', () => {
+        const error = ValidateCampaignSubmitCompleteness({
+          ...sampleCompleteCampaign,
+          contentFormat: ContentFormat.UGC,
+          rewardModel: RewardModel.CPM,
+          endDate: twentyDaysLater,
+        });
+        expect(error).toBe(CAMPAIGN_MESSAGES.DATE_DURATION_TOO_SHORT);
+      });
+    });
+
     describe('ValidateCampaignQuery', () => {
       it('parses valid query parameters with pagination and filters', () => {
         const result = ValidateCampaignQuery({
@@ -338,6 +497,66 @@ describe('Campaign Feature Module', () => {
     });
 
     describe('EditCampaign', () => {
+      it('clears CPM fields when a UGC draft switches to paying per video (200)', async () => {
+        const req = CreateMockRequest({
+          account: { sub: mockBrand.accountId, role: Role.BRAND },
+          params: { id: sampleCompleteCampaign.id },
+          body: { contentFormat: ContentFormat.UGC, rewardModel: RewardModel.PER_VIDEO },
+        });
+        const { res, statusMock } = CreateMockResponse();
+        const next = CreateMockNext();
+
+        jest.spyOn(prisma.campaign, 'findFirst').mockResolvedValue({
+          ...sampleCompleteCampaign,
+          contentFormat: ContentFormat.CLIPPING,
+          rewardModel: RewardModel.CPM,
+        } as never);
+        const updateSpy = jest
+          .spyOn(prisma.campaign, 'update')
+          .mockResolvedValue(sampleCompleteCampaign as never);
+
+        await EditCampaign(req, res, next);
+
+        expect(statusMock).toHaveBeenCalledWith(200);
+        expect(updateSpy).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              contentFormat: ContentFormat.UGC,
+              rewardModel: RewardModel.PER_VIDEO,
+              cpm: null,
+              minViews: null,
+              maxViews: null,
+            }),
+          }),
+        );
+      });
+
+      it('returns 400 when changing the reward model after payment was submitted', async () => {
+        const req = CreateMockRequest({
+          account: { sub: mockBrand.accountId, role: Role.BRAND },
+          params: { id: sampleCompleteCampaign.id },
+          body: { contentFormat: ContentFormat.UGC, rewardModel: RewardModel.PER_VIDEO },
+        });
+        const { res, statusMock, jsonMock } = CreateMockResponse();
+        const next = CreateMockNext();
+
+        jest.spyOn(prisma.campaign, 'findFirst').mockResolvedValue({
+          ...sampleCompleteCampaign,
+          contentFormat: ContentFormat.UGC,
+          rewardModel: RewardModel.CPM,
+          payments: [{ paymentStatus: PaymentStatus.SUBMITTED }],
+        } as never);
+
+        await EditCampaign(req, res, next);
+
+        expect(statusMock).toHaveBeenCalledWith(400);
+        expect(jsonMock).toHaveBeenCalledWith({
+          status: 'error',
+          data: null,
+          message: CAMPAIGN_MESSAGES.REWARD_MODEL_LOCKED_AFTER_PAYMENT,
+        });
+      });
+
       it('updates campaign fields when request is valid (200)', async () => {
         const req = CreateMockRequest({
           account: { sub: mockBrand.accountId, role: Role.BRAND },
@@ -658,9 +877,9 @@ describe('Campaign Feature Module', () => {
         } as never);
 
         const mockTx = {
-          campaignPayment: { update: jest.fn().mockResolvedValue({}) },
+          campaignPayment: { update: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({}) },
           campaign: {
-            update: jest.fn().mockResolvedValue({
+            update: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({
               ...sampleCompleteCampaign,
               campaignStatus: CampaignStatus.AWAITING_PAYMENT,
               budget: 800000,
@@ -707,12 +926,12 @@ describe('Campaign Feature Module', () => {
 
         const mockTx = {
           campaignPayment: {
-            findFirst: jest.fn().mockResolvedValue(null),
-            create: jest.fn().mockResolvedValue({ id: 'pay-123', uniqueCode: 123 }),
+            findFirst: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue(null),
+            create: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ id: 'pay-123', uniqueCode: 123 }),
             update: jest.fn(),
           },
           campaign: {
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }),
           },
         };
 
@@ -765,7 +984,7 @@ describe('Campaign Feature Module', () => {
         const createPaymentSpy = jest.fn();
         const mockTx = {
           campaignPayment: {
-            findFirst: jest.fn().mockResolvedValue({
+            findFirst: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({
               id: 'pay-approved-1',
               paymentStatus: PaymentStatus.APPROVED,
             }),
@@ -773,7 +992,7 @@ describe('Campaign Feature Module', () => {
             update: jest.fn(),
           },
           campaign: {
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }),
           },
         };
 
@@ -808,14 +1027,14 @@ describe('Campaign Feature Module', () => {
             campaignStatus: CampaignStatus.AWAITING_PAYMENT,
           } as never);
 
-        const createPaymentSpy = jest.fn().mockResolvedValue({
+        const createPaymentSpy = jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({
           id: 'pay-new-2',
           paymentStatus: PaymentStatus.PENDING,
         });
 
         const mockTx = {
           campaignPayment: {
-            findFirst: jest.fn().mockResolvedValue({
+            findFirst: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({
               id: 'pay-rejected-1',
               paymentStatus: PaymentStatus.REJECTED,
               uniqueCode: 111,
@@ -824,7 +1043,7 @@ describe('Campaign Feature Module', () => {
             update: jest.fn(),
           },
           campaign: {
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }),
           },
         };
 
@@ -856,11 +1075,11 @@ describe('Campaign Feature Module', () => {
 
         const mockTx = {
           campaignPayment: {
-            findFirst: jest.fn().mockResolvedValue(null),
+            findFirst: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue(null),
             create: jest.fn(),
           },
           campaign: {
-            updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+            updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 0 }),
           },
         };
 
@@ -1131,10 +1350,10 @@ describe('Campaign Feature Module', () => {
           .mockResolvedValue({ id: sampleCompleteCampaign.id, campaignStatus: CampaignStatus.DRAFT } as never);
 
         const mockTx = {
-          campaign: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-          campaignBrief: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-          campaignMaterial: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-          submission: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+          campaign: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }) },
+          campaignBrief: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }) },
+          campaignMaterial: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }) },
+          submission: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 0 }) },
         };
 
         jest.spyOn(prisma, '$transaction').mockImplementation(async (cb: unknown) => {
@@ -1172,7 +1391,7 @@ describe('Campaign Feature Module', () => {
           .mockResolvedValue({ id: sampleCompleteCampaign.id, campaignStatus: CampaignStatus.DRAFT } as never);
 
         const mockTx = {
-          campaign: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+          campaign: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 0 }) },
           campaignBrief: { updateMany: jest.fn() },
         };
 
@@ -1364,7 +1583,6 @@ describe('Campaign Feature Module', () => {
         );
       });
     });
-    });
 
     describe('PayCampaignWithWallet', () => {
       it('deducts wallet balance atomically, marks payment approved, and transitions to IN_REVIEW (200)', async () => {
@@ -1396,13 +1614,13 @@ describe('Campaign Feature Module', () => {
 
         const mockTx = {
           campaign: {
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }),
           },
           wallet: {
-            updateManyAndReturn: jest.fn().mockResolvedValue([{ id: 'wall-1', balance: 500000 }]),
+            updateManyAndReturn: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue([{ id: 'wall-1', balance: 500000 }]),
           },
-          walletTransaction: { create: jest.fn().mockResolvedValue({ id: 'txn-1' }) },
-          campaignPayment: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+          walletTransaction: { create: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ id: 'txn-1' }) },
+          campaignPayment: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }) },
         };
 
         jest.spyOn(prisma, '$transaction').mockImplementation(async (cb: unknown) => {
@@ -1510,7 +1728,7 @@ describe('Campaign Feature Module', () => {
 
         const mockTx = {
           campaign: {
-            updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+            updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 0 }),
           },
           wallet: {
             updateManyAndReturn: jest.fn(),
@@ -1550,10 +1768,10 @@ describe('Campaign Feature Module', () => {
 
         const mockTx = {
           campaign: {
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }),
           },
           wallet: {
-            updateManyAndReturn: jest.fn().mockResolvedValue([]),
+            updateManyAndReturn: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue([]),
           },
           walletTransaction: { create: jest.fn() },
         };
@@ -1608,10 +1826,10 @@ describe('Campaign Feature Module', () => {
 
         const mockTx = {
           campaign: {
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }),
           },
           campaignPayment: {
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }),
           },
         };
 
@@ -1686,7 +1904,7 @@ describe('Campaign Feature Module', () => {
 
         const mockTx = {
           campaign: {
-            updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+            updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 0 }),
           },
           campaignPayment: { updateMany: jest.fn() },
         };
@@ -1746,11 +1964,11 @@ describe('Campaign Feature Module', () => {
 
         const mockTx = {
           campaign: {
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }),
           },
-          campaignPayment: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-          wallet: { update: jest.fn().mockResolvedValue({ id: 'wall-1', balance: new Prisma.Decimal(142) }) },
-          walletTransaction: { create: jest.fn().mockResolvedValue({ id: 'txn-1' }) },
+          campaignPayment: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }) },
+          wallet: { update: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ id: 'wall-1', balance: new Prisma.Decimal(142) }) },
+          walletTransaction: { create: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ id: 'txn-1' }) },
         };
 
         jest.spyOn(prisma, '$transaction').mockImplementation(async (cb: unknown) => {
@@ -1819,9 +2037,9 @@ describe('Campaign Feature Module', () => {
 
         const mockTx = {
           campaign: {
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }),
           },
-          campaignPayment: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+          campaignPayment: { updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }) },
         };
 
         jest.spyOn(prisma, '$transaction').mockImplementation(async (cb: unknown) => {
@@ -1972,8 +2190,8 @@ describe('Campaign Feature Module', () => {
         id: 'c-1',
         budget: 1000000,
         submissions: [
-          { earnings: 250000 },
-          { earnings: 150000 },
+          { earnings: 250000, submissionStatus: SubmissionStatus.APPROVED },
+          { earnings: 150000, submissionStatus: SubmissionStatus.VERIFIED },
         ],
       };
       const enriched = EnrichCampaignEscrowMetrics(campaign);
@@ -1987,7 +2205,7 @@ describe('Campaign Feature Module', () => {
         id: 'c-1',
         budget: 500000,
         submissions: [
-          { earnings: 600000 },
+          { earnings: 600000, submissionStatus: SubmissionStatus.APPROVED },
         ],
       };
       const enriched = EnrichCampaignEscrowMetrics(campaign);
@@ -2005,6 +2223,119 @@ describe('Campaign Feature Module', () => {
       expect(enriched.allocatedBudget).toBe(0);
       expect(enriched.remainingBudget).toBe(500000);
     });
+
+    it('counts only approved and verified earnings as spent budget', () => {
+      const campaign = {
+        id: 'c-1',
+        budget: 1000000,
+        submissions: [
+          { earnings: 200000, submissionStatus: SubmissionStatus.APPROVED },
+          { earnings: 90000, submissionStatus: SubmissionStatus.PENDING_REVIEW },
+        ],
+      };
+      const enriched = EnrichCampaignEscrowMetrics(campaign);
+      expect(enriched.allocatedBudget).toBe(200000);
+      expect(enriched.videoSlots).toBeUndefined();
+    });
+
+    it('reports per-video slots, where every video still in play holds one', () => {
+      const campaign = {
+        id: 'c-1',
+        budget: 1000000,
+        rewardModel: RewardModel.PER_VIDEO,
+        ratePerVideo: 100000,
+        submissions: [
+          { earnings: 100000, submissionStatus: SubmissionStatus.APPROVED },
+          { earnings: 0, submissionStatus: SubmissionStatus.PENDING_REVIEW },
+          { earnings: 0, submissionStatus: SubmissionStatus.REVISION_REQUESTED },
+        ],
+      };
+      const enriched = EnrichCampaignEscrowMetrics(campaign, { hideBudgetAmounts: true });
+      expect(enriched.videoSlots).toBe(10);
+      expect(enriched.remainingSlots).toBe(7);
+      expect(enriched.remainingBudgetPercent).toBe(90);
+      expect('budget' in enriched).toBe(false);
+    });
+  });
+
+  describe('ResolvePerVideoCapacity', () => {
+    it('returns null for CPM campaigns', () => {
+      const capacity = ResolvePerVideoCapacity({ rewardModel: RewardModel.CPM, budget: 1000000, ratePerVideo: null });
+      expect(capacity).toBeNull();
+    });
+
+    it('returns null when the budget is not an exact multiple of the rate', () => {
+      const capacity = ResolvePerVideoCapacity({ rewardModel: RewardModel.PER_VIDEO, budget: 1050000, ratePerVideo: 100000 });
+      expect(capacity).toBeNull();
+    });
+
+    it('returns the rate and slot count for a valid per-video campaign', () => {
+      const capacity = ResolvePerVideoCapacity({ rewardModel: RewardModel.PER_VIDEO, budget: 1500000, ratePerVideo: 150000 });
+      expect(capacity).toEqual({ ratePerVideo: 150000, videoSlots: 10 });
+    });
   });
 });
 
+describe('Campaign Marketplace Filters & Reward Sorts', () => {
+  it('sorts by per-video price with CPM campaigns (no price) listed last', () => {
+    const highestOrder = BuildCampaignsOrderBy('highest_rate_per_video');
+    const lowestOrder = BuildCampaignsOrderBy('lowest_rate_per_video');
+
+    expect(highestOrder).toEqual([
+      { ratePerVideo: { sort: 'desc', nulls: 'last' } },
+      { createdAt: 'desc' },
+    ]);
+    expect(lowestOrder).toEqual([
+      { ratePerVideo: { sort: 'asc', nulls: 'last' } },
+      { createdAt: 'desc' },
+    ]);
+  });
+
+  it('keeps CPM sorts on the CPM column so per-video campaigns follow the CPM ones', () => {
+    const cpmOrder = BuildCampaignsOrderBy('highest_cpm');
+
+    expect(cpmOrder[0]).toEqual({ cpm: { sort: 'desc', nulls: 'last' } });
+  });
+
+  it('accepts the content format, reward model and per-video sort query values', () => {
+    const parsed = campaignQuerySchema.safeParse({
+      contentFormat: 'UGC',
+      rewardModel: 'PER_VIDEO',
+      sort: 'highest_rate_per_video',
+    });
+
+    expect(parsed.success).toBe(true);
+  });
+
+  it('rejects unknown content format and reward model filter values', () => {
+    const badFormat = campaignQuerySchema.safeParse({ contentFormat: 'VLOG' });
+    const badModel = campaignQuerySchema.safeParse({ rewardModel: 'PER_CLICK' });
+
+    expect(badFormat.success).toBe(false);
+    expect(badFormat.error?.issues[0]?.message).toBe(CAMPAIGN_MESSAGES.CONTENT_FORMAT_FILTER_INVALID);
+    expect(badModel.success).toBe(false);
+    expect(badModel.error?.issues[0]?.message).toBe(CAMPAIGN_MESSAGES.REWARD_MODEL_FILTER_INVALID);
+  });
+
+  it('applies the content format and reward model filters on top of the creator browse rules', () => {
+    const whereClause = BuildCampaignsWhereClause(
+      { sub: 'creator-account-id', role: Role.CREATOR } as never,
+      { page: 1, limit: 10, contentFormat: ContentFormat.UGC, rewardModel: RewardModel.PER_VIDEO },
+    );
+
+    expect(whereClause.contentFormat).toBe(ContentFormat.UGC);
+    expect(whereClause.rewardModel).toBe(RewardModel.PER_VIDEO);
+    expect(whereClause.campaignStatus).toBe(CampaignStatus.ACTIVE);
+    expect(whereClause.status).toBe(Status.ACTIVE);
+  });
+
+  it('leaves format and reward model unfiltered when no filter is chosen', () => {
+    const whereClause = BuildCampaignsWhereClause(
+      { sub: 'creator-account-id', role: Role.CREATOR } as never,
+      { page: 1, limit: 10 },
+    );
+
+    expect(whereClause).not.toHaveProperty('contentFormat');
+    expect(whereClause).not.toHaveProperty('rewardModel');
+  });
+});

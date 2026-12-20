@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router';
 import {
   GetCampaignCategoryBadgeLabel,
   GetCampaignTypeBadgeLabel,
+  GetContentFormatLabel,
 } from '@/features/campaign/utils/campaign-card';
 import { cn } from '@/lib/utils';
 import type { AdminModerationCampaignCardProps } from '../types';
@@ -69,7 +70,13 @@ export function AdminModerationCampaignCard({ campaign }: AdminModerationCampaig
     statusTextClass = 'text-muted-foreground';
   }
 
+  const formatLabel = GetContentFormatLabel(campaign.contentFormat);
   const typeLabel = GetCampaignTypeBadgeLabel(campaign.campaignType);
+  const isPerVideo = campaign.rewardModel === 'PER_VIDEO';
+  const rateLabel = isPerVideo ? 'Harga per Video' : 'Tarif CPM';
+  const rateValue = isPerVideo
+    ? FormatRupiah(campaign.ratePerVideo ?? 0)
+    : `${FormatRupiah(campaign.cpm)} / 1K`;
   const categoryLabel = GetCampaignCategoryBadgeLabel(campaign.campaignCategory);
   const dateRangeText = FormatCampaignDateRange(campaign.startDate, campaign.endDate);
   const amountToDisplay =
@@ -106,6 +113,7 @@ export function AdminModerationCampaignCard({ campaign }: AdminModerationCampaig
             {campaign.title}
           </h3>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <span>{formatLabel}</span>
             <span>{typeLabel}</span>
             <span>{categoryLabel}</span>
             <span>{dateRangeText}</span>
@@ -123,10 +131,8 @@ export function AdminModerationCampaignCard({ campaign }: AdminModerationCampaig
             </p>
           </div>
           <div className="pl-2.5">
-            <p className="text-xs text-muted-foreground">Tarif CPM</p>
-            <p className="mt-0.5 font-medium text-foreground tabular-nums">
-              {FormatRupiah(campaign.cpm)} / 1K
-            </p>
+            <p className="text-xs text-muted-foreground">{rateLabel}</p>
+            <p className="mt-0.5 font-medium text-foreground tabular-nums">{rateValue}</p>
           </div>
         </div>
       </div>

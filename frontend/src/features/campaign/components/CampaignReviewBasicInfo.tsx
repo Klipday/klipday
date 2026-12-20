@@ -9,6 +9,8 @@ import {
   type CampaignPlatformOption,
   CAMPAIGN_TYPE_LABELS,
   type CampaignTypeOption,
+  CONTENT_FORMAT_LABELS,
+  REWARD_MODEL_LABELS,
 } from '../schemas';
 import type { CampaignReviewBasicInfoProps } from '../types';
 
@@ -26,6 +28,13 @@ export function CampaignReviewBasicInfo({ campaign, onEdit }: CampaignReviewBasi
   const typeLabel = campaign.campaignType
     ? (CAMPAIGN_TYPE_LABELS[campaign.campaignType as CampaignTypeOption] ?? campaign.campaignType)
     : '-';
+
+  const contentFormat = campaign.contentFormat ?? 'CLIPPING';
+  const rewardModel = campaign.rewardModel ?? 'CPM';
+  const formatLabel =
+    contentFormat === 'UGC'
+      ? `${CONTENT_FORMAT_LABELS.UGC}, ${REWARD_MODEL_LABELS[rewardModel]}`
+      : CONTENT_FORMAT_LABELS.CLIPPING;
 
   const platformsList = campaign.platforms?.length ? campaign.platforms : ['TIKTOK'];
   const platformLabel = platformsList
@@ -66,6 +75,7 @@ export function CampaignReviewBasicInfo({ campaign, onEdit }: CampaignReviewBasi
             <div>
               <h3 className="text-sm sm:text-base font-semibold text-foreground tracking-tight">{titleDisplay}</h3>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs text-muted-foreground">
+                <span className="font-medium text-foreground">{formatLabel}</span>
                 <span>{categoryLabel}</span>
                 <span>{typeLabel}</span>
                 <span>{platformLabel}</span>

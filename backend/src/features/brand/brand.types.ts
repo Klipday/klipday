@@ -1,6 +1,7 @@
 import type {
   Industry,
   PayoutAccountType,
+  RewardModel,
   SubmissionStatus,
   VerificationStatus,
 } from '../../generated/prisma/enums.js';
@@ -99,6 +100,8 @@ export interface BrandDashboardActiveCampaign {
   title: string | null;
   category: string;
   cpm: number;
+  rewardModel: RewardModel;
+  ratePerVideo: number | null;
   budget: number;
   spent: number;
   verifiedViews: number;

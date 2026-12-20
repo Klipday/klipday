@@ -18,6 +18,20 @@ export const SUBMISSION_REWARD_POOL_STATUSES: readonly SubmissionStatus[] = [
 ];
 // Views only sync once a day, so a campaign near its cap can run dry before a new clipper's video is counted.
 export const JOIN_MIN_REMAINING_BUDGET_PERCENT = 10;
+// Statuses that hold one of a per-video campaign's paid slots. A slot is taken at submit, so creators
+// never film for a slot that is already gone, and it is freed again only when the video is rejected.
+export const SLOT_RESERVING_SUBMISSION_STATUSES: readonly SubmissionStatus[] = [
+  SubmissionStatus.PENDING_REVIEW,
+  SubmissionStatus.REVISION_REQUESTED,
+  SubmissionStatus.APPROVED,
+  SubmissionStatus.POSTED,
+  SubmissionStatus.VERIFIED,
+];
+// Statuses whose stored earnings are already taken out of the campaign escrow.
+export const ESCROW_ALLOCATED_SUBMISSION_STATUSES: readonly SubmissionStatus[] = [
+  SubmissionStatus.APPROVED,
+  SubmissionStatus.VERIFIED,
+];
 
 export const ALLOWED_TIKTOK_VIDEO_HOSTS = [
   'tiktok.com',
@@ -105,6 +119,8 @@ export const SUBMISSION_MESSAGES = {
     'Anggaran kampanye ini telah habis dialokasikan dan tidak lagi menerima pengajuan baru.',
   CAMPAIGN_BUDGET_ALMOST_FULL:
     'Budget kampanye ini tinggal sedikit, jadi sudah tidak menerima kreator baru.',
+  CAMPAIGN_SLOTS_FULL:
+    'Semua slot video di kampanye ini sudah terisi, jadi sudah tidak menerima video baru.',
   BUDGET_BELOW_MINIMUM: 'Campaign budget is below the minimum required payout.',
   CREATOR_NOT_FOUND: 'Creator profile not found.',
   SUBMISSION_NOT_FOUND: 'Campaign submission record not found.',

@@ -1,5 +1,17 @@
 import type { Prisma } from '../../generated/prisma/client.js';
-import type { CampaignStatus, CampaignType, Category, Industry, MaterialType, PaymentStatus, Platform, Status } from '../../generated/prisma/enums.js';
+import type {
+  CampaignStatus,
+  CampaignType,
+  Category,
+  ContentFormat,
+  Industry,
+  MaterialType,
+  PaymentStatus,
+  Platform,
+  RewardModel,
+  Status,
+  SubmissionStatus,
+} from '../../generated/prisma/enums.js';
 import type {
   AdminVerifyPaymentInput,
   BankTransferPaymentInput,
@@ -28,6 +40,22 @@ export interface EnrichCampaignEscrowOptions {
   hideBudgetAmounts?: boolean;
 }
 
+export interface CampaignEscrowSubmissionRow {
+  earnings: Prisma.Decimal | number;
+  submissionStatus: SubmissionStatus;
+}
+
+export interface PerVideoCapacitySource {
+  rewardModel?: RewardModel | null;
+  budget?: Prisma.Decimal | number | null;
+  ratePerVideo?: Prisma.Decimal | number | null;
+}
+
+export interface PerVideoCapacity {
+  ratePerVideo: number;
+  videoSlots: number;
+}
+
 export interface CampaignPaginationMeta {
   page: number;
   limit: number;
@@ -53,6 +81,9 @@ export interface CampaignCardItem {
   description: string | null;
   campaignType: CampaignType;
   campaignCategory: Category;
+  contentFormat: ContentFormat;
+  rewardModel: RewardModel;
+  ratePerVideo: Prisma.Decimal | number | null;
   thumbnailUrl: string | null;
   platforms: Platform[];
   maxSubmissions?: number | null;
@@ -64,6 +95,8 @@ export interface CampaignCardItem {
   allocatedBudget?: number;
   remainingBudget?: number;
   remainingBudgetPercent?: number;
+  videoSlots?: number;
+  remainingSlots?: number;
   lastMetricsSyncedAt?: Date | null;
   finalSnapshotSyncedAt?: Date | null;
   startDate: Date | null;
@@ -146,6 +179,10 @@ export interface CampaignsPaginatedData {
 export type CampaignStatusCounts = Record<CampaignStatus, number>;
 
 export interface CampaignExistingFields {
+  contentFormat?: ContentFormat;
+  rewardModel?: RewardModel;
+  ratePerVideo?: Prisma.Decimal | number | null;
+  maxSubmissions?: number | null;
   minViews?: number | null;
   maxViews?: number | null;
   budget?: Prisma.Decimal | number | null;
@@ -175,6 +212,10 @@ export interface CampaignSubmitCheckRecord {
   mainMediaUrl?: string | null;
   campaignType?: CampaignType | string | null;
   campaignCategory?: Category | string | null;
+  contentFormat?: ContentFormat | null;
+  rewardModel?: RewardModel | null;
+  ratePerVideo?: Prisma.Decimal | number | string | null;
+  maxSubmissions?: number | null;
   platforms?: Platform[] | string[] | null;
   cpm?: Prisma.Decimal | number | string | null;
   budget?: Prisma.Decimal | number | string | null;

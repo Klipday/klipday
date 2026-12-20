@@ -1,6 +1,10 @@
 import type { Request } from 'express';
 import { Prisma } from '../../generated/prisma/client.js';
-import { CampaignStatus, PaymentStatus, Role, Status, WalletTransactionType } from '../../generated/prisma/enums.js';
+import { CampaignStatus, PaymentStatus, RewardModel, Role, Status, WalletTransactionType } from '../../generated/prisma/enums.js';
+import {
+  ESCROW_ALLOCATED_SUBMISSION_STATUSES,
+  SLOT_RESERVING_SUBMISSION_STATUSES,
+} from '../submission/submission.constants.js';
 import type { AuthPayload } from '../../middleware/auth.middleware.js';
 import {
   BuildPrivateObjectKey,
@@ -23,6 +27,7 @@ import {
 import type {
   CampaignBriefInput,
   CampaignEditInput,
+  CampaignEscrowSubmissionRow,
   CampaignImageUploadOptions,
   CampaignImageUploadResult,
   CampaignMaterialsInput,
@@ -33,6 +38,8 @@ import type {
   ExecuteCampaignSubmissionParams,
   ExecuteVerifyCampaignPaymentParams,
   ExecuteWalletPaymentParams,
+  PerVideoCapacity,
+  PerVideoCapacitySource,
 } from './campaign.types.js';
 
 /**
@@ -166,7 +173,8 @@ export function BuildCampaignEditFields(
     SetField(campaignQuery, key, input[key]);
   }
 
-  if (input.materials?.length) {
+  // An empty list is a valid way for UGC campaigns to clear every optional material
+  if (input.materials !== undefined) {
     const materialsUpdate = BuildCampaignMaterialsUpdate(input.materials);
     campaignQuery.materials = materialsUpdate;
   }
@@ -179,6 +187,85 @@ export function BuildCampaignEditFields(
   }
 
   return campaignQuery;
+}
+
+/**
+ * Resolves how many paid video slots a per-video campaign has.
+ * Slots are budget / ratePerVideo and only exist when the budget is an exact multiple of the rate,
+ * so every slot pays the full price and the escrow is never left with a partial slot.
+ *
+ * @param budget - Campaign budget in whole Rupiah.
+ * @param ratePerVideo - Fixed price per approved video in whole Rupiah.
+ * @returns The whole number of slots, or null when either amount is missing or they do not divide evenly.
+ */
+export function ResolvePerVideoSlotCount(budget: number, ratePerVideo: number): number | null {
+  const safeBudget = Number.isFinite(budget) ? Math.round(budget) : 0;
+  const safeRate = Number.isFinite(ratePerVideo) ? Math.round(ratePerVideo) : 0;
+
+  if (safeBudget <= 0 || safeRate <= 0) {
+    return null;
+  }
+
+  if (safeBudget % safeRate !== 0) {
+    return null;
+  }
+
+  const slotCount = safeBudget / safeRate;
+  return slotCount;
+}
+
+/**
+ * Resolves the fixed price and paid slot count of a per-video campaign from its stored budget and rate.
+ *
+ * @param campaign - Campaign reward fields (reward model, escrowed budget, price per video).
+ * @returns The rate and slot count, or null for CPM campaigns and per-video campaigns without a valid rate.
+ */
+export function ResolvePerVideoCapacity(campaign: PerVideoCapacitySource): PerVideoCapacity | null {
+  if (campaign.rewardModel !== RewardModel.PER_VIDEO) {
+    return null;
+  }
+
+  const rawRate = campaign.ratePerVideo !== null && campaign.ratePerVideo !== undefined ? Number(campaign.ratePerVideo) : 0;
+  const rawBudget = campaign.budget !== null && campaign.budget !== undefined ? Number(campaign.budget) : 0;
+  const ratePerVideo = Number.isFinite(rawRate) ? Math.max(0, Math.floor(rawRate)) : 0;
+  const videoSlots = ResolvePerVideoSlotCount(rawBudget, ratePerVideo);
+
+  if (ratePerVideo <= 0 || videoSlots === null) {
+    return null;
+  }
+
+  const capacity: PerVideoCapacity = { ratePerVideo, videoSlots };
+  return capacity;
+}
+
+/**
+ * Builds the fields to clear when a draft switches reward model, so values that only make sense
+ * for the previous model (CPM rate and view thresholds, or the per-video price) never linger
+ * and Step 4 has to be filled in again for the new model.
+ *
+ * @param previousModel - The campaign's stored reward model.
+ * @param nextModel - The reward model after this edit.
+ * @returns The Prisma fields to reset, empty when the model is unchanged.
+ */
+export function BuildRewardModelResetFields(
+  previousModel: RewardModel,
+  nextModel: RewardModel,
+): Prisma.CampaignUpdateInput {
+  const resetFields: Prisma.CampaignUpdateInput = {};
+
+  if (previousModel === nextModel) {
+    return resetFields;
+  }
+
+  if (nextModel === RewardModel.PER_VIDEO) {
+    resetFields.cpm = null;
+    resetFields.minViews = null;
+    resetFields.maxViews = null;
+    return resetFields;
+  }
+
+  resetFields.ratePerVideo = null;
+  return resetFields;
 }
 
 /**
@@ -266,6 +353,15 @@ export function BuildCampaignsWhereClause(
     whereClause.campaignType = query.campaignType;
   }
 
+  // Content format (Clipping or UGC) and reward model (CPM or per video) filters
+  if (query.contentFormat) {
+    whereClause.contentFormat = query.contentFormat;
+  }
+
+  if (query.rewardModel) {
+    whereClause.rewardModel = query.rewardModel;
+  }
+
   // Platform filter
   if (query.platform) {
     whereClause.platforms = { has: query.platform };
@@ -276,7 +372,9 @@ export function BuildCampaignsWhereClause(
 
 /**
  * Constructs the Prisma `orderBy` array according to the selected sort strategy.
- * Includes secondary ordering to guarantee deterministic pagination.
+ * Includes secondary ordering to guarantee deterministic pagination. A CPM rate and a per-video price
+ * are different units, so each rate sort lists its own model first and the other model after it
+ * (per-video campaigns store no CPM and CPM campaigns store no per-video price).
  *
  * @param sort - The validated sort option key.
  * @returns An array of Prisma order criteria.
@@ -298,6 +396,22 @@ export function BuildCampaignsOrderBy(
       { createdAt: 'desc' },
     ];
     return orderByLowestCpm;
+  }
+
+  if (sort === 'highest_rate_per_video') {
+    const orderByRatePerVideo: Prisma.CampaignOrderByWithRelationInput[] = [
+      { ratePerVideo: { sort: 'desc', nulls: 'last' } },
+      { createdAt: 'desc' },
+    ];
+    return orderByRatePerVideo;
+  }
+
+  if (sort === 'lowest_rate_per_video') {
+    const orderByLowestRatePerVideo: Prisma.CampaignOrderByWithRelationInput[] = [
+      { ratePerVideo: { sort: 'asc', nulls: 'last' } },
+      { createdAt: 'desc' },
+    ];
+    return orderByLowestRatePerVideo;
   }
 
   if (sort === 'highest_total_budget') {
@@ -348,20 +462,21 @@ export function GenerateWalletTransactionReferenceCode(): string {
 /**
  * Computes real-time `allocatedBudget`, `remainingBudget`, and `remainingBudgetPercent`
  * from approved/verified submission rewards and strips the internal `submissions` relation array
- * before returning the campaign DTO.
+ * before returning the campaign DTO. Per-video campaigns also get `videoSlots` and `remainingSlots`,
+ * where every submitted video still in play holds a slot, so creators see a slot as gone the moment
+ * someone submits for it rather than only once it is approved.
  * When `options.hideBudgetAmounts` is true (e.g. for CREATOR accounts), raw nominal fields
  * (`budget`, `allocatedBudget`, `remainingBudget`) are completely omitted from the payload
- * so only `remainingBudgetPercent` (0-100%) is exposed over the network.
+ * so only `remainingBudgetPercent` (0-100%) and the slot counts are exposed over the network.
  *
  * @param campaign - Raw Prisma campaign payload from `CAMPAIGN_CARD_ESCROW_SELECT` or `CAMPAIGN_DETAIL_ESCROW_SELECT`.
  * @param options - Optional serialization flags controlling budget amount visibility.
  * @returns Enriched campaign object with escrow metrics (or percentage-only when hidden).
  */
 export function EnrichCampaignEscrowMetrics<
-  TCampaign extends {
-    budget?: Prisma.Decimal | number | null;
+  TCampaign extends PerVideoCapacitySource & {
     payments?: unknown;
-    submissions?: Array<{ earnings: Prisma.Decimal | number }>;
+    submissions?: CampaignEscrowSubmissionRow[];
   },
 >(
   campaign: TCampaign,
@@ -372,6 +487,8 @@ export function EnrichCampaignEscrowMetrics<
   allocatedBudget?: number;
   remainingBudget?: number;
   remainingBudgetPercent?: number;
+  videoSlots?: number;
+  remainingSlots?: number;
 } {
   const hideBudgetAmounts = Boolean(options?.hideBudgetAmounts);
   const { submissions, budget, payments, ...restWithoutBudget } = campaign;
@@ -392,7 +509,10 @@ export function EnrichCampaignEscrowMetrics<
     : 0;
   const safeBudget = Number.isFinite(rawBudget) ? Math.max(0, Math.floor(rawBudget)) : 0;
 
-  const allocatedBudget = submissions.reduce((sum, item) => {
+  const allocatedRows = submissions.filter((item) =>
+    ESCROW_ALLOCATED_SUBMISSION_STATUSES.includes(item.submissionStatus),
+  );
+  const allocatedBudget = allocatedRows.reduce((sum, item) => {
     const rawEarnings = item.earnings !== null && item.earnings !== undefined
       ? Number(item.earnings)
       : 0;
@@ -408,10 +528,22 @@ export function EnrichCampaignEscrowMetrics<
       ? Math.max(0, Math.min(100, Math.round((remainingBudget / safeBudget) * 100)))
       : 0;
 
+  const perVideoCapacity = ResolvePerVideoCapacity(campaign);
+  const reservedSlots = submissions.filter((item) =>
+    SLOT_RESERVING_SUBMISSION_STATUSES.includes(item.submissionStatus),
+  ).length;
+  const slotMetrics = perVideoCapacity
+    ? {
+        videoSlots: perVideoCapacity.videoSlots,
+        remainingSlots: Math.max(0, perVideoCapacity.videoSlots - reservedSlots),
+      }
+    : {};
+
   if (hideBudgetAmounts) {
     const sanitizedForCreator = {
       ...restWithoutBudget,
       remainingBudgetPercent,
+      ...slotMetrics,
     };
     return sanitizedForCreator;
   }
@@ -423,6 +555,7 @@ export function EnrichCampaignEscrowMetrics<
     allocatedBudget,
     remainingBudget,
     remainingBudgetPercent,
+    ...slotMetrics,
   };
 
   return enriched;

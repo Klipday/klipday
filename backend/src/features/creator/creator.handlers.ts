@@ -17,7 +17,9 @@ import {
   DeleteReplacedPublicFile,
   StreamImageUploadToStorage,
 } from '../storage/storage.helper.js';
-import { ResolveCreatorEstimatedEarnings } from './creator.helper.js';
+import { ResolvePerVideoCapacity } from '../campaign/campaign.helper.js';
+import { SLOT_RESERVING_SUBMISSION_STATUSES } from '../submission/submission.constants.js';
+import { ResolveCreatorEstimatedEarnings, ResolveFixedVideoRate } from './creator.helper.js';
 import {
   ALLOWED_AVATAR_MIME_TYPES,
   CREATOR_DASHBOARD_CREATOR_SELECT,
@@ -710,12 +712,14 @@ export async function GetCreatorDashboardSummary(
         const actualEarnings = Number(row.earnings || 0);
         const campaignCpm = Number(row.campaign.cpm || 0);
         const maxViewsCap = Number(row.campaign.maxViews ?? 0);
+        const fixedVideoRate = ResolveFixedVideoRate(row.campaign.rewardModel, row.campaign.ratePerVideo);
         const estimatedEarnings = ResolveCreatorEstimatedEarnings(
           row.submissionStatus,
           actualEarnings,
           row.verifiedViews,
           maxViewsCap,
           campaignCpm,
+          fixedVideoRate,
         );
 
         const submissionItem: CreatorDashboardSubmissionItem = {
@@ -748,10 +752,23 @@ export async function GetCreatorDashboardSummary(
           )
           .reduce((sum, s) => sum + Number(s.earnings || 0), 0);
         const remainingBudget = Math.max(0, budget - spent);
-        const remainingPercent =
+        const remainingBudgetPercent =
           budget > 0
             ? Math.min(100, Math.max(0, Math.round((remainingBudget / budget) * 100)))
             : 100;
+
+        // Per-video campaigns fill up by slots taken at submit, not by budget spent on approval
+        const perVideoCapacity = ResolvePerVideoCapacity(camp);
+        const reservedSlots = camp.submissions.filter((s) =>
+          SLOT_RESERVING_SUBMISSION_STATUSES.includes(s.submissionStatus),
+        ).length;
+        const remainingSlots = perVideoCapacity
+          ? Math.max(0, perVideoCapacity.videoSlots - reservedSlots)
+          : null;
+        const remainingPercent =
+          perVideoCapacity && remainingSlots !== null
+            ? Math.round((remainingSlots / perVideoCapacity.videoSlots) * 100)
+            : remainingBudgetPercent;
 
         const joinedCampaignItem: CreatorDashboardJoinedCampaign = {
           submissionId: row.id,
@@ -761,7 +778,10 @@ export async function GetCreatorDashboardSummary(
           category: camp.campaignCategory,
           brandIndustry: camp.brand.industry,
           cpm: Number(camp.cpm || 0),
+          rewardModel: camp.rewardModel,
+          ratePerVideo: perVideoCapacity ? perVideoCapacity.ratePerVideo : null,
           remainingPercent,
+          remainingSlots,
           joinedAt: row.createdAt.toISOString(),
           endDate: camp.endDate ? camp.endDate.toISOString() : null,
         };
@@ -772,12 +792,14 @@ export async function GetCreatorDashboardSummary(
       const actualEarnings = Number(clip.earnings || 0);
       const campaignCpm = Number(clip.campaign.cpm || 0);
       const maxViewsCap = Number(clip.campaign.maxViews ?? 0);
+      const fixedVideoRate = ResolveFixedVideoRate(clip.campaign.rewardModel, clip.campaign.ratePerVideo);
       const estimatedEarnings = ResolveCreatorEstimatedEarnings(
         clip.submissionStatus,
         actualEarnings,
         clip.verifiedViews,
         maxViewsCap,
         campaignCpm,
+        fixedVideoRate,
       );
 
       const topClipItem: CreatorDashboardTopClip = {

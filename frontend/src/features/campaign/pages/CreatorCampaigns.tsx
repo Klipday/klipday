@@ -24,6 +24,10 @@ function CreatorCampaignsPage({ className }: CreatorCampaignsProps) {
   const category = rawCategory && rawCategory !== 'ALL' ? rawCategory : undefined;
   const rawType = searchParams.get('campaignType');
   const campaignType = rawType && rawType !== 'ALL' ? rawType : undefined;
+  const rawFormat = searchParams.get('contentFormat');
+  const contentFormat = rawFormat && rawFormat !== 'ALL' ? rawFormat : undefined;
+  const rawRewardModel = searchParams.get('rewardModel');
+  const rewardModel = rawRewardModel && rawRewardModel !== 'ALL' ? rawRewardModel : undefined;
   const sort = searchParams.get('sort') || 'latest';
 
   const { data: featuredCampaigns, isLoading: isFeaturedLoading } = UseFeaturedCampaignsQuery();
@@ -38,6 +42,8 @@ function CreatorCampaignsPage({ className }: CreatorCampaignsProps) {
     search,
     category,
     campaignType,
+    contentFormat,
+    rewardModel,
     sort,
   });
 

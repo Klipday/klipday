@@ -24,10 +24,25 @@ export const FILTER_CAMPAIGN_TYPE_OPTIONS: FilterOption[] = [
   { value: 'CONTENT', label: 'Konten Digital' },
 ];
 
+export const FILTER_CONTENT_FORMAT_OPTIONS: FilterOption[] = [
+  { value: 'ALL', label: 'Semua Format' },
+  { value: 'CLIPPING', label: 'Clipping' },
+  { value: 'UGC', label: 'UGC' },
+];
+
+export const FILTER_REWARD_MODEL_OPTIONS: FilterOption[] = [
+  { value: 'ALL', label: 'Semua Cara Bayar' },
+  { value: 'CPM', label: 'Bayar per Views' },
+  { value: 'PER_VIDEO', label: 'Bayar per Video' },
+];
+
+// CPM and per-video price are different units, so each rate sort lists its own model first.
 export const FILTER_SORT_OPTIONS: FilterOption[] = [
   { value: 'latest', label: 'Terbaru' },
   { value: 'highest_cpm', label: 'CPM Tertinggi' },
   { value: 'lowest_cpm', label: 'CPM Terendah' },
+  { value: 'highest_rate_per_video', label: 'Harga per Video Tertinggi' },
+  { value: 'lowest_rate_per_video', label: 'Harga per Video Terendah' },
   { value: 'highest_total_budget', label: 'Budget Terbesar' },
   { value: 'highest_maximum_views', label: 'Maksimal Views' },
 ];

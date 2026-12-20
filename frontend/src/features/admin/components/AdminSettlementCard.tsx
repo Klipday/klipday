@@ -25,6 +25,13 @@ export function AdminSettlementCard({ campaign }: AdminSettlementCardProps) {
 
   const isBudgetFull = campaign.freezeReason === 'BUDGET_FULL' || burnRatio >= 100;
   const isFinished = campaign.campaignStatus === 'FINISHED';
+  const isPerVideo = campaign.rewardModel === 'PER_VIDEO';
+  const rewardTerms = isPerVideo
+    ? [
+        `${FormatRupiah(campaign.ratePerVideo ?? 0)} / video`,
+        `${campaign.videoSlots ?? 0} slot video`,
+      ]
+    : [`CPM ${FormatRupiah(campaign.cpm)} / 1K`, `Min. ${FormatCompactViews(campaign.minViews)} views`];
 
   const activeClipCount = isFinished
     ? campaign.verifiedSubmissionsCount
@@ -63,18 +70,19 @@ export function AdminSettlementCard({ campaign }: AdminSettlementCardProps) {
             {campaign.brand.companyName}
           </span>
           <span className={cn('shrink-0 text-xs font-medium', statusTextClassName)}>
-            {GetFreezeReasonLabel(campaign.freezeReason)}
+            {GetFreezeReasonLabel(campaign.freezeReason, isPerVideo)}
           </span>
         </div>
 
-        {/* Campaign Title & CPM Rule */}
+        {/* Campaign Title & Reward Terms */}
         <div className="space-y-1">
           <h3 className="line-clamp-1 text-[15px] font-semibold tracking-tight text-foreground group-hover:text-primary transition-colors">
             {campaign.title}
           </h3>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground tabular-nums">
-            <span>CPM {FormatRupiah(campaign.cpm)} / 1K</span>
-            <span>Min. {FormatCompactViews(campaign.minViews)} views</span>
+            {rewardTerms.map((term) => (
+              <span key={term}>{term}</span>
+            ))}
           </div>
         </div>
 

@@ -32,7 +32,9 @@ export function CreatorSubmissionRowCard({
 
   const formattedDate = FormatSubmissionDate(submission.submittedAt || submission.createdAt);
   const formattedViews = FormatCompactCount(submission.verifiedViews);
-  const formattedCpm = FormatRupiah(submission.cpm);
+  const isPerVideo = submission.rewardModel === 'PER_VIDEO';
+  const rateLabel = isPerVideo ? 'Harga per video' : 'CPM';
+  const formattedRate = FormatRupiah(isPerVideo ? (submission.ratePerVideo ?? 0) : submission.cpm);
   const formattedEarnings = FormatRupiah(submission.earnings);
 
   const targetUrl = `/campaigns/${submission.campaignId}?tab=my-videos`;
@@ -126,7 +128,7 @@ export function CreatorSubmissionRowCard({
             </span>
 
             <span>
-              CPM: <strong className="text-foreground font-semibold">{formattedCpm}</strong>
+              {rateLabel}: <strong className="text-foreground font-semibold">{formattedRate}</strong>
             </span>
 
             <span>

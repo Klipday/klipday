@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from 'react';
+import type { RewardModelOption } from '@/features/campaign/schemas';
 
 /**
  * Representation of an individual item within the dashboard navigation list.
@@ -205,6 +206,8 @@ export interface BrandDashboardActiveCampaign {
   title: string | null;
   category: string;
   cpm: number;
+  rewardModel?: RewardModelOption;
+  ratePerVideo?: number | null;
   budget: number;
   spent: number;
   verifiedViews: number;
@@ -419,7 +422,10 @@ export interface CreatorDashboardJoinedCampaign {
   category: string;
   brandIndustry: string | null;
   cpm: number;
+  rewardModel?: RewardModelOption;
+  ratePerVideo?: number | null;
   remainingPercent: number;
+  remainingSlots?: number | null;
   joinedAt: string;
   endDate: string | null;
 }

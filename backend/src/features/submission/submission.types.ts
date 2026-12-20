@@ -1,4 +1,4 @@
-import type { Platform, SubmissionStatus } from '../../generated/prisma/enums.js';
+import type { Platform, RewardModel, SubmissionStatus } from '../../generated/prisma/enums.js';
 import type { ALL_STATUS_FILTER } from './submission.constants.js';
 import type { SocialAccountDto } from '../social-account/social-account.types.js';
 
@@ -30,10 +30,18 @@ export interface SubmissionQuotaDto {
 }
 
 export interface CreatorRewardPoolDto {
+  rewardModel: RewardModel;
+  ratePerVideo: string | null;
+  approvedVideos: number;
   pooledViews: number;
   minViews: number;
   maxViews: number | null;
   earnings: string;
+}
+
+export interface CampaignSlotAvailabilityDto {
+  videoSlots: number;
+  remainingSlots: number;
 }
 
 export interface PlatformSubmissionQuotaDto {
@@ -52,6 +60,7 @@ export interface MySubmissionResponseData {
   submissionQuota?: SubmissionQuotaDto;
   platformQuotas?: PlatformSubmissionQuotaDto[];
   rewardPool?: CreatorRewardPoolDto;
+  campaignSlots?: CampaignSlotAvailabilityDto | null;
 }
 
 export interface RawSubmissionInput {
@@ -132,6 +141,8 @@ export interface CreatorSubmissionListItemDto {
   brandName: string;
   brandLogoUrl: string | null;
   cpm: number;
+  rewardModel: RewardModel;
+  ratePerVideo: number | null;
   platform: string;
   liveVideoUrl: string | null;
   thumbnailUrl: string | null;

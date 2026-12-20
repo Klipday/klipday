@@ -1,3 +1,5 @@
+import type { WalletTransactionItem } from '../types';
+
 /**
  * Formats a numeric currency value into Indonesian Rupiah (e.g. Rp 1.500.000).
  *
@@ -26,6 +28,38 @@ export function FormatNumber(amount: number): string {
   const safeAmount = Number.isFinite(amount) ? amount : 0;
   const formatted = new Intl.NumberFormat('id-ID').format(safeAmount);
   return formatted;
+}
+
+/**
+ * Builds the muted rate line shown under a creator's campaign earning in the wallet ledger, so each
+ * payout can be traced back to how the campaign pays: the fixed price on per-video campaigns, or the
+ * CPM rate and the video's verified views on CPM campaigns.
+ *
+ * @param transaction - Wallet ledger row with its campaign reward fields.
+ * @returns The rate line, or null for rows that are not campaign earnings or carry no rate.
+ */
+export function BuildEarningRateLabel(transaction: WalletTransactionItem): string | null {
+  if (transaction.type !== 'CAMPAIGN_EARNING') {
+    return null;
+  }
+
+  if (transaction.rewardModel === 'PER_VIDEO' && transaction.ratePerVideo) {
+    const perVideoLabel = `Harga per video ${FormatRupiah(transaction.ratePerVideo)}`;
+    return perVideoLabel;
+  }
+
+  if (!transaction.cpmRate) {
+    return null;
+  }
+
+  const cpmLabel = `CPM ${FormatRupiah(transaction.cpmRate)}`;
+  if (transaction.verifiedViews == null) {
+    return cpmLabel;
+  }
+
+  const viewsLabel = `${FormatNumber(transaction.verifiedViews)} views`;
+  const cpmWithViewsLabel = `${cpmLabel}, ${viewsLabel}`;
+  return cpmWithViewsLabel;
 }
 
 /**

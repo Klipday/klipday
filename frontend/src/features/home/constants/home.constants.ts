@@ -695,31 +695,31 @@ export const HOME_FAQ_CONTENT: Record<AudienceType, FaqAudienceContent> = {
         id: 2,
         question: 'Gimana kalau satu videoku belum tembus minimal views?',
         answer:
-          'Di Klipday, views semua videomu yang disetujui dalam satu campaign digabung jadi satu total. Misalnya syarat minimal 10.000 views, tiga video dengan 4.000, 3.500, dan 2.500 views tetap dihitung lolos dan dibayar.',
+          'Di Klipday, views semua videomu yang disetujui dalam satu campaign digabung jadi satu total. Misalnya syarat minimal 10.000 views, tiga video dengan 4.000, 3.500, dan 2.500 views tetap dihitung lolos dan dibayar. Campaign bayar per video malah nggak pakai minimal views sama sekali.',
       },
       {
         id: 3,
         question: 'Apakah bahan videonya disediakan, atau saya harus syuting sendiri?',
         answer:
-          'Bahan video dan panduan brief sudah disiapkan brand di halaman campaign. Kamu cukup mengunduh materinya, mencari momen paling menarik, mengedit hook versimu, lalu memposting di akun TikTok, Reels, atau YouTube Shorts milikmu.',
+          'Tergantung campaignnya. Di campaign Clipping, bahan video dan brief sudah disiapkan brand, jadi kamu tinggal unduh materinya dan edit hook versimu sendiri. Di campaign UGC, kamu bikin konten sendiri soal produknya. Videonya tetap kamu posting di akun TikTok, Reels, atau YouTube Shorts milikmu.',
       },
       {
         id: 4,
         question: 'Apakah brand bisa kabur dan nggak bayar setelah klipku viral?',
         answer:
-          'Tidak bisa. Brand wajib menyetor dan mengunci 100% budget campaign di Klipday sebelum campaign tayang. Campaign juga otomatis ditutup untuk pendaftar baru saat sisa budget tinggal 10% agar usahamu tetap terlindungi.',
+          'Tidak bisa. Brand wajib menyetor dan mengunci 100% budget campaign di Klipday sebelum campaign tayang. Campaign bayar per views otomatis ditutup untuk pendaftar baru saat sisa budget tinggal 10%. Di campaign bayar per video, begitu videomu terkirim slotnya langsung jadi milikmu, jadi nggak bisa diserobot creator lain selama nunggu review.',
       },
       {
         id: 5,
         question: 'Kapan views dihitung dan kapan saldo bisa ditarik?',
         answer:
-          'Views klip yang disetujui diperbarui otomatis setiap hari pukul 00.00 WIB dan selalu memakai angka tertinggi yang pernah tercatat. Setelah campaign selesai dan diaudit, reward masuk ke saldo dompet Klipday kamu.',
+          'Views klip yang disetujui diperbarui otomatis setiap hari pukul 00.00 WIB dan selalu memakai angka tertinggi yang pernah tercatat. Kalau campaignnya bayar per video, bayaranmu langsung tercatat begitu videomu disetujui. Setelah campaign selesai dan diaudit, reward masuk ke saldo dompet Klipday kamu.',
       },
       {
         id: 6,
         question: 'Berapa minimal tarik saldo dan bagaimana ketentuan komisi platform?',
         answer:
-          'Minimal tarik saldo Rp50.000 ke rekening bank lokal atau dompet digital yang sudah diverifikasi atas namamu. Klipday menerapkan komisi platform 20% pada penarikan saldo clipper. Rincian lengkapnya selalu tampil transparan di halaman dompet sebelum konfirmasi.',
+          'Minimal tarik saldo Rp50.000 ke rekening bank lokal atau dompet digital yang sudah diverifikasi atas namamu. Nantinya Klipday akan memberlakukan komisi platform 20% dari setiap penarikan saldo clipper. Sampai komisi itu mulai berlaku, saldo yang kamu tarik masih dibayarkan penuh.',
       },
     ],
   },
@@ -734,13 +734,13 @@ export const HOME_FAQ_CONTENT: Record<AudienceType, FaqAudienceContent> = {
         id: 1,
         question: 'Apa bedanya Klipday dengan TikTok Ads, Meta Ads, atau endorse KOL?',
         answer:
-          'Iklan berbayar berhenti saat budget habis dan mudah dilewatin sebagai konten sponsor, sedangkan endorse KOL menuntut bayaran penuh di muka tanpa jaminan views. Di Klipday, klip disebar secara organik oleh banyak clipper dan kamu hanya membayar views nyata dari video yang kamu setujui.',
+          'Iklan berbayar berhenti saat budget habis dan mudah dilewatin sebagai konten sponsor, sedangkan endorse KOL menuntut bayaran penuh di muka tanpa jaminan views. Di Klipday, video disebar secara organik oleh banyak creator, dan kamu hanya membayar video yang kamu setujui, entah per views nyata atau dengan harga tetap per video.',
       },
       {
         id: 2,
-        question: 'Berapa tarif per 1.000 views dan budget yang dibutuhkan?',
+        question: 'Berapa tarif dan budget yang dibutuhkan?',
         answer:
-          'Kamu bebas menentukan tarif CPM mulai dari Rp1.000 per 1.000 views, sekaligus batas minimal dan maksimal views per clipper serta total budget campaign. Periode campaign minimal 3 bulan dengan pengisian saldo mulai Rp50.000.',
+          'Kalau bayar per views, tarif CPM mulai Rp1.000 per 1.000 views dan kamu sendiri yang atur batas views per clipper serta total budgetnya. Periodenya minimal 3 bulan. Kalau bayar per video untuk campaign UGC, tentukan harga per video mulai Rp50.000 dan jumlah video yang kamu butuhkan, lalu budgetnya tinggal dikali. Campaign ini cukup berjalan minimal 14 hari. Saldo bisa diisi mulai Rp50.000.',
       },
       {
         id: 3,
@@ -752,13 +752,13 @@ export const HOME_FAQ_CONTENT: Record<AudienceType, FaqAudienceContent> = {
         id: 4,
         question: 'Bagaimana keamanan budget jika campaign sepi atau dana tidak habis?',
         answer:
-          'Budget campaign disimpan aman di Klipday dan hanya terpotong sesuai views terverifikasi dari klip yang disetujui. Jika campaign ditolak saat moderasi atau masih ada sisa dana saat campaign selesai, seluruh sisa budget kembali ke saldo dompet brand kamu.',
+          'Budget campaign disimpan aman di Klipday dan hanya terpotong untuk klip yang kamu setujui, sesuai views terverifikasinya atau harga per videonya. Jika campaign ditolak saat moderasi atau masih ada sisa dana saat campaign selesai, termasuk slot video yang tidak terisi, seluruh sisa budget kembali ke saldo dompet brand kamu.',
       },
       {
         id: 5,
         question: 'Video seperti apa yang paling cocok dijadikan materi campaign?',
         answer:
-          'Podcast, rekaman live, demo produk, video ulasan, iklan brand, hingga dokumentasi di balik layar. Cukup unggah satu atau beberapa video sumber beserta brief singkat, lalu biarkan clipper memecahnya menjadi banyak sudut pandang pendek.',
+          'Podcast, rekaman live, demo produk, video ulasan, iklan brand, hingga dokumentasi di balik layar. Cukup unggah satu atau beberapa video sumber beserta brief singkat, lalu biarkan clipper memecahnya menjadi banyak sudut pandang pendek. Belum punya materi video sama sekali? Pilih campaign UGC dan biarkan creator membuat konten sendiri soal produkmu.',
       },
       {
         id: 6,

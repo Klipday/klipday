@@ -31,6 +31,10 @@ export function BrandCampaignsList({ onCardClick, className }: BrandCampaignsLis
   const category = rawCategory && rawCategory !== 'ALL' ? rawCategory : undefined;
   const rawType = searchParams.get('campaignType');
   const campaignType = rawType && rawType !== 'ALL' ? rawType : undefined;
+  const rawFormat = searchParams.get('contentFormat');
+  const contentFormat = rawFormat && rawFormat !== 'ALL' ? rawFormat : undefined;
+  const rawRewardModel = searchParams.get('rewardModel');
+  const rewardModel = rawRewardModel && rawRewardModel !== 'ALL' ? rawRewardModel : undefined;
   const sort = searchParams.get('sort') || undefined;
 
   const { data, isLoading, isError, error, refetch } = UseCampaignsQuery({
@@ -38,6 +42,8 @@ export function BrandCampaignsList({ onCardClick, className }: BrandCampaignsLis
     search,
     category,
     campaignType,
+    contentFormat,
+    rewardModel,
     sort,
   });
 

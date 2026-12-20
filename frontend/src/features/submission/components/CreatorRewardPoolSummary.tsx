@@ -1,15 +1,30 @@
 import { cn } from '@/lib/utils';
+import { FormatRupiah } from '@/features/campaign/utils';
 import type { CreatorRewardPoolSummaryProps } from '../types';
 import { FormatCompactCount } from '../utils/submission-utils';
 
 /**
- * Shows a creator's combined views across all approved videos of a campaign.
- * Rewards are paid on this pooled total, so the minimum and maximum views apply to it, not to single videos.
+ * Shows a creator's reward progress on a campaign. On CPM campaigns that is the combined views across all
+ * approved videos, because the minimum and maximum views apply to that pooled total, not to single videos.
+ * On per-video campaigns each approved video earns the fixed price, so it shows the approved count instead.
  *
- * @param props - Pooled views with the campaign minimum and maximum view thresholds.
- * @returns A single muted line describing the creator's pooled view progress.
+ * @param props - The creator's reward pool for this campaign.
+ * @returns A single muted line describing the creator's reward progress.
  */
 export function CreatorRewardPoolSummary({ rewardPool, className }: CreatorRewardPoolSummaryProps) {
+  if (rewardPool.rewardModel === 'PER_VIDEO') {
+    const approvedVideos = rewardPool.approvedVideos ?? 0;
+    const rateLabel = FormatRupiah(Number(rewardPool.ratePerVideo ?? 0));
+    const earningsLabel = FormatRupiah(Number(rewardPool.earnings));
+    return (
+      <p className={cn('text-xs text-muted-foreground tabular-nums', className)}>
+        {approvedVideos > 0
+          ? `${approvedVideos} video disetujui, total ${earningsLabel}`
+          : `Setiap video yang disetujui dibayar ${rateLabel}`}
+      </p>
+    );
+  }
+
   const pooledViewsLabel = FormatCompactCount(rewardPool.pooledViews);
   const isBelowMinimum = rewardPool.minViews > 0 && rewardPool.pooledViews < rewardPool.minViews;
 

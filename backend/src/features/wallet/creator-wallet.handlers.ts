@@ -857,6 +857,8 @@ export async function GetCreatorTransactions(
               id: true,
               title: true,
               cpm: true,
+              rewardModel: true,
+              ratePerVideo: true,
             },
           },
           submission: {
@@ -885,6 +887,8 @@ export async function GetCreatorTransactions(
       campaignId: item.campaignId ?? item.campaign?.id ?? null,
       campaignTitle: item.campaign?.title ?? null,
       cpmRate: item.campaign?.cpm ? Number(item.campaign.cpm) : null,
+      rewardModel: item.campaign?.rewardModel ?? null,
+      ratePerVideo: item.campaign?.ratePerVideo ? Number(item.campaign.ratePerVideo) : null,
       submissionId: item.submissionId ?? item.submission?.id ?? null,
       videoUrl: item.submission?.liveVideoUrl ?? null,
       verifiedViews: item.submission?.verifiedViews ?? null,

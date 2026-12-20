@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { AddIcon, ArrowRightUpIcon } from '@solar-icons/react/linear';
 import { Button } from '@/components/ui/button';
 import { CreateCampaignDialog } from '@/features/campaign/components';
+import { FormatCampaignRewardLabel } from '@/features/campaign/utils';
 import { FormatCompactCount } from '@/features/submission/utils/submission-utils';
 import { FormatRupiah } from '@/features/wallet/utils/wallet-format';
 import { cn } from '@/lib/utils';
@@ -12,7 +13,7 @@ import { GetDashboardCategoryLabel } from '../utils/dashboard-format';
 /**
  * Minimalist monitor widget for active running campaigns.
  * Displays flat hairline-divided campaign rows with whole-row navigation,
- * real-time CPM, verified views, and actual spent budget progress.
+ * reward rate (CPM or price per video), verified views, and actual spent budget progress.
  *
  * @param props - Active campaigns list and optional styling className.
  * @returns Rendered active campaigns widget.
@@ -82,7 +83,10 @@ export function BrandActiveCampaignsWidget({
                   : 0;
               const campaignHref = `/brand-dashboard/brand-campaigns/${camp.id}`;
               const categoryLabel = GetDashboardCategoryLabel(camp.category);
-              const formattedCpm = FormatRupiah(camp.cpm);
+              const rewardLabel =
+                camp.rewardModel === 'PER_VIDEO'
+                  ? FormatCampaignRewardLabel(camp)
+                  : `CPM ${FormatRupiah(camp.cpm)}`;
               const formattedViews = FormatCompactCount(camp.verifiedViews);
               const formattedSpent = FormatRupiah(camp.spent);
               const formattedBudget = FormatRupiah(camp.budget);
@@ -100,7 +104,7 @@ export function BrandActiveCampaignsWidget({
                       </p>
                       <p className="text-xs text-muted-foreground mt-1 flex items-center gap-x-3 gap-y-1 flex-wrap tabular-nums">
                         <span>{categoryLabel}</span>
-                        <span>CPM {formattedCpm}</span>
+                        <span>{rewardLabel}</span>
                         <span>
                           {formattedViews} {DASHBOARD_MESSAGES.VIEWS_LABEL}
                         </span>

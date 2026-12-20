@@ -8,6 +8,7 @@ export { CampaignFormStep1 } from './CampaignFormStep1';
 export { CampaignFormStep2 } from './CampaignFormStep2';
 export { CampaignFormStep3 } from './CampaignFormStep3';
 export { CampaignFormStep4 } from './CampaignFormStep4';
+export { CampaignFormStep4PerVideo } from './CampaignFormStep4PerVideo';
 export { CampaignStepSkeleton } from './CampaignStepSkeleton';
 export { CampaignThumbnailUpload } from './CampaignThumbnailUpload';
 export { CampaignUnsavedChangesDialog } from './CampaignUnsavedChangesDialog';
@@ -35,6 +36,7 @@ export { CampaignReviewCompletenessAlert } from './CampaignReviewCompletenessAle
 export { CampaignDanaAmanNotice, CampaignReviewEscrowNotice } from './CampaignDanaAmanNotice';
 export { CampaignReviewMaterials } from './CampaignReviewMaterials';
 export { CampaignReviewReward } from './CampaignReviewReward';
+export { CampaignReviewPerVideoReward } from './CampaignReviewPerVideoReward';
 export { WizardFormActions } from './WizardFormActions';
 export { DraftItemRow } from './DraftItemRow';
 export { DraftsSheet } from './DraftsSheet';

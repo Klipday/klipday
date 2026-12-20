@@ -1,9 +1,11 @@
 import type { NextFunction, Request, Response } from 'express';
 import { Prisma } from '../../generated/prisma/client.js';
-import { CampaignStatus, Platform, Role, Status, SubmissionStatus } from '../../generated/prisma/enums.js';
+import { CampaignStatus, Platform, RewardModel, Role, Status, SubmissionStatus } from '../../generated/prisma/enums.js';
 import { prisma } from '../../utils/prisma.js';
 import { SendError, SendSuccess } from '../../utils/api-response.js';
 import { CalculateTargetReward } from '../admin/admin.helper.js';
+import { ResolvePerVideoCapacity } from '../campaign/campaign.helper.js';
+import type { PerVideoCapacity } from '../campaign/campaign.types.js';
 import {
   GetInstagramVideoDetails,
   GetTikTokVideoDetails,
@@ -22,11 +24,13 @@ import {
   ALL_STATUS_FILTER,
   DEFAULT_LIMIT,
   DEFAULT_PAGE,
+  ESCROW_ALLOCATED_SUBMISSION_STATUSES,
   JOIN_MIN_REMAINING_BUDGET_PERCENT,
   MAX_CONCURRENT_PENDING_REVIEW_PER_CAMPAIGN,
   MAX_REVISION_ROUNDS,
   SUBMISSION_MESSAGES,
   SUBMISSION_PLATFORM_DISPLAY_NAMES,
+  SLOT_RESERVING_SUBMISSION_STATUSES,
   SUBMISSION_REWARD_POOL_STATUSES,
   SUBMISSION_SORT,
 } from './submission.constants.js';
@@ -39,6 +43,7 @@ import {
   SubmissionQuerySchema,
 } from './submission.validators.js';
 import type {
+  CampaignSlotAvailabilityDto,
   CampaignSubmissionsPaginatedData,
   CreatorRewardPoolDto,
   CreatorSubmissionCountsDto,
@@ -101,7 +106,7 @@ async function GetRemainingCampaignEscrow(
       campaignId,
       status: Status.ACTIVE,
       submissionStatus: {
-        in: [SubmissionStatus.APPROVED, SubmissionStatus.VERIFIED],
+        in: [...ESCROW_ALLOCATED_SUBMISSION_STATUSES],
       },
     },
     _sum: {
@@ -115,6 +120,146 @@ async function GetRemainingCampaignEscrow(
   const safeAllocated = Number.isFinite(rawAllocated) ? Math.max(0, Math.floor(rawAllocated)) : 0;
   const remaining = Math.max(0, budget - safeAllocated);
   return remaining;
+}
+
+/**
+ * Counts how many paid slots of a per-video campaign are still free. Every submitted video that has
+ * not been rejected holds a slot, so this is the slot count minus those videos.
+ *
+ * @param db - Prisma client or interactive transaction client.
+ * @param campaignId - Target campaign UUID.
+ * @param videoSlots - Total paid slots of the campaign.
+ * @returns Non-negative number of free slots.
+ */
+async function GetRemainingVideoSlots(
+  db: SubmissionDbClient,
+  campaignId: string,
+  videoSlots: number,
+): Promise<number> {
+  const reservedCountQuery = {
+    where: {
+      campaignId,
+      status: Status.ACTIVE,
+      submissionStatus: {
+        in: [...SLOT_RESERVING_SUBMISSION_STATUSES],
+      },
+    },
+  };
+  const reservedCount = await db.submission.count(reservedCountQuery);
+  const remainingSlots = Math.max(0, videoSlots - reservedCount);
+  return remainingSlots;
+}
+
+/**
+ * Takes a PostgreSQL `FOR UPDATE` row lock on a campaign so concurrent submits and approvals on the
+ * same per-video campaign run one after another and can never both take its last free slot.
+ *
+ * @param tx - Active Prisma transaction client.
+ * @param campaignId - Target campaign UUID.
+ */
+async function LockCampaignRowInTx(tx: Prisma.TransactionClient, campaignId: string): Promise<void> {
+  if (typeof tx.$queryRaw === 'function') {
+    await tx.$queryRaw`SELECT id FROM campaigns WHERE id = ${campaignId} FOR UPDATE`;
+  }
+}
+
+/**
+ * Decides whether a new creator may still join a per-video campaign. Slots are exact and do not wait
+ * for the daily view sync, so these campaigns only close once every slot is taken.
+ *
+ * @param campaignId - Target campaign UUID.
+ * @param capacity - The campaign's price per video and slot count.
+ * @returns The error message to return, or null when joining is allowed.
+ */
+async function ResolvePerVideoJoinBlockMessage(
+  campaignId: string,
+  capacity: PerVideoCapacity,
+): Promise<string | null> {
+  const remainingSlots = await GetRemainingVideoSlots(prisma, campaignId, capacity.videoSlots);
+  if (remainingSlots <= 0) {
+    return SUBMISSION_MESSAGES.CAMPAIGN_SLOTS_FULL;
+  }
+  return null;
+}
+
+/**
+ * Decides whether a new clipper may still join a CPM campaign. Views only sync once a day, so joins
+ * close once the remaining budget drops to the join threshold, before it actually runs dry.
+ *
+ * @param campaignId - Target campaign UUID.
+ * @param budget - Campaign total budget in Rupiah.
+ * @param minimumReward - Smallest payout one creator can earn on this campaign.
+ * @returns The error message to return, or null when joining is allowed.
+ */
+async function ResolveCpmJoinBlockMessage(
+  campaignId: string,
+  budget: number,
+  minimumReward: number,
+): Promise<string | null> {
+  const remainingEscrow = await GetRemainingCampaignEscrow(prisma, campaignId, budget);
+
+  if (budget > 0 && remainingEscrow <= 0) {
+    return SUBMISSION_MESSAGES.CAMPAIGN_BUDGET_FULL;
+  }
+
+  const isBudgetAlmostFull =
+    budget > 0 && remainingEscrow * 100 <= budget * JOIN_MIN_REMAINING_BUDGET_PERCENT;
+  if (isBudgetAlmostFull) {
+    return SUBMISSION_MESSAGES.CAMPAIGN_BUDGET_ALMOST_FULL;
+  }
+
+  if (remainingEscrow < minimumReward) {
+    return SUBMISSION_MESSAGES.BUDGET_BELOW_MINIMUM;
+  }
+
+  return null;
+}
+
+/**
+ * Approves a per-video submission and fixes its payout at the campaign's price per video. Runs under
+ * a campaign row lock and re-checks the escrow, so two approvals at the same moment can never pay out
+ * more videos than the brand paid for.
+ *
+ * @param submissionId - Submission UUID being approved.
+ * @param campaignId - Parent campaign UUID.
+ * @param capacity - The campaign's price per video and slot count.
+ * @param allowedStatuses - Statuses the submission may be approved from.
+ * @returns Number of rows approved (0 when another review got there first).
+ */
+async function ApprovePerVideoSubmission(
+  submissionId: string,
+  campaignId: string,
+  capacity: PerVideoCapacity,
+  allowedStatuses: SubmissionStatus[],
+): Promise<number> {
+  const approvedCount = await prisma.$transaction(async (tx) => {
+    await LockCampaignRowInTx(tx, campaignId);
+
+    const escrowBudget = capacity.ratePerVideo * capacity.videoSlots;
+    const remainingEscrow = await GetRemainingCampaignEscrow(tx, campaignId, escrowBudget);
+    if (remainingEscrow < capacity.ratePerVideo) {
+      throw new SubmissionTransactionError(400, SUBMISSION_MESSAGES.CAMPAIGN_BUDGET_FULL);
+    }
+
+    const conditionalApproveQuery = {
+      where: {
+        id: submissionId,
+        status: Status.ACTIVE,
+        submissionStatus: {
+          in: allowedStatuses,
+        },
+      },
+      data: {
+        submissionStatus: SubmissionStatus.APPROVED,
+        reviewNote: null,
+        earnings: new Prisma.Decimal(capacity.ratePerVideo),
+      },
+    };
+    const approveClaim = await tx.submission.updateMany(conditionalApproveQuery);
+    return approveClaim.count;
+  });
+
+  return approvedCount;
 }
 
 /**
@@ -268,6 +413,8 @@ export async function JoinCampaign(req: Request, res: Response, next: NextFuncti
         budget: true,
         endDate: true,
         platforms: true,
+        rewardModel: true,
+        ratePerVideo: true,
       },
     };
     const campaign = await prisma.campaign.findFirst(findCampaignQuery);
@@ -279,6 +426,12 @@ export async function JoinCampaign(req: Request, res: Response, next: NextFuncti
 
     if (campaign.endDate && new Date(campaign.endDate) < new Date()) {
       SendError(res, SUBMISSION_MESSAGES.CAMPAIGN_ENDED, 400);
+      return;
+    }
+
+    const perVideoCapacity = ResolvePerVideoCapacity(campaign);
+    if (campaign.rewardModel === RewardModel.PER_VIDEO && !perVideoCapacity) {
+      SendError(res, SUBMISSION_MESSAGES.BUDGET_BELOW_MINIMUM, 400);
       return;
     }
 
@@ -322,24 +475,12 @@ export async function JoinCampaign(req: Request, res: Response, next: NextFuncti
         return;
       }
     } else {
-      const remainingEscrow = await GetRemainingCampaignEscrow(prisma, campaign.id, currentBudget);
+      const joinBlockMessage = perVideoCapacity
+        ? await ResolvePerVideoJoinBlockMessage(campaign.id, perVideoCapacity)
+        : await ResolveCpmJoinBlockMessage(campaign.id, currentBudget, minimumBudgetExists);
 
-      if (currentBudget > 0 && remainingEscrow <= 0) {
-        SendError(res, SUBMISSION_MESSAGES.CAMPAIGN_BUDGET_FULL, 400);
-        return;
-      }
-
-      const isBudgetAlmostFull =
-        currentBudget > 0 &&
-        remainingEscrow * 100 <= currentBudget * JOIN_MIN_REMAINING_BUDGET_PERCENT;
-
-      if (isBudgetAlmostFull) {
-        SendError(res, SUBMISSION_MESSAGES.CAMPAIGN_BUDGET_ALMOST_FULL, 400);
-        return;
-      }
-
-      if (remainingEscrow < minimumBudgetExists) {
-        SendError(res, SUBMISSION_MESSAGES.BUDGET_BELOW_MINIMUM, 400);
+      if (joinBlockMessage) {
+        SendError(res, joinBlockMessage, 400);
         return;
       }
 
@@ -427,6 +568,9 @@ export async function GetMyCampaignSubmission(req: Request, res: Response, next:
         maxSubmissions: true,
         minViews: true,
         maxViews: true,
+        budget: true,
+        rewardModel: true,
+        ratePerVideo: true,
       },
     };
 
@@ -490,7 +634,18 @@ export async function GetMyCampaignSubmission(req: Request, res: Response, next:
     const totalSubmittedCount = countedSubmissions.length;
     const remainingSlots =
       maxSubmissions === null ? null : Math.max(0, maxSubmissions - totalSubmittedCount);
-    const canSubmitTotal = maxSubmissions === null || totalSubmittedCount < maxSubmissions;
+
+    const perVideoCapacity = campaign ? ResolvePerVideoCapacity(campaign) : null;
+    const remainingVideoSlots = perVideoCapacity
+      ? await GetRemainingVideoSlots(prisma, campaignId, perVideoCapacity.videoSlots)
+      : null;
+    const campaignSlots: CampaignSlotAvailabilityDto | null =
+      perVideoCapacity && remainingVideoSlots !== null
+        ? { videoSlots: perVideoCapacity.videoSlots, remainingSlots: remainingVideoSlots }
+        : null;
+    const hasFreeCampaignSlot = remainingVideoSlots === null || remainingVideoSlots > 0;
+    const canSubmitTotal =
+      hasFreeCampaignSlot && (maxSubmissions === null || totalSubmittedCount < maxSubmissions);
 
     const submissionQuota: SubmissionQuotaDto = {
       submittedCount: totalSubmittedCount,
@@ -525,6 +680,9 @@ export async function GetMyCampaignSubmission(req: Request, res: Response, next:
     const pooledEarnings = pooledSubmissions.reduce((sum, sub) => sum + Number(sub.earnings), 0);
     const campaignMaxViews = campaign?.maxViews ?? 0;
     const rewardPool: CreatorRewardPoolDto = {
+      rewardModel: campaign?.rewardModel ?? RewardModel.CPM,
+      ratePerVideo: perVideoCapacity ? perVideoCapacity.ratePerVideo.toString() : null,
+      approvedVideos: pooledSubmissions.length,
       pooledViews,
       minViews: campaign?.minViews ?? 0,
       maxViews: campaignMaxViews > 0 ? campaignMaxViews : null,
@@ -547,6 +705,7 @@ export async function GetMyCampaignSubmission(req: Request, res: Response, next:
       submissionQuota,
       platformQuotas,
       rewardPool,
+      campaignSlots,
     };
 
     SendSuccess(res, responsePayload, SUBMISSION_MESSAGES.GET_MY_SUBMISSION_SUCCESS);
@@ -799,6 +958,8 @@ export async function FinalSubmitVideo(req: Request, res: Response, next: NextFu
             endDate: true,
             platforms: true,
             maxSubmissions: true,
+            rewardModel: true,
+            ratePerVideo: true,
             brand: {
               select: {
                 accountId: true,
@@ -878,6 +1039,7 @@ export async function FinalSubmitVideo(req: Request, res: Response, next: NextFu
     }
 
     const maxSubmissions = ResolveCampaignMaxSubmissions(parentCampaign?.maxSubmissions);
+    const perVideoCapacity = parentCampaign ? ResolvePerVideoCapacity(parentCampaign) : null;
 
     // Resolve whether this submit updates an existing editable row or creates a new submission row
     let targetExistingSubmission = validation.data.submissionId
@@ -959,6 +1121,18 @@ export async function FinalSubmitVideo(req: Request, res: Response, next: NextFu
       }
     }
 
+    // A revision keeps the slot its video already holds; a first video or an extra one needs a free slot.
+    // Checked before the paid video lookup so a full campaign never costs a scraper call.
+    const needsNewVideoSlot =
+      targetExistingSubmission?.submissionStatus !== SubmissionStatus.REVISION_REQUESTED;
+    if (perVideoCapacity && needsNewVideoSlot) {
+      const remainingSlots = await GetRemainingVideoSlots(prisma, campaignId, perVideoCapacity.videoSlots);
+      if (remainingSlots <= 0) {
+        SendError(res, SUBMISSION_MESSAGES.CAMPAIGN_SLOTS_FULL, 400);
+        return;
+      }
+    }
+
     // Server-side video ownership verification via ScrapeCreators
     let verifiedVideoDetails: SocialVideoItem;
     try {
@@ -1026,9 +1200,23 @@ export async function FinalSubmitVideo(req: Request, res: Response, next: NextFu
       verifiedVideoDetails.caption?.trim() || validation.data.videoCaption;
 
     const finalizedSubmission = await prisma.$transaction(async (tx) => {
+      if (perVideoCapacity) {
+        await LockCampaignRowInTx(tx, campaignId);
+      }
+
       const freshSubmissions = await tx.submission.findMany(findCreatorCampaignSubmissionsQuery);
       if (freshSubmissions.length === 0) {
         throw new SubmissionTransactionError(404, SUBMISSION_MESSAGES.SUBMISSION_NOT_FOUND);
+      }
+
+      const freshTargetStatus = targetExistingSubmission
+        ? freshSubmissions.find((s) => s.id === targetExistingSubmission.id)?.submissionStatus
+        : undefined;
+      if (perVideoCapacity && freshTargetStatus !== SubmissionStatus.REVISION_REQUESTED) {
+        const freshRemainingSlots = await GetRemainingVideoSlots(tx, campaignId, perVideoCapacity.videoSlots);
+        if (freshRemainingSlots <= 0) {
+          throw new SubmissionTransactionError(400, SUBMISSION_MESSAGES.CAMPAIGN_SLOTS_FULL);
+        }
       }
 
       const freshCampaign = freshSubmissions[0]?.campaign;
@@ -1343,6 +1531,8 @@ export async function AcceptSubmission(req: Request, res: Response, next: NextFu
             campaignStatus: true,
             endDate: true,
             budget: true,
+            rewardModel: true,
+            ratePerVideo: true,
           },
         },
         creator: {
@@ -1397,6 +1587,11 @@ export async function AcceptSubmission(req: Request, res: Response, next: NextFu
       }
     }
 
+    // Per-video payouts are fixed on approval; CPM earnings are set later by the daily view sync
+    const perVideoCapacity = submissionTarget.campaign
+      ? ResolvePerVideoCapacity(submissionTarget.campaign)
+      : null;
+
     // Atomic conditional transition prevents concurrent Accept/Reject/Revision race conditions
     const conditionalAcceptQuery = {
       where: {
@@ -1411,9 +1606,20 @@ export async function AcceptSubmission(req: Request, res: Response, next: NextFu
         reviewNote: null,
       },
     };
-    const acceptClaim = await prisma.submission.updateMany(conditionalAcceptQuery);
+    let acceptedCount: number;
+    if (perVideoCapacity && submissionTarget.campaign) {
+      acceptedCount = await ApprovePerVideoSubmission(
+        submissionTarget.id,
+        submissionTarget.campaign.id,
+        perVideoCapacity,
+        allowedStatuses,
+      );
+    } else {
+      const acceptClaim = await prisma.submission.updateMany(conditionalAcceptQuery);
+      acceptedCount = acceptClaim.count;
+    }
 
-    if (acceptClaim.count === 0) {
+    if (acceptedCount === 0) {
       SendError(res, SUBMISSION_MESSAGES.SUBMISSION_RACE_CONFLICT, 409);
       return;
     }
@@ -1458,6 +1664,10 @@ export async function AcceptSubmission(req: Request, res: Response, next: NextFu
 
     SendSuccess(res, formattedItem, SUBMISSION_MESSAGES.ACCEPT_SUBMISSION_SUCCESS);
   } catch (err) {
+    if (err instanceof SubmissionTransactionError) {
+      SendError(res, err.message, err.statusCode);
+      return;
+    }
     next(err);
   }
 }
@@ -1876,6 +2086,8 @@ export async function GetCreatorSubmissions(req: Request, res: Response, next: N
             cpm: true,
             minViews: true,
             maxViews: true,
+            rewardModel: true,
+            ratePerVideo: true,
             platforms: true,
             campaignStatus: true,
             brand: {
@@ -1954,6 +2166,8 @@ export async function GetCreatorSubmissions(req: Request, res: Response, next: N
       brandName: s.campaign.brand.companyName,
       brandLogoUrl: s.campaign.brand.logoUrl,
       cpm: Number(s.campaign.cpm ?? 0),
+      rewardModel: s.campaign.rewardModel,
+      ratePerVideo: s.campaign.ratePerVideo !== null ? Number(s.campaign.ratePerVideo) : null,
       platform: s.platform,
       liveVideoUrl: s.liveVideoUrl,
       thumbnailUrl: s.thumbnailUrl,

@@ -111,6 +111,7 @@ export const CREATOR_DASHBOARD_MESSAGES = {
   REWARD_PREFIX: 'Reward: ',
   VIEWS_LABEL: 'views',
   BUDGET_REMAINING_LABEL: 'Budget Tersisa',
+  SLOTS_REMAINING_LABEL: 'Slot Tersisa',
   DEFAULT_CAMPAIGN_TITLE: 'Kampanye Tanpa Judul',
   LAUNCHPAD_BADGE: 'Panduan Kreator',
   LAUNCHPAD_TITLE: 'Mulai Hasilkan Pendapatan dari Klip Video Pendek Anda',

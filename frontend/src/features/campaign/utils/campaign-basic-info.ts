@@ -22,6 +22,8 @@ export function GetInitialBasicInfo(campaign?: Partial<Campaign> | null): BasicI
   const platforms: CampaignPlatformOption[] = validPlatforms.length > 0 ? validPlatforms : ['TIKTOK'];
 
   const initialValues: BasicInfoFormValues = {
+    contentFormat: campaign?.contentFormat ?? 'CLIPPING',
+    rewardModel: campaign?.rewardModel ?? 'CPM',
     title: campaign?.title ?? '',
     description: campaign?.description ?? '',
     campaignType: (campaign?.campaignType as CampaignTypeOption) ?? 'PRODUCT',

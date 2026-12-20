@@ -15,14 +15,16 @@ import { FormatRupiah } from '../utils/formatters';
 
 /**
  * Confirmation dialog for disqualifying an APPROVED submission during Admin Settlement review.
- * Explains that the submission's allocated reward will be reset to Rp 0 and automatically
- * reshuffled down the FIFO queue to remaining eligible submissions (or refunded to the brand).
+ * Explains that the submission's allocated reward will be reset to Rp 0. On CPM campaigns it is reshuffled
+ * down the FIFO queue to remaining eligible submissions (or refunded to the brand); on per-video campaigns
+ * other videos keep their fixed price and the freed slot opens again (or is refunded at settlement).
  *
  * @param props - Dialog props from types.ts.
  * @returns The rendered AlertDialog component.
  */
 export function AdminDisqualifySubmissionDialog({
   submission,
+  isPerVideo,
   open,
   isPending,
   onOpenChange,
@@ -53,8 +55,9 @@ export function AdminDisqualifySubmissionDialog({
             <span className="font-mono font-semibold text-foreground">
               {FormatRupiah(submission?.allocatedEarnings ?? 0)}
             </span>{' '}
-            akan dibatalkan (Rp 0) dan otomatis dialihkan ke video urutan berikutnya atau
-            dikembalikan ke saldo Brand.
+            {isPerVideo
+              ? 'akan dibatalkan (Rp 0). Slot videonya terbuka lagi untuk kreator lain, atau dikembalikan ke saldo Brand saat settlement.'
+              : 'akan dibatalkan (Rp 0) dan otomatis dialihkan ke video urutan berikutnya atau dikembalikan ke saldo Brand.'}
           </AlertDialogDescription>
         </AlertDialogHeader>
 

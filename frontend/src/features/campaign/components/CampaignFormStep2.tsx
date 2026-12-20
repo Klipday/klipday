@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { GetWizardStepPath } from '../config/wizard-steps';
 import { UseCampaignWizardContext, UseEditCampaignMutation, UseUnsavedChangesGuard } from '../hooks';
-import { materialsFormSchema, type MaterialsFormValues } from '../schemas';
+import { CreateMaterialsFormSchema, type MaterialsFormValues } from '../schemas';
 import { GetInitialMaterials } from '../utils';
 import { CampaignUnsavedChangesDialog } from './CampaignUnsavedChangesDialog';
 import { CampaignWizardHelperBox } from './CampaignWizardHelperBox';
@@ -17,7 +17,8 @@ import { WizardFormActions } from './WizardFormActions';
 /**
  * Materials and assets form component for Step 2 of the campaign creation wizard.
  * Enables brands to add, edit, and remove material items (video, image, document, link)
- * that creators will utilize to produce clip submissions.
+ * that creators will utilize to produce their videos. Clipping campaigns need at least one material;
+ * for UGC campaigns every material is optional.
  * Connects directly to the campaign edit mutation and manages its own submission lifecycle.
  *
  * @returns The rendered materials and assets form element.
@@ -33,9 +34,11 @@ export function CampaignFormStep2() {
   });
 
   const initialMaterials = useMemo(() => GetInitialMaterials(campaign), [campaign]);
+  const isMaterialsOptional = campaign?.contentFormat === 'UGC';
+  const materialsSchema = useMemo(() => CreateMaterialsFormSchema(isMaterialsOptional), [isMaterialsOptional]);
 
   const form = useForm<MaterialsFormValues>({
-    resolver: zodResolver(materialsFormSchema),
+    resolver: zodResolver(materialsSchema),
     defaultValues: {
       materials: initialMaterials,
     },
@@ -126,15 +129,19 @@ export function CampaignFormStep2() {
     <form noValidate onSubmit={form.handleSubmit(HandleFormSubmit)} className="space-y-6">
       {/* Information Helper Box */}
       <CampaignWizardHelperBox
-        title="Panduan Materi & Aset Promosi"
-        description="Sediakan materi yang dibutuhkan kreator seperti video mentah (footage), foto produk beresolusi tinggi, logo brand, atau tautan penyimpanan cloud."
+        title={isMaterialsOptional ? 'Materi Opsional untuk UGC' : 'Panduan Materi & Aset Promosi'}
+        description={
+          isMaterialsOptional
+            ? 'Kreator UGC membuat konten sendiri, jadi langkah ini boleh dilewati. Tambahkan logo, foto produk, atau video referensi jika ingin memberi arahan visual.'
+            : 'Sediakan materi yang dibutuhkan kreator seperti video mentah (footage), foto produk beresolusi tinggi, logo brand, atau tautan penyimpanan cloud.'
+        }
         tip='Jika menggunakan Google Drive atau Dropbox, pastikan izin akses tautan telah diatur ke "Siapa saja yang memiliki tautan dapat melihat" agar kreator dapat langsung mengunduh aset.'
       />
 
       {/* Dynamic Materials Field Groups */}
       <div className="space-y-4">
         {fields.map((fieldItem, index) => {
-          const canRemove = fields.length > 1;
+          const canRemove = isMaterialsOptional || fields.length > 1;
 
           return (
             <MaterialFieldGroup

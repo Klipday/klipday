@@ -7,6 +7,7 @@ import {
   PaymentStatus,
   PayoutStatus,
   Platform,
+  RewardModel,
   Role,
   Status,
   SubmissionStatus,
@@ -63,9 +64,10 @@ import {
   BuildKycPhoneSearchVariants,
   CalculateTargetReward,
   CheckHolderNameMismatch,
-  ComputeCampaignFifoAllocations,
+  ComputeCampaignRewardAllocations,
   DetermineCampaignFreezeReason,
   GenerateSettlementTransactionRefCode,
+  ResolveSettlementRewardFields,
   MapAdminKycToDto,
   MapAdminTopUpToDto,
   MapAdminWithdrawalToDto,
@@ -169,6 +171,8 @@ interface LockedSettlementCampaign {
   id: string;
   title: string | null;
   campaignStatus: CampaignStatus;
+  rewardModel: RewardModel;
+  ratePerVideo: Prisma.Decimal | number | null;
   budget: Prisma.Decimal | number | null;
   cpm: Prisma.Decimal | number | null;
   minViews: number | null;
@@ -205,6 +209,8 @@ async function LockActiveCampaignForSettlementInTx(
       id: true,
       title: true,
       campaignStatus: true,
+      rewardModel: true,
+      ratePerVideo: true,
       budget: true,
       cpm: true,
       minViews: true,
@@ -236,7 +242,8 @@ async function LockActiveCampaignForSettlementInTx(
 
 /**
  * Queries all active APPROVED submissions on a locked campaign in FIFO order, recalculates
- * reward allocations via Two-Pass FIFO, and updates rows whose earnings changed.
+ * reward allocations via Two-Pass FIFO for the campaign's reward model, and updates rows whose earnings changed.
+ * On per-video campaigns every approved video keeps the fixed price, so a disqualification only frees its slot.
  *
  * @param tx - Active Prisma transaction client.
  * @param campaign - Fresh locked settlement campaign payload.
@@ -261,11 +268,6 @@ async function SyncApprovedSubmissionsFifoInTx(
   };
   const approvedSubmissions = await tx.submission.findMany(approvedQuery);
 
-  const budget = Number(campaign.budget ?? 0);
-  const cpm = Number(campaign.cpm ?? 0);
-  const minViews = campaign.minViews ?? 0;
-  const maxViews = campaign.maxViews ?? 0;
-
   const existingEarningsById = new Map<string, number>();
   const fifoInputs: FifoSubmissionAllocationInput[] = approvedSubmissions.map((sub) => {
     const currentEarnings = Math.max(0, Math.floor(Number(sub.earnings ?? 0)));
@@ -279,13 +281,7 @@ async function SyncApprovedSubmissionsFifoInTx(
     return inputItem;
   });
 
-  const recalculated = ComputeCampaignFifoAllocations(
-    budget,
-    minViews,
-    maxViews,
-    cpm,
-    fifoInputs,
-  );
+  const recalculated = ComputeCampaignRewardAllocations(campaign, fifoInputs);
 
   for (const allocation of recalculated.allocations) {
     const existingEarnings = existingEarningsById.get(allocation.id) ?? 0;
@@ -506,6 +502,8 @@ export async function GetAdminSettlementCampaigns(
         campaignType: true,
         campaignStatus: true,
         thumbnailUrl: true,
+        rewardModel: true,
+        ratePerVideo: true,
         cpm: true,
         minViews: true,
         maxViews: true,
@@ -574,13 +572,8 @@ export async function GetAdminSettlementCampaigns(
         currentEarnings: Number(sub.earnings ?? 0),
       }));
 
-      const fifoSummary = ComputeCampaignFifoAllocations(
-        budget,
-        minViews,
-        maxViews,
-        cpm,
-        fifoInputs,
-      );
+      const fifoSummary = ComputeCampaignRewardAllocations(campaign, fifoInputs);
+      const rewardFields = ResolveSettlementRewardFields(campaign);
 
       const verifiedEarnings = verifiedSubs.reduce(
         (sum, sub) => sum + Math.floor(Number(sub.earnings ?? 0)),
@@ -608,9 +601,12 @@ export async function GetAdminSettlementCampaigns(
         campaignType: campaign.campaignType,
         campaignStatus: campaign.campaignStatus,
         thumbnailUrl: campaign.thumbnailUrl,
+        rewardModel: rewardFields.rewardModel,
         cpm,
         minViews,
         maxViews,
+        ratePerVideo: rewardFields.ratePerVideo,
+        videoSlots: rewardFields.videoSlots,
         budget,
         allocatedEarnings,
         verifiedEarnings,
@@ -1156,9 +1152,6 @@ export async function FinalizeCampaignSettlement(
       brandAccountId = liveCampaign.brand?.accountId ?? brandAccountId;
 
       const liveBudget = Number(liveCampaign.budget ?? 0);
-      const liveCpm = Number(liveCampaign.cpm ?? 0);
-      const liveMinViews = liveCampaign.minViews ?? 0;
-      const liveMaxViews = liveCampaign.maxViews ?? 0;
 
       const approvedQuery = {
         where: {
@@ -1191,13 +1184,7 @@ export async function FinalizeCampaignSettlement(
         currentEarnings: Number(sub.earnings ?? 0),
       }));
 
-      const finalFifo = ComputeCampaignFifoAllocations(
-        liveBudget,
-        liveMinViews,
-        liveMaxViews,
-        liveCpm,
-        fifoInputs,
-      );
+      const finalFifo = ComputeCampaignRewardAllocations(liveCampaign, fifoInputs);
 
       const freezeReason = DetermineCampaignFreezeReason(
         liveCampaign.campaignStatus,
@@ -1501,6 +1488,9 @@ export async function GetAdminModerationCampaigns(
           campaignType: true,
           campaignStatus: true,
           thumbnailUrl: true,
+          contentFormat: true,
+          rewardModel: true,
+          ratePerVideo: true,
           cpm: true,
           minViews: true,
           maxViews: true,
@@ -1600,6 +1590,9 @@ export async function GetAdminModerationCampaigns(
         campaignType: campaign.campaignType,
         campaignStatus: campaign.campaignStatus,
         thumbnailUrl: campaign.thumbnailUrl,
+        contentFormat: campaign.contentFormat,
+        rewardModel: campaign.rewardModel,
+        ratePerVideo: campaign.ratePerVideo ? Number(campaign.ratePerVideo) : null,
         cpm: campaign.cpm ? Number(campaign.cpm) : 0,
         minViews: campaign.minViews ?? 0,
         maxViews: campaign.maxViews ?? 0,
@@ -3412,6 +3405,8 @@ export async function GetAdminDashboardSummary(
         campaignType: true,
         campaignStatus: true,
         thumbnailUrl: true,
+        rewardModel: true,
+        ratePerVideo: true,
         cpm: true,
         minViews: true,
         maxViews: true,
@@ -3920,9 +3915,6 @@ export async function GetAdminDashboardSummary(
 
     for (const campaign of settlementCampaigns) {
       const budget = Number(campaign.budget ?? 0);
-      const cpm = Number(campaign.cpm ?? 0);
-      const minViews = campaign.minViews ?? 0;
-      const maxViews = campaign.maxViews ?? 0;
 
       const approvedSubs = campaign.submissions.filter(
         (sub) => sub.submissionStatus === SubmissionStatus.APPROVED,
@@ -3938,13 +3930,7 @@ export async function GetAdminDashboardSummary(
         currentEarnings: Number(sub.earnings ?? 0),
       }));
 
-      const fifoSummary = ComputeCampaignFifoAllocations(
-        budget,
-        minViews,
-        maxViews,
-        cpm,
-        fifoInputs,
-      );
+      const fifoSummary = ComputeCampaignRewardAllocations(campaign, fifoInputs);
 
       const verifiedEarnings = verifiedSubs.reduce(
         (sum, sub) => sum + Math.floor(Number(sub.earnings ?? 0)),

@@ -8,17 +8,18 @@ import { RenderPlatformLogo } from '@/features/submission/components/SocialPlatf
 import { CAMPAIGN_PLATFORM_LABELS, type CampaignPlatformOption } from '../schemas';
 import type { CampaignCardProps } from '../types';
 import {
-  CalculateBudgetPercentage,
-  FormatCpmDisplay,
   FormatJoinedCount,
   GetCampaignCategoryBadgeLabel,
   GetCampaignTypeBadgeLabel,
+  GetContentFormatLabel,
+  ResolveCampaignCapacity,
+  ResolveCampaignRewardRate,
 } from '../utils';
 
 /**
  * Modern, high-performance campaign card component.
- * Displays campaign thumbnail, status badges, brand summary, title, CPM rate,
- * platform icon, category tag, joined creator count, and budget progress bar.
+ * Displays campaign thumbnail, status badges, brand summary, title, reward rate (per views or per video),
+ * platform icon, format and category tags, joined creator count, and remaining budget or slot bar.
  * Designed with a refined dark aesthetic adhering to anti-AI-slop design principles.
  * Uses official shadcn/ui Card and CardContent primitives.
  *
@@ -29,12 +30,10 @@ export function CampaignCard({ campaign, onClick, className }: CampaignCardProps
   const [imageError, setImageError] = useState(false);
 
   const title = campaign.title?.trim() || 'Kampanye Tanpa Judul';
-  const cpmDisplay = FormatCpmDisplay(campaign.cpm);
+  const rewardRate = ResolveCampaignRewardRate(campaign);
   const joinedCountDisplay = FormatJoinedCount(campaign._count?.submissions ?? 0);
-  const budgetPercent =
-    typeof campaign.remainingBudgetPercent === 'number'
-      ? Math.max(0, Math.min(100, Math.round(campaign.remainingBudgetPercent)))
-      : CalculateBudgetPercentage(campaign.budget, campaign.allocatedBudget);
+  const capacity = ResolveCampaignCapacity(campaign);
+  const formatLabel = GetContentFormatLabel(campaign.contentFormat);
   const categoryBadge = GetCampaignCategoryBadgeLabel(campaign.campaignCategory);
   const typeBadge = GetCampaignTypeBadgeLabel(campaign.campaignType);
 
@@ -100,10 +99,10 @@ export function CampaignCard({ campaign, onClick, className }: CampaignCardProps
             {title}
           </h3>
 
-          {/* CPM Rate Display */}
+          {/* Reward Rate Display */}
           <div className="flex items-baseline gap-1">
-            <span className="text-lg sm:text-xl font-bold tracking-tight text-foreground tabular-nums">{cpmDisplay}</span>
-            <span className="text-xs font-normal text-muted-foreground">/ 1K Views</span>
+            <span className="text-lg sm:text-xl font-bold tracking-tight text-foreground tabular-nums">{rewardRate.amount}</span>
+            <span className="text-xs font-normal text-muted-foreground">{rewardRate.unit}</span>
           </div>
         </div>
 
@@ -121,6 +120,7 @@ export function CampaignCard({ campaign, onClick, className }: CampaignCardProps
               })}
             </div>
 
+            <span>{formatLabel}</span>
             <span>{typeBadge}</span>
             <span>{categoryBadge}</span>
 
@@ -132,15 +132,15 @@ export function CampaignCard({ campaign, onClick, className }: CampaignCardProps
             </div>
           </div>
 
-          {/* Budget Progress Bar */}
+          {/* Remaining Budget or Slot Progress Bar */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground font-medium">Budget Tersisa</span>
-              <span className="font-bold text-foreground">{budgetPercent}%</span>
+              <span className="text-muted-foreground font-medium">{capacity.label}</span>
+              <span className="font-bold text-foreground tabular-nums">{capacity.valueLabel}</span>
             </div>
 
             <div className="h-1.5 w-full rounded-full bg-muted/70 overflow-hidden">
-              <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${budgetPercent}%` }} />
+              <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${capacity.percent}%` }} />
             </div>
           </div>
 

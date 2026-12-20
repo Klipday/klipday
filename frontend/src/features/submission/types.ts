@@ -1,3 +1,4 @@
+import type { RewardModelOption } from '../campaign/schemas';
 import type { Campaign } from '../campaign/types';
 
 export type SubmissionStatus = 'JOINED' | 'PENDING_REVIEW' | 'REVISION_REQUESTED' | 'REJECTED' | 'APPROVED' | 'POSTED' | 'VERIFIED';
@@ -57,10 +58,18 @@ export interface PlatformSubmissionQuota {
 }
 
 export interface CreatorRewardPool {
+  rewardModel?: RewardModelOption;
+  ratePerVideo?: string | null;
+  approvedVideos?: number;
   pooledViews: number;
   minViews: number;
   maxViews: number | null;
   earnings: string;
+}
+
+export interface CampaignSlotAvailability {
+  videoSlots: number;
+  remainingSlots: number;
 }
 
 export interface CreatorRewardPoolSummaryProps {
@@ -78,6 +87,7 @@ export interface MySubmissionData {
   submissionQuota?: SubmissionQuota;
   platformQuotas?: PlatformSubmissionQuota[];
   rewardPool?: CreatorRewardPool;
+  campaignSlots?: CampaignSlotAvailability | null;
 }
 
 export interface SocialVideoItem {
@@ -473,6 +483,8 @@ export interface CreatorSubmissionListItem {
   brandName: string;
   brandLogoUrl: string | null;
   cpm: number;
+  rewardModel?: RewardModelOption;
+  ratePerVideo?: number | null;
   platform: string;
   liveVideoUrl: string | null;
   thumbnailUrl: string | null;

@@ -128,6 +128,20 @@ enum CampaignType {
   @@map("campaign_type")
 }
 
+enum ContentFormat {
+  CLIPPING
+  UGC
+
+  @@map("content_format")
+}
+
+enum RewardModel {
+  CPM
+  PER_VIDEO
+
+  @@map("reward_model")
+}
+
 enum Category {
   BEAUTY_SKINCARE    @map("Beauty & Skincare")
   FASHION_STYLE      @map("Fashion & Style")
@@ -369,6 +383,17 @@ model Campaign {
 
   // campaignCategory is the category of the campaign, and is required.
   campaignCategory Category @default(OTHER) @map("category")
+
+  // contentFormat says what creators make: CLIPPING (short clips cut from brand footage) or UGC (original content shot by the creator).
+  contentFormat ContentFormat @default(CLIPPING) @map("content_format")
+
+  // rewardModel says how creators are paid: CPM (per 1.000 verified views) or PER_VIDEO (a fixed price per approved video).
+  // CLIPPING campaigns are always CPM; only UGC campaigns can use PER_VIDEO.
+  rewardModel RewardModel @default(CPM) @map("reward_model")
+
+  // ratePerVideo is the fixed Rupiah price paid per approved video on PER_VIDEO campaigns; null on CPM campaigns.
+  // The number of paid video slots is budget / ratePerVideo.
+  ratePerVideo Decimal? @map("rate_per_video") @db.Decimal(12, 2)
 
   // thumbnailUrl is the URL of the thumbnail for the campaign, and is optional.
   thumbnailUrl String? @map("thumbnail_url")

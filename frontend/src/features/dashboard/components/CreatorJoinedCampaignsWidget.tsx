@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { ArrowRightUpIcon } from '@solar-icons/react/linear';
 import { Button } from '@/components/ui/button';
+import { FormatCampaignRewardLabel } from '@/features/campaign/utils';
 import { FormatRupiah } from '@/features/wallet/utils/wallet-format';
 import { cn } from '@/lib/utils';
 import { CREATOR_DASHBOARD_MESSAGES } from '../constants';
@@ -78,11 +79,21 @@ export function CreatorJoinedCampaignsWidget({
                   ? camp.brandIndustry
                   : camp.category;
               const categoryLabel = GetDashboardCategoryLabel(rawCategory);
-              const formattedCpm = FormatRupiah(camp.cpm);
+              const isPerVideo = camp.rewardModel === 'PER_VIDEO';
+              const rewardLabel = isPerVideo
+                ? FormatCampaignRewardLabel(camp)
+                : `CPM ${FormatRupiah(camp.cpm)}`;
               const clampedPercent = Math.min(
                 100,
                 Math.max(0, Math.round(camp.remainingPercent)),
               );
+              const capacityLabel = isPerVideo
+                ? CREATOR_DASHBOARD_MESSAGES.SLOTS_REMAINING_LABEL
+                : CREATOR_DASHBOARD_MESSAGES.BUDGET_REMAINING_LABEL;
+              const capacityValue =
+                isPerVideo && typeof camp.remainingSlots === 'number'
+                  ? `${camp.remainingSlots} slot`
+                  : `${clampedPercent}%`;
               const campaignHref = `/campaigns/${camp.id}`;
 
               return (
@@ -103,19 +114,15 @@ export function CreatorJoinedCampaignsWidget({
                     </div>
 
                     <span className="text-xs font-medium text-foreground tabular-nums shrink-0">
-                      CPM {formattedCpm}
+                      {rewardLabel}
                     </span>
                   </div>
 
-                  {/* Progress bar showing strictly 0-100% remaining budget without exposing nominal rupiah */}
+                  {/* Progress bar showing 0-100% remaining budget (or remaining slots) without exposing nominal rupiah */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
-                      <span className="truncate">
-                        {CREATOR_DASHBOARD_MESSAGES.BUDGET_REMAINING_LABEL}
-                      </span>
-                      <span className="font-medium text-foreground shrink-0">
-                        {clampedPercent}%
-                      </span>
+                      <span className="truncate">{capacityLabel}</span>
+                      <span className="font-medium text-foreground shrink-0">{capacityValue}</span>
                     </div>
                     <div className="h-1.5 w-full rounded-full bg-muted/60 overflow-hidden">
                       <div

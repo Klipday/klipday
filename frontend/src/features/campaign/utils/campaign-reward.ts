@@ -129,14 +129,7 @@ export function CalculateCampaignProjections(values: Partial<RewardFormValues>):
       ? Number(safeBudgetSen / (BigInt(maxEarningsPerCreator) * BigInt(SEN_PER_RUPIAH)))
       : 0;
 
-  let durationDays = 0;
-  if (values.startDate && values.endDate) {
-    const startMs = new Date(values.startDate).getTime();
-    const endMs = new Date(values.endDate).getTime();
-    if (!isNaN(startMs) && !isNaN(endMs) && endMs > startMs) {
-      durationDays = Math.ceil((endMs - startMs) / (1000 * 60 * 60 * 24));
-    }
-  }
+  const durationDays = CalculateCampaignDurationDays(values.startDate, values.endDate);
 
   const projections: CampaignProjections = {
     totalEstimatedViews,
@@ -146,6 +139,40 @@ export function CalculateCampaignProjections(values: Partial<RewardFormValues>):
   };
 
   return projections;
+}
+
+/**
+ * Calculates how many days a campaign runs between its start and end dates.
+ *
+ * @param startDate - Campaign start date string.
+ * @param endDate - Campaign end date string.
+ * @returns Whole days between the dates, or 0 when either date is missing or out of order.
+ */
+export function CalculateCampaignDurationDays(startDate?: string, endDate?: string): number {
+  if (!startDate || !endDate) {
+    return 0;
+  }
+
+  const startMs = new Date(startDate).getTime();
+  const endMs = new Date(endDate).getTime();
+  if (isNaN(startMs) || isNaN(endMs) || endMs <= startMs) {
+    return 0;
+  }
+
+  const durationDays = Math.ceil((endMs - startMs) / (1000 * 60 * 60 * 24));
+  return durationDays;
+}
+
+/**
+ * Checks whether a campaign's price and budget are locked because its payment was already sent or verified.
+ *
+ * @param campaign - Partial campaign entity with its latest payment.
+ * @returns True when the latest payment is SUBMITTED or APPROVED.
+ */
+export function IsCampaignBudgetLocked(campaign?: Partial<Campaign> | null): boolean {
+  const latestPaymentStatus = campaign?.payments?.[0]?.paymentStatus;
+  const isLocked = latestPaymentStatus === 'SUBMITTED' || latestPaymentStatus === 'APPROVED';
+  return isLocked;
 }
 
 /**

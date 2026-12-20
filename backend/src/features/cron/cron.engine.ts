@@ -20,7 +20,7 @@ import {
 } from '../../services/scrape-creators.js';
 import { prisma } from '../../utils/prisma.js';
 import { FIFO_SUBMISSION_ORDER_BY } from '../admin/admin.constants.js';
-import { ComputeCampaignFifoAllocations } from '../admin/admin.helper.js';
+import { ComputeCampaignRewardAllocations } from '../admin/admin.helper.js';
 import type { FifoSubmissionAllocationInput } from '../admin/admin.types.js';
 import {
   CRON_ELIGIBLE_CAMPAIGN_SELECT,
@@ -436,6 +436,8 @@ async function ScrapeSubmissionMetricsWithRetry(
  * Stage 2 Worker: Commits scraped view counts and recalculates Two-Pass FIFO reward estimations
  * for a single campaign inside a short, row-locked PostgreSQL transaction (`FOR UPDATE`).
  * Freezes views and flags `lastSyncError` on unavailable/mismatched videos without clawing back rewards.
+ * Per-video campaigns still get their views synced (brands see them and unavailable videos get flagged),
+ * but their rewards stay at the fixed price set on approval.
  *
  * @param campaignId - Target campaign UUID to update.
  * @param shouldStampFinalSnapshot - Whether to stamp `finalSnapshotSyncedAt` upon commit.
@@ -463,6 +465,8 @@ async function CommitCampaignMetricsTransaction(
       select: {
         id: true,
         campaignStatus: true,
+        rewardModel: true,
+        ratePerVideo: true,
         budget: true,
         minViews: true,
         maxViews: true,
@@ -594,19 +598,7 @@ async function CommitCampaignMetricsTransaction(
     const liveBudget = liveCampaign.budget !== null && liveCampaign.budget !== undefined
       ? Number(liveCampaign.budget)
       : 0;
-    const liveCpm = liveCampaign.cpm !== null && liveCampaign.cpm !== undefined
-      ? Number(liveCampaign.cpm)
-      : 0;
-    const liveMinViews = liveCampaign.minViews ?? 0;
-    const liveMaxViews = liveCampaign.maxViews ?? 0;
-
-    const fifoSummary = ComputeCampaignFifoAllocations(
-      liveBudget,
-      liveMinViews,
-      liveMaxViews,
-      liveCpm,
-      fifoInputs,
-    );
+    const fifoSummary = ComputeCampaignRewardAllocations(liveCampaign, fifoInputs);
 
     AssertCampaignAllocationInvariants(
       liveBudget,

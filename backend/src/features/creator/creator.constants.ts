@@ -97,6 +97,8 @@ export const CREATOR_DASHBOARD_SUBMISSION_SELECT = {
       cpm: true,
       minViews: true,
       maxViews: true,
+      rewardModel: true,
+      ratePerVideo: true,
       brand: {
         select: {
           companyName: true,
@@ -119,6 +121,8 @@ export const CREATOR_DASHBOARD_JOINED_CAMPAIGN_SELECT = {
       campaignCategory: true,
       cpm: true,
       budget: true,
+      rewardModel: true,
+      ratePerVideo: true,
       startDate: true,
       endDate: true,
       brand: {
@@ -155,6 +159,8 @@ export const CREATOR_DASHBOARD_TOP_CLIP_SELECT = {
       cpm: true,
       minViews: true,
       maxViews: true,
+      rewardModel: true,
+      ratePerVideo: true,
       brand: {
         select: {
           companyName: true,

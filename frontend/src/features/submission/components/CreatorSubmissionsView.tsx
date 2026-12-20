@@ -191,6 +191,7 @@ export function CreatorSubmissionsView({
   const submissionQuota = mySubmissionData?.submissionQuota;
   const platformQuotas = mySubmissionData?.platformQuotas ?? [];
   const rewardPool = mySubmissionData?.rewardPool;
+  const isSlotsFull = mySubmissionData?.campaignSlots?.remainingSlots === 0;
 
   if (isJoined && submittedItems.length === 0) {
     return (
@@ -204,10 +205,12 @@ export function CreatorSubmissionsView({
             Kamu Sudah Tergabung dalam Kampanye Ini
           </h3>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Buat dan publikasikan videomu sesuai brief, lalu kirimkan tautannya melalui formulir pengajuan.
+            {isSlotsFull
+              ? 'Semua slot video di kampanye ini sudah terisi oleh kreator lain, jadi belum bisa mengirim video baru.'
+              : 'Buat dan publikasikan videomu sesuai brief, lalu kirimkan tautannya melalui formulir pengajuan.'}
           </p>
         </div>
-        {campaignId && (
+        {campaignId && !isSlotsFull && (
           <Button
             type="button"
             size="default"

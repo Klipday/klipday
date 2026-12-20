@@ -222,14 +222,16 @@ export function FormatSubmissionTimestamp(isoDate: string | null): string {
 }
 
 /**
- * Resolves the human-readable badge label for a campaign freeze reason.
+ * Resolves the human-readable badge label for a campaign freeze reason. A per-video campaign's budget
+ * is only fully used once every paid slot has an approved video, so it gets a slot wording instead.
  *
  * @param freezeReason - Campaign settlement freeze reason.
+ * @param isPerVideo - Whether the campaign pays a fixed price per video.
  * @returns Indonesian badge text.
  */
-export function GetFreezeReasonLabel(freezeReason: FreezeReasonType): string {
+export function GetFreezeReasonLabel(freezeReason: FreezeReasonType, isPerVideo = false): string {
   if (freezeReason === 'BUDGET_FULL') {
-    return 'Budget 100% Terpakai';
+    return isPerVideo ? 'Semua Slot Disetujui' : 'Budget 100% Terpakai';
   }
   if (freezeReason === 'EXPIRED') {
     return 'Periode Berakhir';

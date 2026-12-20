@@ -7,13 +7,15 @@ import type { CampaignFiltersToolbarProps } from '../types';
 import {
   FILTER_CAMPAIGN_TYPE_OPTIONS,
   FILTER_CATEGORY_OPTIONS,
+  FILTER_CONTENT_FORMAT_OPTIONS,
+  FILTER_REWARD_MODEL_OPTIONS,
   FILTER_SORT_OPTIONS,
 } from '../utils';
 import { CampaignFilterSelect } from './CampaignFilterSelect';
 
 /**
  * Search, sort, and filter toolbar for the campaign catalog.
- * Synchronizes search keywords, category, campaign type, and sort strategy
+ * Synchronizes search keywords, category, campaign type, content format, reward model, and sort strategy
  * with URL search parameters while preserving external parameters (e.g. status).
  *
  * @param props - Toolbar configuration properties.
@@ -28,6 +30,8 @@ export function CampaignFiltersToolbar({
     searchTerm,
     category,
     campaignType,
+    contentFormat,
+    rewardModel,
     sort,
     hasActiveFilters,
     HandleSearchChange,
@@ -53,6 +57,24 @@ export function CampaignFiltersToolbar({
    */
   const HandleCampaignTypeChange = (value: string) => {
     UpdateParam('campaignType', value);
+  };
+
+  /**
+   * Handles content format (Clipping or UGC) filter selection change.
+   *
+   * @param value - Selected content format identifier.
+   */
+  const HandleContentFormatChange = (value: string) => {
+    UpdateParam('contentFormat', value);
+  };
+
+  /**
+   * Handles reward model (per views or per video) filter selection change.
+   *
+   * @param value - Selected reward model identifier.
+   */
+  const HandleRewardModelChange = (value: string) => {
+    UpdateParam('rewardModel', value);
   };
 
   /**
@@ -105,6 +127,22 @@ export function CampaignFiltersToolbar({
           options={FILTER_CAMPAIGN_TYPE_OPTIONS}
           onValueChange={HandleCampaignTypeChange}
           className="min-w-[110px]"
+        />
+
+        <CampaignFilterSelect
+          value={contentFormat}
+          placeholder="Format"
+          options={FILTER_CONTENT_FORMAT_OPTIONS}
+          onValueChange={HandleContentFormatChange}
+          className="min-w-[120px]"
+        />
+
+        <CampaignFilterSelect
+          value={rewardModel}
+          placeholder="Cara Bayar"
+          options={FILTER_REWARD_MODEL_OPTIONS}
+          onValueChange={HandleRewardModelChange}
+          className="min-w-[140px]"
         />
 
         {showSort ? (

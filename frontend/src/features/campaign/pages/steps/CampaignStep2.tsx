@@ -13,7 +13,7 @@ function CampaignStep2() {
       <CardHeader className="pb-4">
         <CardTitle className="text-lg font-semibold tracking-tight">Materi & Aset Promosi</CardTitle>
         <CardDescription className="text-xs sm:text-sm text-muted-foreground">
-          Sediakan materi dan aset yang akan digunakan oleh kreator (clippers) untuk membuat video promosi.
+          Sediakan materi dan aset yang akan digunakan kreator untuk membuat video promosi.
         </CardDescription>
       </CardHeader>
 

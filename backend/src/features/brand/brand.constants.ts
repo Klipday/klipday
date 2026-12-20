@@ -226,6 +226,8 @@ export const BRAND_DASHBOARD_ACTIVE_CAMPAIGN_SELECT = {
   title: true,
   campaignCategory: true,
   cpm: true,
+  rewardModel: true,
+  ratePerVideo: true,
   budget: true,
   startDate: true,
   endDate: true,

@@ -5,7 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { TRANSACTION_TYPE_CONFIG } from '../constants';
 import type { WalletTransactionTableProps } from '../types';
-import { FormatDateIndonesian, FormatRupiah } from '../utils/wallet-format';
+import { BuildEarningRateLabel, FormatDateIndonesian, FormatRupiah } from '../utils/wallet-format';
 import { WalletTransactionEmptyState } from './WalletTransactionEmptyState';
 
 /**
@@ -75,6 +75,7 @@ export function WalletTransactionTable({
                   };
                   const formattedDate = FormatDateIndonesian(txn.transactionDate);
                   const formattedAmount = FormatRupiah(txn.amount);
+                  const earningRateLabel = BuildEarningRateLabel(txn);
                   const typeLabelClassName = cn(
                     'text-xs font-medium',
                     typeConfig.badgeClass ?? 'text-foreground',
@@ -106,10 +107,15 @@ export function WalletTransactionTable({
                       </td>
 
                       {/* Deskripsi */}
-                      <td
-                        className="max-w-sm truncate px-4 py-3.5 text-xs text-muted-foreground sm:px-6"
-                        title={txn.description}>
-                        {txn.description}
+                      <td className="max-w-sm px-4 py-3.5 text-xs text-muted-foreground sm:px-6">
+                        <p className="truncate" title={txn.description}>
+                          {txn.description}
+                        </p>
+                        {earningRateLabel ? (
+                          <p className="mt-0.5 truncate text-[11px] tabular-nums text-muted-foreground/70">
+                            {earningRateLabel}
+                          </p>
+                        ) : null}
                       </td>
 
                       {/* Saldo */}

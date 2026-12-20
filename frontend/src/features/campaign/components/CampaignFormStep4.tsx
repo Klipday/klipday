@@ -1,13 +1,11 @@
 import { useMemo } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { LockIcon } from '@solar-icons/react/linear';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { DatePicker } from '@/components/DatePicker';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
 import { GetWizardStepPath } from '../config/wizard-steps';
 import { UseCampaignWizardContext, UseEditCampaignMutation, UseUnsavedChangesGuard } from '../hooks';
 import { CreateRewardSchema, type RewardFormValues } from '../schemas';
@@ -18,10 +16,13 @@ import {
   GetInitialReward,
   GetMinimumCampaignEndDate,
   HandleFormattedNumberChange,
+  IsCampaignBudgetLocked,
   MIN_CAMPAIGN_DURATION_MONTHS,
 } from '../utils';
+import { CampaignBudgetLockedNotice } from './CampaignBudgetLockedNotice';
 import { CampaignDanaAmanNotice } from './CampaignDanaAmanNotice';
 import { CampaignEstimateRoiCard } from './CampaignEstimateRoiCard';
+import { CampaignMaxSubmissionsInput } from './CampaignMaxSubmissionsInput';
 import { CampaignUnsavedChangesDialog } from './CampaignUnsavedChangesDialog';
 import { WizardFormActions } from './WizardFormActions';
 
@@ -38,9 +39,8 @@ export function CampaignFormStep4() {
   const navigate = useNavigate();
   const { campaign } = UseCampaignWizardContext();
 
-  const latestPaymentStatus = campaign?.payments?.[0]?.paymentStatus;
-  const isPaymentApproved = latestPaymentStatus === 'APPROVED';
-  const isBudgetLocked = isPaymentApproved || latestPaymentStatus === 'SUBMITTED';
+  const isPaymentApproved = campaign?.payments?.[0]?.paymentStatus === 'APPROVED';
+  const isBudgetLocked = IsCampaignBudgetLocked(campaign);
 
   const editMutation = UseEditCampaignMutation(id, {
     successMessage: 'Hadiah & anggaran berhasil disimpan.',
@@ -124,21 +124,7 @@ export function CampaignFormStep4() {
   return (
     <form noValidate onSubmit={form.handleSubmit(HandleFormSubmit)} className="space-y-8">
       {/* LOCKED BUDGET CALLOUT NOTICE */}
-      {isBudgetLocked && (
-        <div className="flex items-start gap-3 rounded-xl border border-border/60 bg-muted/30 p-4 text-xs text-muted-foreground">
-          <LockIcon className="size-4 shrink-0 text-muted-foreground mt-0.5" />
-          <div className="space-y-1">
-            <h4 className="font-semibold text-foreground">Tarif CPM & Total Anggaran Terkunci</h4>
-            <p className="leading-relaxed">
-              Pembayaran anggaran sebesar{' '}
-              <strong className="text-foreground font-medium">
-                Rp {Number(campaign?.budget ?? 0).toLocaleString('id-ID')}
-              </strong>{' '}
-              telah diverifikasi. Tarif CPM dan total anggaran tidak dapat diubah selama tahap revisi. Anda tetap dapat menyesuaikan batas penayangan dan jadwal kampanye.
-            </p>
-          </div>
-        </div>
-      )}
+      {isBudgetLocked && <CampaignBudgetLockedNotice budget={Number(campaign?.budget ?? 0)} rewardModel="CPM" />}
 
       {/* SECTION 1: Hadiah & Ambang Tayangan (Reward System) */}
       <div className="space-y-4">
@@ -244,57 +230,18 @@ export function CampaignFormStep4() {
             name="maxSubmissions"
             control={form.control}
             render={({ field, fieldState }) => {
-              const isUnlimited = field.value === null;
-
               return (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="maxSubmissions">
                     Batas Video per Kreator
                   </FieldLabel>
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <div className="inline-flex w-fit overflow-hidden rounded-lg border border-border/60 divide-x divide-border/60 p-0">
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => field.onChange(isUnlimited ? 1 : field.value)}
-                        className={cn(
-                          'px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer first:rounded-l-lg',
-                          !isUnlimited
-                            ? 'bg-primary text-primary-foreground'
-                            : 'bg-background text-muted-foreground hover:text-foreground',
-                        )}>
-                        Terbatas
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => field.onChange(null)}
-                        className={cn(
-                          'px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer last:rounded-r-lg',
-                          isUnlimited
-                            ? 'bg-primary text-primary-foreground'
-                            : 'bg-background text-muted-foreground hover:text-foreground',
-                        )}>
-                        Tanpa Batas
-                      </button>
-                    </div>
-
-                    {!isUnlimited && (
-                      <div className="flex items-center gap-2 sm:max-w-[200px]">
-                        <Input
-                          id="maxSubmissions"
-                          type="text"
-                          inputMode="numeric"
-                          placeholder="Contoh: 3"
-                          disabled={isPending}
-                          value={FormatNumberForInput(field.value)}
-                          onChange={(e) => HandleFormattedNumberChange(field.onChange, e)}
-                          onBlur={field.onBlur}
-                        />
-                        <span className="text-xs text-muted-foreground whitespace-nowrap">video total</span>
-                      </div>
-                    )}
-                  </div>
+                  <CampaignMaxSubmissionsInput
+                    id="maxSubmissions"
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    disabled={isPending}
+                  />
                   <FieldDescription>
                     Total video yang bisa diajukan satu kreator di campaign ini, dihitung dari semua platform yang diizinkan. Misalnya batas 3 video dengan TikTok, Instagram dan YouTube berarti 3 video total, bukan 3 video di tiap platform. Isi 1 sampai 50 video atau pilih tanpa batas.
                   </FieldDescription>

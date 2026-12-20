@@ -4,6 +4,9 @@ import {
   FormatCpmDisplay,
   GetCampaignCategoryBadgeLabel,
   GetCampaignTypeBadgeLabel,
+  GetContentFormatLabel,
+  ResolveCampaignCapacity,
+  ResolveCampaignRewardRate,
 } from '@/features/campaign/utils';
 import type { SubmissionDialogCampaignSidebarProps } from '../types';
 import { RenderPlatformLogo } from './SocialPlatformIcons';
@@ -11,7 +14,8 @@ import { RenderPlatformLogo } from './SocialPlatformIcons';
 /**
  * Left sidebar column component for the Submission Dialog.
  * Renders the atmospheric campaign preview card including poster banner,
- * brand credentials, category/platform badges, CPM rate, and view threshold metrics.
+ * brand credentials, category/platform badges, reward rate, and the key reward terms
+ * (view threshold and CPM, or price per video and remaining slots).
  *
  * @param props - Component properties containing campaign data.
  * @returns Rendered campaign overview sidebar.
@@ -23,11 +27,24 @@ export function SubmissionDialogCampaignSidebar({
   const brandName = campaign.brand?.companyName || 'Brand';
   const brandInitial = brandName.charAt(0).toUpperCase();
   const title = campaign.title?.trim() || 'Kampanye Tanpa Judul';
-  const cpmDisplay = FormatCpmDisplay(campaign.cpm);
+  const rewardRate = ResolveCampaignRewardRate(campaign);
+  const formatLabel = GetContentFormatLabel(campaign.contentFormat);
   const typeBadge = GetCampaignTypeBadgeLabel(campaign.campaignType);
   const categoryBadge = GetCampaignCategoryBadgeLabel(campaign.campaignCategory);
   const rawMinViews = campaign.minViews ? Number(campaign.minViews) : 10000;
   const minViewsDisplay = `${rawMinViews.toLocaleString('id-ID')} Views`;
+  const capacity = ResolveCampaignCapacity(campaign);
+
+  const keyMetrics =
+    campaign.rewardModel === 'PER_VIDEO'
+      ? [
+          { label: 'Harga per Video', value: rewardRate.amount },
+          { label: capacity.label, value: capacity.valueLabel },
+        ]
+      : [
+          { label: 'Min View to Claim', value: minViewsDisplay },
+          { label: 'CPM (Rate /1K Views)', value: FormatCpmDisplay(campaign.cpm) },
+        ];
 
   return (
     <aside
@@ -63,8 +80,9 @@ export function SubmissionDialogCampaignSidebar({
             </span>
           </div>
 
-          <span className="text-xs text-muted-foreground shrink-0">
-            {typeBadge || 'CLIPPING'}
+          <span className="inline-flex items-center gap-x-2 text-xs text-muted-foreground shrink-0">
+            <span>{formatLabel}</span>
+            <span>{typeBadge}</span>
           </span>
         </div>
 
@@ -73,13 +91,13 @@ export function SubmissionDialogCampaignSidebar({
           {title}
         </h2>
 
-        {/* Prominent Rate / CPM */}
+        {/* Prominent Reward Rate */}
         <div className="flex items-baseline gap-1.5 pt-0.5">
           <span className="text-2xl font-semibold tracking-tight text-foreground tabular-nums">
-            {cpmDisplay}
+            {rewardRate.amount}
           </span>
           <span className="text-xs font-medium text-muted-foreground">
-            / 1K views
+            {rewardRate.unit}
           </span>
         </div>
 
@@ -104,29 +122,18 @@ export function SubmissionDialogCampaignSidebar({
       {/* Bottom Group: Key Metric KPI Cards (Anchored to base matching Image 2) */}
       <div className="mt-auto pt-4 border-t border-border/40">
         <div className="grid grid-cols-2 gap-2.5">
-          {/* Min View to Claim */}
-          <div className="space-y-1">
-            <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider block text-center">
-              Min View to Claim
-            </span>
-            <div className="rounded-xl border border-border/60 bg-muted/20 px-2.5 py-2 text-center shadow-2xs">
-              <span className="text-xs sm:text-sm font-bold text-foreground truncate block">
-                {minViewsDisplay}
+          {keyMetrics.map((metric) => (
+            <div key={metric.label} className="space-y-1">
+              <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider block text-center">
+                {metric.label}
               </span>
+              <div className="rounded-xl border border-border/60 bg-muted/20 px-2.5 py-2 text-center shadow-2xs">
+                <span className="text-xs sm:text-sm font-bold text-foreground truncate block">
+                  {metric.value}
+                </span>
+              </div>
             </div>
-          </div>
-
-          {/* CPM (Rate /1K Views) */}
-          <div className="space-y-1">
-            <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider block text-center">
-              CPM (Rate /1K Views)
-            </span>
-            <div className="rounded-xl border border-border/60 bg-muted/20 px-2.5 py-2 text-center shadow-2xs">
-              <span className="text-xs sm:text-sm font-bold text-foreground truncate block">
-                {cpmDisplay}
-              </span>
-            </div>
-          </div>
+          ))}
         </div>
       </div>
     </aside>

@@ -37,7 +37,7 @@ import {
   SubmissionQuerySchema,
 } from '../src/features/submission/submission.validators.js';
 import { Prisma } from '../src/generated/prisma/client.js';
-import { CampaignStatus, Platform, Role, Status, SubmissionStatus } from '../src/generated/prisma/enums.js';
+import { CampaignStatus, Platform, RewardModel, Role, Status, SubmissionStatus } from '../src/generated/prisma/enums.js';
 import { prisma } from '../src/utils/prisma.js';
 import { CreateMockNext, CreateMockRequest, CreateMockResponse } from './helpers/mock-express.js';
 
@@ -138,7 +138,7 @@ describe('Submission Feature Module', () => {
       it('formats creator and social account relations for review lists', () => {
         const item = FormatCampaignSubmissionReviewItem({
           ...mockSubmissionRow,
-          creator: { id: mockCreator.id, fullName: mockCreator.fullName },
+          creator: { id: mockCreator.id, fullName: mockCreator.fullName, avatarUrl: null },
           socialAccount: {
             id: mockSocialAccount.id,
             username: mockSocialAccount.username,
@@ -1106,15 +1106,15 @@ describe('Submission Feature Module', () => {
         jest.spyOn(prisma.submission, 'findFirst').mockResolvedValue(null); // No duplicate video
         jest.spyOn(prisma.creatorSocialAccount, 'findFirst').mockResolvedValue(mockSocialAccount as never);
 
-        const updateManySpy = jest.fn().mockResolvedValue({ count: 1 });
+        const updateManySpy = jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 });
         const mockTx = {
           submission: {
-            findMany: jest.fn().mockResolvedValue([initialSubmission]),
+            findMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue([initialSubmission]),
             findFirst: jest
-              .fn()
+              .fn<(args?: unknown) => Promise<unknown>>()
               .mockResolvedValueOnce(null) // No duplicate video in tx
               .mockResolvedValueOnce(finalizedSubmissionRow),
-            aggregate: jest.fn().mockResolvedValue({ _sum: { earnings: 0 } }),
+            aggregate: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ _sum: { earnings: 0 } }),
             updateMany: updateManySpy,
           },
         };
@@ -1174,13 +1174,13 @@ describe('Submission Feature Module', () => {
 
         const mockTx = {
           submission: {
-            findMany: jest.fn().mockResolvedValue([revisionSubmission]),
+            findMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue([revisionSubmission]),
             findFirst: jest
-              .fn()
+              .fn<(args?: unknown) => Promise<unknown>>()
               .mockResolvedValueOnce(null)
               .mockResolvedValueOnce(finalizedSubmissionRow),
-            aggregate: jest.fn().mockResolvedValue({ _sum: { earnings: 0 } }),
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            aggregate: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ _sum: { earnings: 0 } }),
+            updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }),
           },
         };
 
@@ -1223,10 +1223,10 @@ describe('Submission Feature Module', () => {
 
         const mockTx = {
           submission: {
-            findMany: jest.fn().mockResolvedValue([initialSubmission]),
-            findFirst: jest.fn().mockResolvedValueOnce(null),
-            aggregate: jest.fn().mockResolvedValue({ _sum: { earnings: 0 } }),
-            updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+            findMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue([initialSubmission]),
+            findFirst: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValueOnce(null),
+            aggregate: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ _sum: { earnings: 0 } }),
+            updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 0 }),
           },
         };
 
@@ -1555,12 +1555,12 @@ describe('Submission Feature Module', () => {
         jest.spyOn(prisma.submission, 'findFirst').mockResolvedValue(null);
         jest.spyOn(prisma.creatorSocialAccount, 'findFirst').mockResolvedValue(igAccount as never);
 
-        const createSpy = jest.fn().mockResolvedValue(createdReelRow);
+        const createSpy = jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue(createdReelRow);
         const mockTx = {
           submission: {
-            findMany: jest.fn().mockResolvedValue([existingTikTokSubmission]),
-            findFirst: jest.fn().mockResolvedValue(null),
-            aggregate: jest.fn().mockResolvedValue({ _sum: { earnings: 0 } }),
+            findMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue([existingTikTokSubmission]),
+            findFirst: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue(null),
+            aggregate: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ _sum: { earnings: 0 } }),
             create: createSpy,
           },
         };
@@ -2599,7 +2599,7 @@ describe('Submission Feature Module', () => {
 
       it('returns 403 when user is not a CREATOR or ADMIN', async () => {
         const req = CreateMockRequest({
-          account: { sub: 'brand-acc', role: Role.BRAND, email: 'brand@test.com' },
+          account: { sub: 'brand-acc', role: Role.BRAND },
         });
         const { res, statusMock } = CreateMockResponse();
         const next = CreateMockNext();
@@ -2624,7 +2624,7 @@ describe('Submission Feature Module', () => {
       it('returns 400 when query validation fails', async () => {
         const req = CreateMockRequest({
           account: mockCreatorAccount,
-          query: { page: -1 },
+          query: { page: '-1' },
         });
         const { res, statusMock } = CreateMockResponse();
         const next = CreateMockNext();
@@ -2682,6 +2682,343 @@ describe('Submission Feature Module', () => {
             }),
           }),
         );
+      });
+    });
+  });
+
+  // ===========================================================================
+  // Per-video slot rules: slots are taken at submit and paid at a fixed price on approval
+  // ===========================================================================
+  describe('Per-Video Slot Rules', () => {
+    const perVideoCampaign = {
+      ...mockActiveCampaign,
+      cpm: null,
+      minViews: null,
+      maxViews: null,
+      rewardModel: RewardModel.PER_VIDEO,
+      ratePerVideo: 100000,
+      budget: 300000,
+    };
+
+    const perVideoSubmitPayload = {
+      liveVideoUrl: 'https://www.tiktok.com/@budiclipper/video/7123456789012345678',
+      thumbnailUrl: 'https://p16-sign-sg.tiktokcdn.com/thumb.jpg',
+      videoCaption: 'Final video submission',
+      socialAccountId: mockSocialAccount.id,
+    };
+
+    const MockVideoOwnershipLookup = () => {
+      process.env.SCRAPECREATORS_API_KEY = 'test-api-key';
+      return jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          success: true,
+          aweme_detail: {
+            aweme_id: '7123456789012345678',
+            desc: perVideoSubmitPayload.videoCaption,
+            author: { unique_id: mockSocialAccount.username, uid: 'uid-budi-1' },
+            video: { cover: { url_list: [perVideoSubmitPayload.thumbnailUrl] } },
+            statistics: { play_count: 1500 },
+          },
+        }),
+      } as Response);
+    };
+
+    it('JoinCampaign refuses a new creator once every slot is taken (400)', async () => {
+      const req = CreateMockRequest({
+        account: { sub: mockCreator.accountId, role: Role.CREATOR },
+        params: { id: perVideoCampaign.id },
+      });
+      const { res, statusMock, jsonMock } = CreateMockResponse();
+      const next = CreateMockNext();
+
+      jest.spyOn(prisma.campaign, 'findFirst').mockResolvedValue(perVideoCampaign as never);
+      jest.spyOn(prisma.creator, 'findFirst').mockResolvedValue(mockCreator as never);
+      jest.spyOn(prisma.submission, 'findFirst').mockResolvedValue(null);
+      jest.spyOn(prisma.submission, 'count').mockResolvedValue(3 as never);
+      const createSpy = jest.spyOn(prisma.submission, 'create');
+
+      await JoinCampaign(req, res, next);
+
+      expect(statusMock).toHaveBeenCalledWith(400);
+      expect(createSpy).not.toHaveBeenCalled();
+      expect(jsonMock).toHaveBeenCalledWith({
+        status: 'error',
+        data: null,
+        message: SUBMISSION_MESSAGES.CAMPAIGN_SLOTS_FULL,
+      });
+    });
+
+    it('JoinCampaign ignores the 10% budget rule while a slot is still free (200)', async () => {
+      const req = CreateMockRequest({
+        account: { sub: mockCreator.accountId, role: Role.CREATOR },
+        params: { id: perVideoCampaign.id },
+      });
+      const { res, statusMock } = CreateMockResponse();
+      const next = CreateMockNext();
+
+      const tenSlotCampaign = { ...perVideoCampaign, budget: 1000000 };
+      jest.spyOn(prisma.campaign, 'findFirst').mockResolvedValue(tenSlotCampaign as never);
+      jest.spyOn(prisma.creator, 'findFirst').mockResolvedValue(mockCreator as never);
+      jest.spyOn(prisma.submission, 'findFirst').mockResolvedValue(null);
+      jest.spyOn(prisma.submission, 'aggregate').mockResolvedValue({ _sum: { earnings: 900000 } } as never);
+      jest.spyOn(prisma.submission, 'count').mockResolvedValue(9 as never);
+      const createSpy = jest.spyOn(prisma.submission, 'create').mockResolvedValue({ id: 'sub-new' } as never);
+
+      await JoinCampaign(req, res, next);
+
+      expect(statusMock).toHaveBeenCalledWith(200);
+      expect(createSpy).toHaveBeenCalled();
+    });
+
+    it('FinalSubmitVideo refuses a first video when slots are full, before the paid video lookup (400)', async () => {
+      const fetchSpy = MockVideoOwnershipLookup();
+      const req = CreateMockRequest({
+        account: { sub: mockCreator.accountId, role: Role.CREATOR },
+        params: { id: perVideoCampaign.id },
+        body: perVideoSubmitPayload,
+      });
+      const { res, statusMock, jsonMock } = CreateMockResponse();
+      const next = CreateMockNext();
+
+      const joinedRow = {
+        ...mockSubmissionRow,
+        platform: Platform.TIKTOK,
+        submissionStatus: SubmissionStatus.JOINED,
+        campaign: perVideoCampaign,
+      };
+      jest.spyOn(prisma.creator, 'findFirst').mockResolvedValue(mockCreator as never);
+      jest.spyOn(prisma.submission, 'findMany').mockResolvedValue([joinedRow] as never);
+      jest.spyOn(prisma.creatorSocialAccount, 'findFirst').mockResolvedValue(mockSocialAccount as never);
+      jest.spyOn(prisma.submission, 'count').mockResolvedValue(3 as never);
+
+      await FinalSubmitVideo(req, res, next);
+
+      expect(statusMock).toHaveBeenCalledWith(400);
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(jsonMock).toHaveBeenCalledWith({
+        status: 'error',
+        data: null,
+        message: SUBMISSION_MESSAGES.CAMPAIGN_SLOTS_FULL,
+      });
+    });
+
+    it('FinalSubmitVideo lets a revision through when slots are full, because it keeps its own slot (200)', async () => {
+      MockVideoOwnershipLookup();
+      const req = CreateMockRequest({
+        account: { sub: mockCreator.accountId, role: Role.CREATOR },
+        params: { id: perVideoCampaign.id },
+        body: perVideoSubmitPayload,
+      });
+      const { res, statusMock } = CreateMockResponse();
+      const next = CreateMockNext();
+
+      const revisionRow = {
+        ...mockSubmissionRow,
+        platform: Platform.TIKTOK,
+        submissionStatus: SubmissionStatus.REVISION_REQUESTED,
+        campaign: perVideoCampaign,
+      };
+      const finalizedRow = {
+        ...mockSubmissionRow,
+        ...perVideoSubmitPayload,
+        platform: Platform.TIKTOK,
+        submissionStatus: SubmissionStatus.PENDING_REVIEW,
+        submittedAt: new Date(),
+      };
+
+      jest.spyOn(prisma.creator, 'findFirst').mockResolvedValue(mockCreator as never);
+      jest.spyOn(prisma.submission, 'findMany').mockResolvedValue([revisionRow] as never);
+      jest.spyOn(prisma.submission, 'findFirst').mockResolvedValue(null);
+      jest.spyOn(prisma.creatorSocialAccount, 'findFirst').mockResolvedValue(mockSocialAccount as never);
+      const countSpy = jest.spyOn(prisma.submission, 'count').mockResolvedValue(3 as never);
+
+      const lockSpy = jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue([]);
+      const txCountSpy = jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue(3);
+      const updateManySpy = jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 });
+      const mockTx = {
+        $queryRaw: lockSpy,
+        submission: {
+          findMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue([revisionRow]),
+          findFirst: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValueOnce(null).mockResolvedValueOnce(finalizedRow),
+          aggregate: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ _sum: { earnings: 0 } }),
+          count: txCountSpy,
+          updateMany: updateManySpy,
+        },
+      };
+      jest.spyOn(prisma, '$transaction').mockImplementation(async (cb: unknown) => {
+        return (cb as (tx: unknown) => Promise<unknown>)(mockTx);
+      });
+
+      await FinalSubmitVideo(req, res, next);
+
+      expect(statusMock).toHaveBeenCalledWith(200);
+      expect(lockSpy).toHaveBeenCalled();
+      expect(countSpy).not.toHaveBeenCalled();
+      expect(txCountSpy).not.toHaveBeenCalled();
+      expect(updateManySpy).toHaveBeenCalled();
+    });
+
+    it('FinalSubmitVideo re-checks slots under the campaign lock and refuses when another creator took the last one (400)', async () => {
+      MockVideoOwnershipLookup();
+      const req = CreateMockRequest({
+        account: { sub: mockCreator.accountId, role: Role.CREATOR },
+        params: { id: perVideoCampaign.id },
+        body: perVideoSubmitPayload,
+      });
+      const { res, statusMock, jsonMock } = CreateMockResponse();
+      const next = CreateMockNext();
+
+      const joinedRow = {
+        ...mockSubmissionRow,
+        platform: Platform.TIKTOK,
+        submissionStatus: SubmissionStatus.JOINED,
+        campaign: perVideoCampaign,
+      };
+      jest.spyOn(prisma.creator, 'findFirst').mockResolvedValue(mockCreator as never);
+      jest.spyOn(prisma.submission, 'findMany').mockResolvedValue([joinedRow] as never);
+      jest.spyOn(prisma.submission, 'findFirst').mockResolvedValue(null);
+      jest.spyOn(prisma.creatorSocialAccount, 'findFirst').mockResolvedValue(mockSocialAccount as never);
+      jest.spyOn(prisma.submission, 'count').mockResolvedValue(2 as never);
+
+      const updateManySpy = jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 });
+      const mockTx = {
+        $queryRaw: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue([]),
+        submission: {
+          findMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue([joinedRow]),
+          findFirst: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue(null),
+          aggregate: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ _sum: { earnings: 0 } }),
+          count: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue(3),
+          updateMany: updateManySpy,
+        },
+      };
+      jest.spyOn(prisma, '$transaction').mockImplementation(async (cb: unknown) => {
+        return (cb as (tx: unknown) => Promise<unknown>)(mockTx);
+      });
+
+      await FinalSubmitVideo(req, res, next);
+
+      expect(statusMock).toHaveBeenCalledWith(400);
+      expect(updateManySpy).not.toHaveBeenCalled();
+      expect(jsonMock).toHaveBeenCalledWith({
+        status: 'error',
+        data: null,
+        message: SUBMISSION_MESSAGES.CAMPAIGN_SLOTS_FULL,
+      });
+    });
+
+    describe('AcceptSubmission on per-video campaigns', () => {
+      const perVideoPending = {
+        ...mockSubmissionRow,
+        id: 'sub-per-video-1',
+        submissionStatus: SubmissionStatus.PENDING_REVIEW,
+        creator: { id: mockCreator.id, fullName: mockCreator.fullName, avatarUrl: null, accountId: mockCreator.accountId },
+        socialAccount: mockSocialAccount,
+        campaign: perVideoCampaign,
+      };
+
+      it('fixes the payout at the price per video inside a locked transaction (200)', async () => {
+        const req = CreateMockRequest({
+          account: { sub: 'acc-brand-1', role: Role.BRAND },
+          params: { id: perVideoPending.id },
+        });
+        const { res, statusMock } = CreateMockResponse();
+        const next = CreateMockNext();
+
+        jest
+          .spyOn(prisma.submission, 'findFirst')
+          .mockResolvedValueOnce(perVideoPending as never)
+          .mockResolvedValueOnce({ ...perVideoPending, submissionStatus: SubmissionStatus.APPROVED } as never);
+        const outsideUpdateSpy = jest.spyOn(prisma.submission, 'updateMany');
+
+        const lockSpy = jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue([]);
+        const updateManySpy = jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 });
+        const mockTx = {
+          $queryRaw: lockSpy,
+          submission: {
+            aggregate: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ _sum: { earnings: 100000 } }),
+            updateMany: updateManySpy,
+          },
+        };
+        jest.spyOn(prisma, '$transaction').mockImplementation(async (cb: unknown) => {
+          return (cb as (tx: unknown) => Promise<unknown>)(mockTx);
+        });
+
+        await AcceptSubmission(req, res, next);
+
+        expect(statusMock).toHaveBeenCalledWith(200);
+        expect(lockSpy).toHaveBeenCalled();
+        expect(outsideUpdateSpy).not.toHaveBeenCalled();
+        const approveCall = updateManySpy.mock.calls[0]?.[0] as { data: { submissionStatus: string; earnings: unknown } };
+        expect(approveCall.data.submissionStatus).toBe(SubmissionStatus.APPROVED);
+        expect(String(approveCall.data.earnings)).toBe('100000');
+      });
+
+      it('refuses to approve once the escrow cannot pay another video (400)', async () => {
+        const req = CreateMockRequest({
+          account: { sub: 'acc-brand-1', role: Role.BRAND },
+          params: { id: perVideoPending.id },
+        });
+        const { res, statusMock, jsonMock } = CreateMockResponse();
+        const next = CreateMockNext();
+
+        jest.spyOn(prisma.submission, 'findFirst').mockResolvedValueOnce(perVideoPending as never);
+
+        const updateManySpy = jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 });
+        const mockTx = {
+          $queryRaw: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue([]),
+          submission: {
+            aggregate: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ _sum: { earnings: 300000 } }),
+            updateMany: updateManySpy,
+          },
+        };
+        jest.spyOn(prisma, '$transaction').mockImplementation(async (cb: unknown) => {
+          return (cb as (tx: unknown) => Promise<unknown>)(mockTx);
+        });
+
+        await AcceptSubmission(req, res, next);
+
+        expect(statusMock).toHaveBeenCalledWith(400);
+        expect(updateManySpy).not.toHaveBeenCalled();
+        expect(jsonMock).toHaveBeenCalledWith({
+          status: 'error',
+          data: null,
+          message: SUBMISSION_MESSAGES.CAMPAIGN_BUDGET_FULL,
+        });
+      });
+    });
+
+    it('GetMyCampaignSubmission reports free slots and blocks new videos once they are gone (200)', async () => {
+      const req = CreateMockRequest({
+        account: { sub: mockCreator.accountId, role: Role.CREATOR },
+        params: { id: perVideoCampaign.id },
+      });
+      const { res, statusMock, jsonMock } = CreateMockResponse();
+      const next = CreateMockNext();
+
+      jest.spyOn(prisma.creator, 'findFirst').mockResolvedValue(mockCreator as never);
+      jest.spyOn(prisma.campaign, 'findFirst').mockResolvedValue(perVideoCampaign as never);
+      jest
+        .spyOn(prisma.submission, 'findMany')
+        .mockResolvedValue([{ ...mockSubmissionRow, platform: Platform.TIKTOK }] as never);
+      jest.spyOn(prisma.creatorSocialAccount, 'findMany').mockResolvedValue([mockSocialAccount] as never);
+      jest.spyOn(prisma.submission, 'count').mockResolvedValue(3 as never);
+
+      await GetMyCampaignSubmission(req, res, next);
+
+      expect(statusMock).toHaveBeenCalledWith(200);
+      expect(jsonMock).toHaveBeenCalledWith({
+        status: 'success',
+        data: expect.objectContaining({
+          canSubmitMore: false,
+          campaignSlots: { videoSlots: 3, remainingSlots: 0 },
+          rewardPool: expect.objectContaining({
+            rewardModel: RewardModel.PER_VIDEO,
+            ratePerVideo: '100000',
+          }),
+        }),
+        message: SUBMISSION_MESSAGES.GET_MY_SUBMISSION_SUCCESS,
       });
     });
   });

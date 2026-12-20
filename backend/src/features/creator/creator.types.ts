@@ -1,4 +1,4 @@
-import type { Category, SubmissionStatus } from '../../generated/prisma/enums.js';
+import type { Category, RewardModel, SubmissionStatus } from '../../generated/prisma/enums.js';
 
 export interface CreatorSocialSummary {
   username: string;
@@ -66,7 +66,10 @@ export interface CreatorDashboardJoinedCampaign {
   category: string;
   brandIndustry: string | null;
   cpm: number;
+  rewardModel: RewardModel;
+  ratePerVideo: number | null;
   remainingPercent: number;
+  remainingSlots: number | null;
   joinedAt: string;
   endDate: string | null;
 }

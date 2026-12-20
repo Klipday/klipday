@@ -24,9 +24,25 @@ export const materialItemSchema = z.object({
     .regex(/^https?:\/\//i, 'Format URL materi tidak valid (harus diawali http:// atau https://).'),
 });
 
-export const materialsFormSchema = z.object({
-  materials: z.array(materialItemSchema).min(1, 'Minimal 1 materi kampanye harus ditambahkan.'),
-});
+const materialsListSchema = z.array(materialItemSchema);
+
+/**
+ * Builds the Step 2 schema. Clipping campaigns need at least one material because creators cut
+ * their clips from it; UGC creators shoot their own content, so materials are optional for them.
+ *
+ * @param isMaterialsOptional - True for UGC campaigns.
+ * @returns Configured Zod schema for the materials form.
+ */
+export function CreateMaterialsFormSchema(isMaterialsOptional: boolean) {
+  const materials = isMaterialsOptional
+    ? materialsListSchema
+    : materialsListSchema.min(1, 'Minimal 1 materi kampanye harus ditambahkan.');
+
+  const schema = z.object({ materials });
+  return schema;
+}
+
+export const materialsFormSchema = CreateMaterialsFormSchema(false);
 
 export type MaterialItemFormValues = z.infer<typeof materialItemSchema>;
 export type MaterialsFormValues = z.infer<typeof materialsFormSchema>;

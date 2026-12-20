@@ -1,10 +1,13 @@
+import type { Prisma } from '../../generated/prisma/client.js';
 import type {
   CampaignStatus,
   CampaignType,
   Category,
+  ContentFormat,
   PaymentStatus,
   PayoutAccountType,
   PayoutStatus,
+  RewardModel,
   Role,
   SubmissionStatus,
   VerificationStatus,
@@ -39,9 +42,12 @@ export interface AdminSettlementCampaignCardDto {
   campaignType: CampaignType;
   campaignStatus: CampaignStatus;
   thumbnailUrl: string | null;
+  rewardModel: RewardModel;
   cpm: number;
   minViews: number;
   maxViews: number;
+  ratePerVideo: number | null;
+  videoSlots: number | null;
   budget: number;
   allocatedEarnings: number;
   verifiedEarnings: number;
@@ -102,9 +108,12 @@ export interface AdminCampaignSettlementSummaryDto {
   title: string;
   campaignStatus: CampaignStatus;
   freezeReason: FreezeReasonType;
+  rewardModel: RewardModel;
   cpm: number;
   minViews: number;
   maxViews: number;
+  ratePerVideo: number | null;
+  videoSlots: number | null;
   budget: number;
   allocatedCreatorRewards: number;
   verifiedCreatorRewards: number;
@@ -151,6 +160,21 @@ export interface FifoCampaignAllocationSummary {
   remainingRefund: number;
 }
 
+export interface RewardAllocationCampaign {
+  rewardModel?: RewardModel | null;
+  budget?: Prisma.Decimal | number | null;
+  cpm?: Prisma.Decimal | number | null;
+  ratePerVideo?: Prisma.Decimal | number | null;
+  minViews?: number | null;
+  maxViews?: number | null;
+}
+
+export interface SettlementRewardFields {
+  rewardModel: RewardModel;
+  ratePerVideo: number | null;
+  videoSlots: number | null;
+}
+
 export interface AdminModerationCountsDto {
   inReview: number;
   revision: number;
@@ -181,6 +205,9 @@ export interface AdminModerationCampaignCardDto {
   campaignType: CampaignType;
   campaignStatus: CampaignStatus;
   thumbnailUrl: string | null;
+  contentFormat: ContentFormat;
+  rewardModel: RewardModel;
+  ratePerVideo: number | null;
   cpm: number;
   minViews: number;
   maxViews: number;

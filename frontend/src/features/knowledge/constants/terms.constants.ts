@@ -3,7 +3,7 @@ import type { LegalDocumentSection } from '../types';
 /**
  * Last revision date for the Terms of Service.
  */
-export const TERMS_LAST_UPDATED = '7 Desember 2026';
+export const TERMS_LAST_UPDATED = '20 Desember 2026';
 
 /**
  * Structured sections for the Klipday Terms of Service (Syarat & Ketentuan Layanan).
@@ -21,7 +21,7 @@ export const TERMS_SECTIONS: readonly LegalDocumentSection[] = [
         id: 'terms-1-1',
         title: '1.1 Peran Klipday',
         content:
-          'Klipday adalah platform yang mempertemukan Brand dengan Clipper untuk mendistribusikan video pendek di TikTok, Instagram Reels, dan YouTube Shorts. Brand membuat kampanye dan menyetor budget, Clipper membuat dan mengunggah video sesuai brief, dan Klipday menghitung views serta menyalurkan reward berdasarkan tarif CPM kampanye.',
+          'Klipday adalah platform yang mempertemukan Brand dengan Clipper untuk mendistribusikan video pendek di TikTok, Instagram Reels, dan YouTube Shorts. Brand membuat kampanye Clipping atau UGC dan menyetor budget, Clipper membuat dan mengunggah video sesuai brief, dan Klipday menghitung views serta menyalurkan reward berdasarkan tarif CPM atau harga per video yang ditetapkan di kampanye.',
       },
       {
         id: 'terms-1-2',
@@ -77,7 +77,7 @@ export const TERMS_SECTIONS: readonly LegalDocumentSection[] = [
         id: 'terms-3-1',
         title: '3.1 Pengaturan Kampanye',
         content:
-          'Brand menentukan brief, materi, platform, tarif CPM minimal Rp1.000 per 1.000 views, minimal dan maksimal views per Clipper, batas video per Clipper, budget, dan periode kampanye minimal 3 bulan. Budget wajib cukup untuk membayar setidaknya satu Clipper yang mencapai minimal views.',
+          'Brand memilih format kampanye, yaitu Clipping atau UGC, serta cara bayarnya. Kampanye Clipping selalu dibayar per views dan wajib menyertakan materi video, sedangkan kampanye UGC dapat dibayar per views atau per video. Brand juga menentukan brief, platform, batas video per Clipper, dan periode kampanye. Pada kampanye bayar per views, Brand menentukan tarif CPM minimal Rp1.000 per 1.000 views, minimal dan maksimal views per Clipper, dan budget yang wajib cukup untuk membayar setidaknya satu Clipper yang mencapai minimal views, dengan periode kampanye minimal 3 bulan. Pada kampanye bayar per video, Brand menentukan harga per video minimal Rp50.000 dan jumlah video yang dibutuhkan, budget sama dengan harga per video dikalikan jumlah video, dan periode kampanye minimal 14 hari.',
       },
       {
         id: 'terms-3-2',
@@ -95,13 +95,13 @@ export const TERMS_SECTIONS: readonly LegalDocumentSection[] = [
         id: 'terms-3-4',
         title: '3.4 Review Video',
         content:
-          'Brand mereview video yang dikirim Clipper dan dapat menyetujui, meminta revisi, atau menolak. Revisi dapat diminta maksimal 2 kali per video. Hanya video yang disetujui Brand yang dihitung views-nya dan dibayar dari budget kampanye.',
+          'Brand mereview video yang dikirim Clipper dan dapat menyetujui, meminta revisi, atau menolak. Revisi dapat diminta maksimal 2 kali per video. Hanya video yang disetujui Brand yang dibayar dari budget kampanye, berdasarkan views pada kampanye bayar per views atau sebesar harga per video pada kampanye bayar per video.',
       },
       {
         id: 'terms-3-5',
         title: '3.5 Pengembalian Sisa Budget',
         content:
-          'Saat kampanye diselesaikan oleh Admin, sisa budget yang tidak terpakai dikembalikan ke saldo dompet Brand.',
+          'Saat kampanye diselesaikan oleh Admin, sisa budget yang tidak terpakai dikembalikan ke saldo dompet Brand, termasuk budget untuk slot video yang tidak terisi pada kampanye bayar per video.',
       },
       {
         id: 'terms-3-6',
@@ -115,7 +115,7 @@ export const TERMS_SECTIONS: readonly LegalDocumentSection[] = [
     id: 'ketentuan-clipper',
     title: '4. Ketentuan Clipper',
     shortTitle: '4. Ketentuan Clipper',
-    description: 'Cara mengirim video, batas video, review, dan kewajiban menjaga video tetap publik.',
+    description: 'Cara mengirim video, batas video, slot video, review, dan kewajiban menjaga video tetap publik.',
     clauses: [
       {
         id: 'terms-4-1',
@@ -133,7 +133,7 @@ export const TERMS_SECTIONS: readonly LegalDocumentSection[] = [
         id: 'terms-4-3',
         title: '4.3 Batas Video & Antrean Review',
         content:
-          'Brand menentukan batas video per Clipper untuk setiap kampanye, dihitung dari total semua platform. Video yang ditolak tidak dihitung dalam batas tersebut. Setiap Clipper dapat memiliki maksimal 5 video yang menunggu review dalam satu kampanye. Clipper baru tidak dapat bergabung ketika sisa budget kampanye tinggal 10% atau kurang.',
+          'Brand menentukan batas video per Clipper untuk setiap kampanye, dihitung dari total semua platform. Video yang ditolak tidak dihitung dalam batas tersebut. Setiap Clipper dapat memiliki maksimal 5 video yang menunggu review dalam satu kampanye. Pada kampanye bayar per views, Clipper baru tidak dapat bergabung ketika sisa budget kampanye tinggal 10% atau kurang.',
       },
       {
         id: 'terms-4-4',
@@ -141,37 +141,43 @@ export const TERMS_SECTIONS: readonly LegalDocumentSection[] = [
         content:
           'Video yang sudah dikirim dilarang dihapus atau dijadikan privat sampai kampanye selesai. Video yang tidak dapat diakses dibekukan views-nya pada angka terakhir dan dapat didiskualifikasi oleh Admin.',
       },
+      {
+        id: 'terms-4-5',
+        title: '4.5 Slot Video pada Kampanye Bayar per Video',
+        content:
+          'Pada kampanye bayar per video, setiap video yang dikirim memakai satu slot dari jumlah video yang dibayar Brand. Video yang menunggu review, sedang direvisi, atau sudah disetujui tetap memegang slotnya, dan slot terbuka kembali bila video tersebut ditolak atau didiskualifikasi. Clipper baru tidak dapat bergabung dan video baru tidak dapat dikirim selama semua slot terpakai.',
+      },
     ],
   },
   {
     id: 'views-reward',
     title: '5. Views, Reward & Penyelesaian Kampanye',
     shortTitle: '5. Views & Reward',
-    description: 'Pembaruan views, cara menghitung reward, urutan pembayaran budget, dan penyelesaian kampanye.',
+    description: 'Pembaruan views, cara menghitung reward per views dan per video, urutan pembayaran budget, dan penyelesaian kampanye.',
     clauses: [
       {
         id: 'terms-5-1',
         title: '5.1 Pembaruan Views',
         content:
-          'Views video yang disetujui diperbarui sekali sehari pukul 00.00 WIB berdasarkan angka publik di platform media sosial. Angka views yang tercatat tidak pernah turun, sehingga Klipday memakai angka tertinggi yang pernah tercatat.',
+          'Views video yang disetujui diperbarui sekali sehari pukul 00.00 WIB berdasarkan angka publik di platform media sosial, termasuk pada kampanye bayar per video, walaupun views tidak mengubah reward pada kampanye tersebut. Angka views yang tercatat tidak pernah turun, sehingga Klipday memakai angka tertinggi yang pernah tercatat.',
       },
       {
         id: 'terms-5-2',
         title: '5.2 Perhitungan Reward',
         content:
-          'Reward dihitung dari views dikalikan tarif CPM untuk setiap 1.000 views dan dibulatkan ke bawah ke rupiah terdekat. Views seluruh video yang disetujui milik satu Clipper di satu kampanye dijumlahkan, dan minimal serta maksimal views kampanye berlaku untuk jumlah tersebut. Selama jumlah views belum mencapai minimal, Clipper belum menerima reward, dan views di atas batas maksimal tidak dibayar.',
+          'Pada kampanye bayar per video, setiap video yang disetujui Brand dibayar sebesar harga per video yang tertera di kampanye, berapa pun views-nya, tanpa minimal maupun maksimal views. Pada kampanye bayar per views, reward dihitung dari views dikalikan tarif CPM untuk setiap 1.000 views dan dibulatkan ke bawah ke rupiah terdekat. Views seluruh video yang disetujui milik satu Clipper di satu kampanye dijumlahkan, dan minimal serta maksimal views kampanye berlaku untuk jumlah tersebut. Selama jumlah views belum mencapai minimal, Clipper belum menerima reward, dan views di atas batas maksimal tidak dibayar.',
       },
       {
         id: 'terms-5-3',
         title: '5.3 Urutan Pembayaran',
         content:
-          'Budget kampanye dibagikan sesuai urutan pengiriman video, sehingga video yang dikirim lebih dulu dibayar lebih dulu. Perhitungan reward berhenti ketika budget habis atau kampanye mencapai tanggal berakhir.',
+          'Pada kampanye bayar per views, budget kampanye dibagikan sesuai urutan pengiriman video, sehingga video yang dikirim lebih dulu dibayar lebih dulu, dan perhitungan reward berhenti ketika budget habis atau kampanye mencapai tanggal berakhir. Kampanye bayar per video siap diselesaikan ketika semua slot berisi video yang disetujui atau kampanye mencapai tanggal berakhir.',
       },
       {
         id: 'terms-5-4',
         title: '5.4 Penyelesaian Kampanye',
         content:
-          'Reward selama kampanye berjalan bersifat estimasi. Admin menyelesaikan kampanye dengan memeriksa video, mendiskualifikasi video yang melanggar, lalu memasukkan reward final ke saldo dompet Clipper dan mengembalikan sisa budget ke saldo dompet Brand. Diskualifikasi mengeluarkan views video tersebut dari jumlah views Clipper.',
+          'Reward selama kampanye berjalan bersifat estimasi. Admin menyelesaikan kampanye dengan memeriksa video, mendiskualifikasi video yang melanggar, lalu memasukkan reward final ke saldo dompet Clipper dan mengembalikan sisa budget ke saldo dompet Brand. Pada kampanye bayar per views, diskualifikasi mengeluarkan views video tersebut dari jumlah views Clipper. Pada kampanye bayar per video, video yang didiskualifikasi tidak dibayar dan bayaran video lain tidak berubah.',
       },
       {
         id: 'terms-5-5',

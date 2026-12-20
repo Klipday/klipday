@@ -29,7 +29,7 @@ export const CAMPAIGN_WIZARD_STEPS: WizardStepItem[] = [
     slug: 'step-4',
     stepNumber: 4,
     title: 'Hadiah & Anggaran',
-    description: 'CPM, views & alokasi saldo',
+    description: 'Tarif kreator, anggaran & jadwal',
   },
   {
     id: 'review',

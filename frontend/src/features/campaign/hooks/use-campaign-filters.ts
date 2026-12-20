@@ -5,7 +5,7 @@ import type { UseCampaignFiltersResult } from '../types';
 const DEBOUNCE_DELAY_MS = 500;
 
 /**
- * Custom hook managing campaign search keywords, categories, types, and sorting.
+ * Custom hook managing campaign search keywords, categories, types, content format, reward model, and sorting.
  * Encapsulates bidirectional synchronization between local input state and URL search parameters,
  * debounced keystroke handling, and filter reset logic.
  *
@@ -17,6 +17,8 @@ export function UseCampaignFilters(): UseCampaignFiltersResult {
   const urlSearch = searchParams.get('search') ?? '';
   const category = searchParams.get('category') ?? 'ALL';
   const campaignType = searchParams.get('campaignType') ?? 'ALL';
+  const contentFormat = searchParams.get('contentFormat') ?? 'ALL';
+  const rewardModel = searchParams.get('rewardModel') ?? 'ALL';
   const sort = searchParams.get('sort') ?? 'latest';
 
   const [searchTerm, setSearchTerm] = useState(urlSearch);
@@ -80,6 +82,8 @@ export function UseCampaignFilters(): UseCampaignFiltersResult {
     urlSearch ||
     (category && category !== 'ALL') ||
     (campaignType && campaignType !== 'ALL') ||
+    (contentFormat && contentFormat !== 'ALL') ||
+    (rewardModel && rewardModel !== 'ALL') ||
     (sort && sort !== 'latest')
   );
 
@@ -114,6 +118,8 @@ export function UseCampaignFilters(): UseCampaignFiltersResult {
     nextParams.delete('search');
     nextParams.delete('category');
     nextParams.delete('campaignType');
+    nextParams.delete('contentFormat');
+    nextParams.delete('rewardModel');
     nextParams.delete('sort');
     setSearchParams(nextParams, { replace: true });
   }, [searchParams, setSearchParams]);
@@ -156,6 +162,8 @@ export function UseCampaignFilters(): UseCampaignFiltersResult {
     searchTerm,
     category,
     campaignType,
+    contentFormat,
+    rewardModel,
     sort,
     hasActiveFilters,
     HandleSearchChange,

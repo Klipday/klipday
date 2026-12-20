@@ -15,19 +15,20 @@ import { CAMPAIGN_PLATFORM_LABELS, type CampaignPlatformOption } from '../schema
 import type { CampaignDetailHeaderProps } from '../types';
 import {
   CalculateDaysRemaining,
-  FormatCpmDisplay,
   FormatJoinedCount,
   GetCampaignCategoryBadgeLabel,
   GetCampaignStatusBadge,
   GetCampaignTypeBadgeLabel,
+  GetContentFormatLabel,
   IsCampaignClosedForNewJoins,
+  ResolveCampaignRewardRate,
 } from '../utils';
 import { CampaignDetailHeroMedia } from './CampaignDetailHeroMedia';
 
 /**
  * Clean flat header for the campaign detail page.
  * Displays back navigation, optional role-guarded lifecycle status label,
- * brand and type eyebrow, campaign title, tabular CPM rate, cleanly spaced metadata,
+ * brand, format and type eyebrow, campaign title, tabular reward rate, cleanly spaced metadata,
  * creator action controls, and an unobstructed campaign thumbnail.
  *
  * NOTE: Campaign lifecycle status is strictly visible only for BRAND and ADMIN roles.
@@ -46,7 +47,8 @@ export function CampaignDetailHeader({
   const brandName = campaign.brand?.companyName || 'Brand';
   const brandInitial = brandName.charAt(0).toUpperCase();
   const title = campaign.title?.trim() || 'Kampanye Tanpa Judul';
-  const cpmDisplay = FormatCpmDisplay(campaign.cpm);
+  const rewardRate = ResolveCampaignRewardRate(campaign);
+  const formatLabel = GetContentFormatLabel(campaign.contentFormat);
   const typeBadge = GetCampaignTypeBadgeLabel(campaign.campaignType);
   const categoryBadge = GetCampaignCategoryBadgeLabel(campaign.campaignCategory);
   const joinedCountDisplay = FormatJoinedCount(campaign._count?.submissions ?? 0);
@@ -83,7 +85,12 @@ export function CampaignDetailHeader({
     mySubmissionData?.submissions?.some((s) => s.submissionStatus === 'REVISION_REQUESTED') ||
       submissionStatus === 'REVISION_REQUESTED',
   );
-  const isClosedForNewJoins = IsCampaignClosedForNewJoins(campaign.remainingBudgetPercent);
+  const isPerVideo = campaign.rewardModel === 'PER_VIDEO';
+  const isClosedForNewJoins = IsCampaignClosedForNewJoins(campaign);
+  const closedForJoinsMessage = isPerVideo
+    ? 'Semua slot video di kampanye ini sudah terisi, jadi sudah tidak menerima kreator baru.'
+    : 'Budget kampanye ini tinggal sedikit, jadi sudah tidak menerima kreator baru.';
+  const isSlotsFullForCreator = mySubmissionData?.campaignSlots?.remainingSlots === 0;
   const campaignPlatforms = campaign.platforms?.length ? campaign.platforms : ['TIKTOK'];
 
   const HandleJoinClick = async () => {
@@ -128,6 +135,7 @@ export function CampaignDetailHeader({
               {brandInitial}
             </div>
             <span className="truncate">{brandName}</span>
+            <span className="text-muted-foreground/70 shrink-0">{formatLabel}</span>
             <span className="text-muted-foreground/70 shrink-0">{typeBadge}</span>
           </div>
 
@@ -136,12 +144,12 @@ export function CampaignDetailHeader({
             {title}
           </h1>
 
-          {/* Rate / CPM Callout */}
+          {/* Reward Rate Callout */}
           <div className="flex items-baseline gap-1.5">
             <span className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground tabular-nums">
-              {cpmDisplay}
+              {rewardRate.amount}
             </span>
-            <span className="text-xs text-muted-foreground">/ 1K views</span>
+            <span className="text-xs text-muted-foreground">{rewardRate.unit}</span>
           </div>
 
           {/* Cleanly spaced metadata line without bullet points */}
@@ -172,9 +180,7 @@ export function CampaignDetailHeader({
                   <Skeleton className="h-9 w-28 rounded-lg" />
                 </div>
               ) : !isJoined && isClosedForNewJoins ? (
-                <p className="text-xs text-muted-foreground">
-                  Budget kampanye ini tinggal sedikit, jadi sudah tidak menerima kreator baru.
-                </p>
+                <p className="text-xs text-muted-foreground">{closedForJoinsMessage}</p>
               ) : !isJoined ? (
                 <>
                   <Button
@@ -199,6 +205,16 @@ export function CampaignDetailHeader({
                     <VideocameraIcon className="size-3.5" />
                     <span>Kirim Video</span>
                   </Button>
+                </>
+              ) : submittedVideosCount === 0 && !hasRevisionRequested && isSlotsFullForCreator ? (
+                <>
+                  <div className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-muted/50 border border-border/60 text-foreground text-xs font-medium select-none">
+                    <CheckIcon className="size-3.5 text-emerald-500" />
+                    <span>Tergabung</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Semua slot video sudah terisi oleh kreator lain.
+                  </p>
                 </>
               ) : submittedVideosCount === 0 && !hasRevisionRequested ? (
                 <>

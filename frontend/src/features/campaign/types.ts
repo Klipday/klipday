@@ -1,7 +1,7 @@
 import type { ComponentType, ReactNode } from 'react';
 import type { Control } from 'react-hook-form';
 import type { BrandPayoutAccount } from '@/features/brand/types';
-import type { MaterialsFormValues } from './schemas';
+import type { BasicInfoFormValues, ContentFormatOption, MaterialsFormValues, RewardModelOption } from './schemas';
 
 export interface ApiResponse<T> {
   status: string;
@@ -84,6 +84,9 @@ export interface Campaign {
   description?: string | null;
   campaignType?: string;
   campaignCategory?: string;
+  contentFormat?: ContentFormatOption;
+  rewardModel?: RewardModelOption;
+  ratePerVideo?: number | string | null;
   thumbnailUrl?: string | null;
   platforms?: string[];
   maxSubmissions?: number | null;
@@ -95,6 +98,8 @@ export interface Campaign {
   allocatedBudget?: number | null;
   remainingBudget?: number | null;
   remainingBudgetPercent?: number | null;
+  videoSlots?: number | null;
+  remainingSlots?: number | null;
   startDate?: string | null;
   endDate?: string | null;
   status?: string;
@@ -121,6 +126,8 @@ export interface CampaignEditInput {
   description?: string;
   campaignType?: string;
   campaignCategory?: string;
+  contentFormat?: ContentFormatOption;
+  rewardModel?: RewardModelOption;
   thumbnailUrl?: string;
   platforms?: string[];
   maxSubmissions?: number | null;
@@ -132,6 +139,7 @@ export interface CampaignEditInput {
   }>;
   brief?: Record<string, unknown>;
   cpm?: number;
+  ratePerVideo?: number;
   minViews?: number;
   maxViews?: number;
   budget?: number;
@@ -200,6 +208,28 @@ export interface CampaignProjections {
   durationDays: number;
 }
 
+export interface PerVideoProjections {
+  totalBudget: number;
+  videoSlots: number;
+  minCreators: number | null;
+  durationDays: number;
+}
+
+export interface RewardSchemaOptions {
+  allowUnchangedPastStartDate?: boolean;
+  existingStartDate?: string;
+}
+
+export interface CampaignDateFields {
+  startDate: string;
+  endDate: string;
+}
+
+export interface CampaignDateRules extends RewardSchemaOptions {
+  minimumEndDate: string;
+  durationMessage: string;
+}
+
 export interface MissingStepItem {
   stepNumber: number;
   slug: WizardStepSlug;
@@ -236,6 +266,39 @@ export interface CampaignReviewRewardProps {
   campaign: Campaign;
   projections: CampaignProjections;
   onEdit: () => void;
+}
+
+export interface CampaignReviewPerVideoRewardProps {
+  campaign: Campaign;
+  projections: PerVideoProjections;
+  onEdit: () => void;
+}
+
+export interface CampaignOptionCardProps {
+  title: string;
+  description: string;
+  isSelected: boolean;
+  disabled?: boolean;
+  onSelect: () => void;
+}
+
+export interface CampaignFormatFieldsProps {
+  control: Control<BasicInfoFormValues>;
+  disabled?: boolean;
+  isLocked: boolean;
+}
+
+export interface CampaignMaxSubmissionsInputProps {
+  id: string;
+  value: number | null;
+  onChange: (value: number | null) => void;
+  onBlur: () => void;
+  disabled?: boolean;
+}
+
+export interface CampaignBudgetLockedNoticeProps {
+  budget: number;
+  rewardModel: RewardModelOption;
 }
 
 export interface CampaignDanaAmanNoticeProps {
@@ -303,6 +366,11 @@ export interface CampaignEstimateRoiCardProps {
   className?: string;
 }
 
+export interface CampaignPerVideoEstimateCardProps {
+  projections: PerVideoProjections;
+  className?: string;
+}
+
 export interface UseUnsavedChangesGuardOptions {
   isDirty: boolean;
   isSaving?: boolean;
@@ -343,6 +411,9 @@ export interface CampaignCardItem {
   description: string | null;
   campaignType: string;
   campaignCategory: string;
+  contentFormat?: ContentFormatOption;
+  rewardModel?: RewardModelOption;
+  ratePerVideo?: number | string | null;
   thumbnailUrl: string | null;
   platforms: string[];
   maxSubmissions?: number | null;
@@ -354,6 +425,8 @@ export interface CampaignCardItem {
   allocatedBudget?: number | null;
   remainingBudget?: number | null;
   remainingBudgetPercent?: number | null;
+  videoSlots?: number | null;
+  remainingSlots?: number | null;
   startDate?: string | null;
   endDate?: string | null;
   status: string;
@@ -402,6 +475,8 @@ export interface CampaignQueryParams {
   search?: string;
   category?: string;
   campaignType?: string;
+  contentFormat?: string;
+  rewardModel?: string;
   platform?: string;
   campaignStatus?: string;
   sort?: string;
@@ -628,6 +703,8 @@ export interface UseCampaignFiltersResult {
   searchTerm: string;
   category: string;
   campaignType: string;
+  contentFormat: string;
+  rewardModel: string;
   sort: string;
   hasActiveFilters: boolean;
   HandleSearchChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
@@ -733,4 +810,29 @@ export interface CampaignPaymentSenderAssistantProps {
   onSelectAccount: (account: BrandPayoutAccount) => void;
   disabled?: boolean;
   className?: string;
+}
+
+export interface CampaignRewardRateSource {
+  rewardModel?: RewardModelOption | null;
+  cpm?: number | string | null;
+  ratePerVideo?: number | string | null;
+}
+
+export interface CampaignRewardRateDisplay {
+  amount: string;
+  unit: string;
+}
+
+export interface CampaignCapacitySource extends CampaignRewardRateSource {
+  budget?: number | string | null;
+  allocatedBudget?: number | null;
+  remainingBudgetPercent?: number | null;
+  videoSlots?: number | null;
+  remainingSlots?: number | null;
+}
+
+export interface CampaignCapacityDisplay {
+  label: string;
+  valueLabel: string;
+  percent: number;
 }

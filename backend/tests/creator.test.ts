@@ -6,6 +6,7 @@ import {
   PayoutAccountType,
   PayoutStatus,
   Platform,
+  RewardModel,
   Role,
   Status,
   SubmissionStatus,
@@ -20,6 +21,10 @@ import {
   GetCreatorProfile,
   UpdateCreatorProfile,
 } from '../src/features/creator/creator.handlers.js';
+import {
+  ResolveCreatorEstimatedEarnings,
+  ResolveFixedVideoRate,
+} from '../src/features/creator/creator.helper.js';
 import {
   CreateCreatorPayoutAccount,
   CreateCreatorWithdrawal,
@@ -109,7 +114,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
     it('should return 403 if authenticated user is not CREATOR', async () => {
       const req = CreateMockRequest({
-        account: { sub: mockAccountId, email: 'brand@test.com', role: Role.BRAND },
+        account: { sub: mockAccountId, role: Role.BRAND },
       });
       const { res, statusMock, jsonMock } = CreateMockResponse();
       const next = CreateMockNext();
@@ -127,7 +132,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
     it('should return 404 if creator profile does not exist', async () => {
       const req = CreateMockRequest({
-        account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+        account: { sub: mockAccountId, role: Role.CREATOR },
       });
       const { res, statusMock, jsonMock } = CreateMockResponse();
       const next = CreateMockNext();
@@ -147,7 +152,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
     it('should return 200 with formatted creator profile and tiktokAccount', async () => {
       const req = CreateMockRequest({
-        account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+        account: { sub: mockAccountId, role: Role.CREATOR },
       });
       const { res, statusMock, jsonMock } = CreateMockResponse();
       const next = CreateMockNext();
@@ -179,7 +184,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
   describe('UpdateCreatorProfile Handler', () => {
     it('should reject underage birthdate with 400', async () => {
       const req = CreateMockRequest({
-        account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+        account: { sub: mockAccountId, role: Role.CREATOR },
         body: {
           // A date within the last 10 years (clearly under 18)
           dateOfBirth: '2018-01-01',
@@ -209,7 +214,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
       const eighteenToday = `${currentYear - 18}-${currentMonth}-${currentDay}`;
 
       const req = CreateMockRequest({
-        account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+        account: { sub: mockAccountId, role: Role.CREATOR },
         body: {
           dateOfBirth: eighteenToday,
         },
@@ -235,7 +240,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
     it('should reject future birthdate with 400 and FUTURE_DATE_NOT_ALLOWED', async () => {
       const req = CreateMockRequest({
-        account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+        account: { sub: mockAccountId, role: Role.CREATOR },
         body: {
           dateOfBirth: '2099-01-01',
         },
@@ -258,7 +263,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
     it('should reject invalid date string format with 400 and INVALID_DATE_OF_BIRTH', async () => {
       const req = CreateMockRequest({
-        account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+        account: { sub: mockAccountId, role: Role.CREATOR },
         body: {
           dateOfBirth: 'not-a-valid-date',
         },
@@ -281,7 +286,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
     it('should reject more than 3 content categories with 400', async () => {
       const req = CreateMockRequest({
-        account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+        account: { sub: mockAccountId, role: Role.CREATOR },
         body: {
           contentCategories: [
             Category.GAMING,
@@ -309,7 +314,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
     it('should reject duplicate content categories with 400', async () => {
       const req = CreateMockRequest({
-        account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+        account: { sub: mockAccountId, role: Role.CREATOR },
         body: {
           contentCategories: [Category.GAMING, Category.GAMING],
         },
@@ -334,7 +339,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
       for (const invalidPhone of invalidPhones) {
         const req = CreateMockRequest({
-          account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+          account: { sub: mockAccountId, role: Role.CREATOR },
           body: {
             phoneNumber: invalidPhone,
           },
@@ -361,7 +366,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
       for (const validPhone of validPhones) {
         const req = CreateMockRequest({
-          account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+          account: { sub: mockAccountId, role: Role.CREATOR },
           body: {
             phoneNumber: validPhone,
           },
@@ -394,7 +399,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
       for (const clearVal of clearValues) {
         const req = CreateMockRequest({
-          account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+          account: { sub: mockAccountId, role: Role.CREATOR },
           body: {
             phoneNumber: clearVal,
           },
@@ -424,7 +429,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
     it('should successfully update creator profile and return 200', async () => {
       const req = CreateMockRequest({
-        account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+        account: { sub: mockAccountId, role: Role.CREATOR },
         body: {
           fullName: 'Rina Putri Permata',
           dateOfBirth: '1998-12-25',
@@ -481,7 +486,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
     it('GetCreatorPayoutAccounts should return 200 with list of accounts', async () => {
       const req = CreateMockRequest({
-        account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+        account: { sub: mockAccountId, role: Role.CREATOR },
       });
       const { res, statusMock, jsonMock } = CreateMockResponse();
       const next = CreateMockNext();
@@ -509,7 +514,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
     it('CreateCreatorPayoutAccount should return 409 if duplicate account number exists', async () => {
       const req = CreateMockRequest({
       ...MOCK_API_ORIGIN_REQUEST,
-        account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+        account: { sub: mockAccountId, role: Role.CREATOR },
         body: {
           accountType: PayoutAccountType.BANK_TRANSFER,
           provider: 'BCA',
@@ -540,7 +545,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
     it('CreateCreatorPayoutAccount should return 201 when registering a valid bank account', async () => {
       const req = CreateMockRequest({
       ...MOCK_API_ORIGIN_REQUEST,
-        account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+        account: { sub: mockAccountId, role: Role.CREATOR },
         body: {
           accountType: PayoutAccountType.BANK_TRANSFER,
           provider: 'BCA',
@@ -578,8 +583,8 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
       const txMock = {
         brandPayoutAccount: {
-          updateMany: jest.fn().mockResolvedValue({ count: 0 } as any),
-          create: jest.fn().mockResolvedValue(createdAccountMock as any),
+          updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 0 }),
+          create: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue(createdAccountMock),
         },
       };
 
@@ -606,7 +611,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
     it('CreateCreatorPayoutAccount should return 201 when registering a valid e-wallet account (DANA)', async () => {
       const req = CreateMockRequest({
       ...MOCK_API_ORIGIN_REQUEST,
-        account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+        account: { sub: mockAccountId, role: Role.CREATOR },
         body: {
           accountType: PayoutAccountType.E_WALLET,
           provider: 'DANA',
@@ -644,7 +649,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
       const txMock = {
         brandPayoutAccount: {
-          create: jest.fn().mockResolvedValue(createdDanaMock as any),
+          create: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue(createdDanaMock),
         },
       };
 
@@ -671,7 +676,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
     it('SetPrimaryCreatorPayoutAccount should return 400 if target account is not VERIFIED', async () => {
       const targetAccountId = '11111111-1111-4111-8111-111111111112';
       const req = CreateMockRequest({
-        account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+        account: { sub: mockAccountId, role: Role.CREATOR },
         params: { id: targetAccountId },
       });
       const { res, statusMock, jsonMock } = CreateMockResponse();
@@ -698,7 +703,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
     it('DeleteCreatorPayoutAccount should return 400 if account is bound to a pending withdrawal', async () => {
       const targetAccountId = '11111111-1111-4111-8111-111111111111';
       const req = CreateMockRequest({
-        account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+        account: { sub: mockAccountId, role: Role.CREATOR },
         params: { id: targetAccountId },
       });
       const { res, statusMock, jsonMock } = CreateMockResponse();
@@ -725,7 +730,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
     it('DeleteCreatorPayoutAccount should promote remaining VERIFIED account to primary when primary is deleted', async () => {
       const targetAccountId = '11111111-1111-4111-8111-111111111111';
       const req = CreateMockRequest({
-        account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+        account: { sub: mockAccountId, role: Role.CREATOR },
         params: { id: targetAccountId },
       });
       const { res, statusMock, jsonMock } = CreateMockResponse();
@@ -742,8 +747,8 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
       jest.spyOn(prisma.brandPayoutAccount, 'findFirst').mockResolvedValue(mockPayoutAccount as any);
       jest.spyOn(prisma.payoutRequest, 'findFirst').mockResolvedValue(null);
 
-      const updateSpy = jest.fn().mockResolvedValue({} as any);
-      const findFirstSpy = jest.fn().mockResolvedValue(remainingVerifiedAccount as any);
+      const updateSpy = jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({});
+      const findFirstSpy = jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue(remainingVerifiedAccount);
 
       jest.spyOn(prisma, '$transaction').mockImplementation(async (callback: any) => {
         return callback({
@@ -774,7 +779,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
     it('UploadCreatorPayoutProof should reject unsupported mime type with 400', async () => {
       const req = CreateMockRequest({
-        account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+        account: { sub: mockAccountId, role: Role.CREATOR },
         headers: {
           'content-type': 'application/pdf',
           'content-length': '1024',
@@ -816,7 +821,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
     it('returns 403 if authenticated user is BRAND', async () => {
       const req = CreateMockRequest({
-        account: { sub: mockAccountId, email: 'brand@test.com', role: Role.BRAND },
+        account: { sub: mockAccountId, role: Role.BRAND },
       });
       const { res, statusMock, jsonMock } = CreateMockResponse();
       const next = CreateMockNext();
@@ -834,7 +839,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
     it('returns 404 if creator profile does not exist', async () => {
       const req = CreateMockRequest({
-        account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+        account: { sub: mockAccountId, role: Role.CREATOR },
       });
       const { res, statusMock, jsonMock } = CreateMockResponse();
       const next = CreateMockNext();
@@ -854,7 +859,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
     it('returns 200 with complete metrics, recentSubmissions (REVISION_REQUESTED prioritized), joinedCampaigns, and topClips (Day 100)', async () => {
       const req = CreateMockRequest({
-        account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+        account: { sub: mockAccountId, role: Role.CREATOR },
       });
       const { res, statusMock, jsonMock } = CreateMockResponse();
       const next = CreateMockNext();
@@ -1061,7 +1066,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
     it('returns 200 with zero state when creator has no submissions and no wallet (Day 0)', async () => {
       const req = CreateMockRequest({
-        account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+        account: { sub: mockAccountId, role: Role.CREATOR },
       });
       const { res, statusMock, jsonMock } = CreateMockResponse();
       const next = CreateMockNext();
@@ -1125,7 +1130,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
     it('returns 200 with hasAnySubmissions=true when creator has joined an active campaign (JOINED) and has not submitted any video yet, and enforces REJECTED=0 and maxViews cap', async () => {
       const req = CreateMockRequest({
-        account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+        account: { sub: mockAccountId, role: Role.CREATOR },
       });
       const { res, statusMock, jsonMock } = CreateMockResponse();
       const next = CreateMockNext();
@@ -1270,7 +1275,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
     it('forwards unexpected error to next()', async () => {
       const req = CreateMockRequest({
-        account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+        account: { sub: mockAccountId, role: Role.CREATOR },
       });
       const { res } = CreateMockResponse();
       const next = CreateMockNext();
@@ -1310,7 +1315,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
       it('returns 403 when role is not CREATOR', async () => {
         const req = CreateMockRequest({
-          account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.BRAND },
+          account: { sub: mockAccountId, role: Role.BRAND },
         });
         const { res } = CreateMockResponse();
         const next = CreateMockNext();
@@ -1322,7 +1327,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
       it('returns 404 when wallet is not found', async () => {
         const req = CreateMockRequest({
-          account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+          account: { sub: mockAccountId, role: Role.CREATOR },
         });
         const { res } = CreateMockResponse();
         const next = CreateMockNext();
@@ -1342,7 +1347,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
       it('returns active balance and aggregated metrics on success', async () => {
         const req = CreateMockRequest({
-          account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+          account: { sub: mockAccountId, role: Role.CREATOR },
         });
         const { res } = CreateMockResponse();
         const next = CreateMockNext();
@@ -1378,7 +1383,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
     describe('GetCreatorTransactions', () => {
       it('returns 404 when wallet is not found', async () => {
         const req = CreateMockRequest({
-          account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+          account: { sub: mockAccountId, role: Role.CREATOR },
           query: { page: '1', limit: '10', type: 'ALL' },
         });
         const { res } = CreateMockResponse();
@@ -1399,7 +1404,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
       it('returns paginated transactions with campaign & submission relations', async () => {
         const req = CreateMockRequest({
-          account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+          account: { sub: mockAccountId, role: Role.CREATOR },
           query: { page: '1', limit: '10', type: 'ALL' },
         });
         const { res } = CreateMockResponse();
@@ -1420,7 +1425,13 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
             createdAt: new Date('2026-03-01'),
             campaignId: 'camp-1',
             submissionId: 'sub-1',
-            campaign: { id: 'camp-1', title: 'Skincare Campaign', cpm: new Prisma.Decimal(20000) },
+            campaign: {
+              id: 'camp-1',
+              title: 'Skincare Campaign',
+              cpm: new Prisma.Decimal(20000),
+              rewardModel: RewardModel.CPM,
+              ratePerVideo: null,
+            },
             submission: { id: 'sub-1', liveVideoUrl: 'https://tiktok.com/@rina/video/1', verifiedViews: 12500 },
           } as any,
         ]);
@@ -1439,6 +1450,8 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
                   amount: 250000,
                   campaignTitle: 'Skincare Campaign',
                   cpmRate: 20000,
+                  rewardModel: RewardModel.CPM,
+                  ratePerVideo: null,
                   verifiedViews: 12500,
                 }),
               ],
@@ -1449,6 +1462,59 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
                 totalPages: 1,
               },
             },
+          }),
+        );
+      });
+
+      it('returns the per-video price and reward model on per-video earning rows', async () => {
+        const req = CreateMockRequest({
+          account: { sub: mockAccountId, role: Role.CREATOR },
+          query: { page: '1', limit: '10', type: 'CAMPAIGN_EARNING' },
+        });
+        const { res } = CreateMockResponse();
+        const next = CreateMockNext();
+
+        jest.spyOn(prisma.wallet, 'findFirst').mockResolvedValue(mockWallet as any);
+        jest.spyOn(prisma.walletTransaction, 'count').mockResolvedValue(1);
+        jest.spyOn(prisma.walletTransaction, 'findMany').mockResolvedValue([
+          {
+            id: 'txn-2',
+            referenceCode: 'TXN-ABC-5678',
+            type: WalletTransactionType.CAMPAIGN_EARNING,
+            amount: new Prisma.Decimal(100000),
+            balanceBefore: new Prisma.Decimal(0),
+            balanceAfter: new Prisma.Decimal(100000),
+            description: 'Perolehan saldo video',
+            transactionDate: new Date('2026-12-01'),
+            createdAt: new Date('2026-12-01'),
+            campaignId: 'camp-2',
+            submissionId: 'sub-2',
+            campaign: {
+              id: 'camp-2',
+              title: 'UGC Review Produk',
+              cpm: null,
+              rewardModel: RewardModel.PER_VIDEO,
+              ratePerVideo: new Prisma.Decimal(100000),
+            },
+            submission: { id: 'sub-2', liveVideoUrl: 'https://tiktok.com/@rina/video/2', verifiedViews: 800 },
+          } as any,
+        ]);
+
+        await GetCreatorTransactions(req, res, next);
+
+        expect(res.status).toHaveBeenCalledWith(200);
+        expect(res.json).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              transactions: [
+                expect.objectContaining({
+                  id: 'txn-2',
+                  cpmRate: null,
+                  rewardModel: RewardModel.PER_VIDEO,
+                  ratePerVideo: 100000,
+                }),
+              ],
+            }),
           }),
         );
       });
@@ -1468,7 +1534,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
       it('rejects withdrawal if amount is below minimum Rp50,000', async () => {
         const req = CreateMockRequest({
-          account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+          account: { sub: mockAccountId, role: Role.CREATOR },
           body: { amount: 20000, payoutAccountId: validPayoutAccountId },
         });
         const { res } = CreateMockResponse();
@@ -1481,7 +1547,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
       it('rejects withdrawal if balance is insufficient', async () => {
         const req = CreateMockRequest({
-          account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+          account: { sub: mockAccountId, role: Role.CREATOR },
           body: { amount: 600000, payoutAccountId: validPayoutAccountId },
         });
         const { res } = CreateMockResponse();
@@ -1501,7 +1567,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
       it('rejects withdrawal if payout account is not verified', async () => {
         const req = CreateMockRequest({
-          account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+          account: { sub: mockAccountId, role: Role.CREATOR },
           body: { amount: 100000, payoutAccountId: validPayoutAccountId },
         });
         const { res } = CreateMockResponse();
@@ -1525,7 +1591,7 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
 
       it('successfully processes withdrawal and creates payout request record', async () => {
         const req = CreateMockRequest({
-          account: { sub: mockAccountId, email: 'rina@klipday.com', role: Role.CREATOR },
+          account: { sub: mockAccountId, role: Role.CREATOR },
           body: { amount: 100000, payoutAccountId: validPayoutAccountId },
         });
         const { res } = CreateMockResponse();
@@ -1556,10 +1622,10 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
         jest.spyOn(prisma, '$transaction').mockImplementation(async (callback: any) => {
           const tx = {
             wallet: {
-              updateMany: jest.fn<any>().mockResolvedValue({ count: 1 }),
+              updateMany: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue({ count: 1 }),
             },
             payoutRequest: {
-              create: jest.fn<any>().mockResolvedValue(mockCreatedPayout),
+              create: jest.fn<(args?: unknown) => Promise<unknown>>().mockResolvedValue(mockCreatedPayout),
             },
           };
           return callback(tx);
@@ -1581,6 +1647,21 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
       });
     });
   });
+
+  describe('Per-video earnings estimates', () => {
+    it('resolves a fixed rate only for per-video campaigns', () => {
+      expect(ResolveFixedVideoRate(RewardModel.PER_VIDEO, new Prisma.Decimal(150000))).toBe(150000);
+      expect(ResolveFixedVideoRate(RewardModel.CPM, null)).toBeNull();
+    });
+
+    it('shows the fixed price for a video in review and the stored payout once approved', () => {
+      const pendingEstimate = ResolveCreatorEstimatedEarnings(SubmissionStatus.PENDING_REVIEW, 0, 50000, 0, 0, 150000);
+      const approvedEstimate = ResolveCreatorEstimatedEarnings(SubmissionStatus.APPROVED, 150000, 50000, 0, 0, 150000);
+      const rejectedEstimate = ResolveCreatorEstimatedEarnings(SubmissionStatus.REJECTED, 0, 50000, 0, 0, 150000);
+
+      expect(pendingEstimate).toBe(150000);
+      expect(approvedEstimate).toBe(150000);
+      expect(rejectedEstimate).toBe(0);
+    });
+  });
 });
-
-

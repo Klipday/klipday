@@ -1,6 +1,7 @@
 import { CAMPAIGN_WIZARD_STEPS, GetWizardStepPath } from '../config/wizard-steps';
-import { MIN_CPM_VALUE } from '../schemas';
+import { MIN_CPM_VALUE, MIN_RATE_PER_VIDEO } from '../schemas';
 import type { Campaign, WizardStepSlug } from '../types';
+import { ResolvePerVideoSlotCount } from './campaign-per-video-reward';
 
 /**
  * Checks whether Step 1 (Informasi Dasar) has all mandatory fields filled.
@@ -28,16 +29,18 @@ export function IsStep1Complete(campaign?: Partial<Campaign> | null): boolean {
 
 /**
  * Checks whether Step 2 (Materi & Aset) has all mandatory fields filled.
- * Requires at least one active material with valid name, type, and url.
+ * Clipping campaigns need at least one active material; UGC materials are optional.
+ * Every material that is present must have a valid name, type, and url.
  *
  * @param campaign - The campaign entity to evaluate.
- * @returns True if at least one valid active material exists, false otherwise.
+ * @returns True if the materials meet the campaign's requirement, false otherwise.
  */
 export function IsStep2Complete(campaign?: Partial<Campaign> | null): boolean {
   if (!campaign) return false;
 
   const activeMaterials = campaign.materials?.filter((material) => material.status !== 'DELETED') ?? [];
-  if (activeMaterials.length === 0) return false;
+  const isMaterialsOptional = campaign.contentFormat === 'UGC';
+  if (activeMaterials.length === 0) return isMaterialsOptional;
 
   const allMaterialsValid = activeMaterials.every((material) => {
     const hasName = Boolean(material.name && material.name.trim() !== '');
@@ -69,8 +72,36 @@ export function IsStep3Complete(campaign?: Partial<Campaign> | null): boolean {
 }
 
 /**
- * Checks whether Step 4 (Hadiah & Anggaran) has all mandatory fields filled.
- * Requires CPM >= Rp 1.000, positive budget (>= CPM), valid min/max views, and valid date range.
+ * Checks whether the reward fields of Step 4 are valid for the campaign's reward model.
+ * CPM campaigns need CPM >= Rp 1.000, a budget of at least one CPM, and a valid view range.
+ * Per-video campaigns need a price of at least Rp 50.000 and a budget that splits into whole slots.
+ *
+ * @param campaign - The campaign entity to evaluate.
+ * @returns True if the reward fields are valid, false otherwise.
+ */
+function IsStep4RewardComplete(campaign: Partial<Campaign>): boolean {
+  const budgetNum = campaign.budget != null ? Number(campaign.budget) : 0;
+
+  if (campaign.rewardModel === 'PER_VIDEO') {
+    const rateNum = campaign.ratePerVideo != null ? Number(campaign.ratePerVideo) : 0;
+    const hasRate = rateNum >= MIN_RATE_PER_VIDEO;
+    const hasWholeSlots = ResolvePerVideoSlotCount(budgetNum, rateNum) !== null;
+    return hasRate && hasWholeSlots;
+  }
+
+  const cpmNum = campaign.cpm != null ? Number(campaign.cpm) : 0;
+  const minViewsNum = campaign.minViews != null ? Number(campaign.minViews) : 0;
+  const maxViewsNum = campaign.maxViews != null ? Number(campaign.maxViews) : 0;
+
+  const hasCpm = cpmNum >= MIN_CPM_VALUE;
+  const hasBudget = budgetNum > 0 && budgetNum >= cpmNum;
+  const hasViews = minViewsNum > 0 && maxViewsNum >= minViewsNum;
+  return hasCpm && hasBudget && hasViews;
+}
+
+/**
+ * Checks whether Step 4 (Hadiah & Anggaran) has all mandatory fields filled:
+ * valid reward fields for the campaign's reward model and a valid date range.
  *
  * @param campaign - The campaign entity to evaluate.
  * @returns True if all reward and budget fields are valid, false otherwise.
@@ -78,14 +109,7 @@ export function IsStep3Complete(campaign?: Partial<Campaign> | null): boolean {
 export function IsStep4Complete(campaign?: Partial<Campaign> | null): boolean {
   if (!campaign) return false;
 
-  const cpmNum = campaign.cpm != null ? Number(campaign.cpm) : 0;
-  const budgetNum = campaign.budget != null ? Number(campaign.budget) : 0;
-  const minViewsNum = campaign.minViews != null ? Number(campaign.minViews) : 0;
-  const maxViewsNum = campaign.maxViews != null ? Number(campaign.maxViews) : 0;
-
-  const hasCpm = cpmNum >= MIN_CPM_VALUE;
-  const hasBudget = budgetNum > 0 && budgetNum >= cpmNum;
-  const hasViews = minViewsNum > 0 && maxViewsNum >= minViewsNum;
+  const hasReward = IsStep4RewardComplete(campaign);
   const hasDates = Boolean(campaign.startDate && campaign.endDate);
 
   let hasValidDateOrder = false;
@@ -95,7 +119,7 @@ export function IsStep4Complete(campaign?: Partial<Campaign> | null): boolean {
     hasValidDateOrder = !isNaN(start) && !isNaN(end) && end > start;
   }
 
-  const isComplete = hasCpm && hasBudget && hasViews && hasDates && hasValidDateOrder;
+  const isComplete = hasReward && hasDates && hasValidDateOrder;
   return isComplete;
 }
 

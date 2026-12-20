@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { CampaignDateFields, CampaignDateRules, RewardSchemaOptions } from '../types';
 import { GetMinimumCampaignEndDate, MIN_CAMPAIGN_DURATION_MONTHS } from '../utils/campaign-detail';
 
 const CPM_VIEW_DIVISOR = 1000;
@@ -10,7 +11,7 @@ export const MAX_SUBMISSIONS_LIMIT = 50;
  *
  * @returns Today's WIB YYYY-MM-DD string.
  */
-function GetJakartaTodayDateString(): string {
+export function GetJakartaTodayDateString(): string {
   const formatted = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Jakarta',
     year: 'numeric',
@@ -34,7 +35,7 @@ const maxViewsField = z
   .int('Batas penayangan maksimum harus berupa bilangan bulat.')
   .positive('Batas penayangan maksimum harus lebih besar dari 0.');
 
-const maxSubmissionsField = z
+export const maxSubmissionsField = z
   .number({ error: 'Batas video per kreator wajib diisi angka.' })
   .int('Batas video per kreator harus berupa bilangan bulat.')
   .min(1, 'Minimal 1 video per kreator.')
@@ -43,9 +44,62 @@ const maxSubmissionsField = z
 
 const budgetField = z.number({ error: 'Total anggaran wajib diisi angka.' }).positive('Total anggaran harus lebih besar dari Rp 0.');
 
-const startDateField = z.string().trim().min(1, 'Tanggal mulai kampanye wajib diisi.');
+export const startDateField = z.string().trim().min(1, 'Tanggal mulai kampanye wajib diisi.');
 
-const endDateField = z.string().trim().min(1, 'Tanggal berakhir kampanye wajib diisi.');
+export const endDateField = z.string().trim().min(1, 'Tanggal berakhir kampanye wajib diisi.');
+
+/**
+ * Adds the campaign schedule issues shared by both Step 4 forms: the start date cannot be in the past
+ * (except an unchanged start date on a paid revision), the end date must follow the start date by the
+ * reward model's minimum period, and the end date must lie in the future.
+ *
+ * @param dates - The start and end dates in `YYYY-MM-DD` form.
+ * @param ctx - Zod refinement context to report issues on.
+ * @param rules - Paid revision allowance plus the minimum end date and its message.
+ */
+export function AddCampaignDateIssues(
+  dates: CampaignDateFields,
+  ctx: z.RefinementCtx,
+  rules: CampaignDateRules,
+): void {
+  const todayWib = GetJakartaTodayDateString();
+  const isUnchangedPaidRevisionStart =
+    Boolean(rules.allowUnchangedPastStartDate) &&
+    Boolean(rules.existingStartDate) &&
+    dates.startDate === rules.existingStartDate;
+
+  if (dates.startDate && !isUnchangedPaidRevisionStart && dates.startDate < todayWib) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Tanggal mulai tidak boleh lebih awal dari hari ini.',
+      path: ['startDate'],
+    });
+  }
+
+  if (dates.startDate && dates.endDate && dates.endDate <= dates.startDate) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Tanggal berakhir harus lebih lambat dari tanggal mulai.',
+      path: ['endDate'],
+    });
+  }
+
+  if (dates.startDate && dates.endDate && rules.minimumEndDate && dates.endDate < rules.minimumEndDate) {
+    ctx.addIssue({
+      code: 'custom',
+      message: rules.durationMessage,
+      path: ['endDate'],
+    });
+  }
+
+  if (dates.endDate && dates.endDate <= todayWib) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Tanggal berakhir kampanye harus lebih lambat dari hari ini.',
+      path: ['endDate'],
+    });
+  }
+}
 
 /**
  * Builds the validation schema for Step 4 (Hadiah & Anggaran),
@@ -54,10 +108,7 @@ const endDateField = z.string().trim().min(1, 'Tanggal berakhir kampanye wajib d
  * @param options - Optional locks for paid revision campaigns.
  * @returns Configured Zod schema enforcing pricing ratios, minimum payout coverage, and WIB dates.
  */
-export function CreateRewardSchema(options?: {
-  allowUnchangedPastStartDate?: boolean;
-  existingStartDate?: string;
-}) {
+export function CreateRewardSchema(options?: RewardSchemaOptions) {
   return z
     .object({
       cpm: cpmField,
@@ -86,56 +137,15 @@ export function CreateRewardSchema(options?: {
         path: ['budget'],
       }
     )
-    .refine(
-      (data) => {
-        if (!data.startDate) return true;
-        if (
-          options?.allowUnchangedPastStartDate &&
-          options.existingStartDate &&
-          data.startDate === options.existingStartDate
-        ) {
-          return true;
-        }
-        const todayWib = GetJakartaTodayDateString();
-        return data.startDate >= todayWib;
-      },
-      {
-        message: 'Tanggal mulai tidak boleh lebih awal dari hari ini.',
-        path: ['startDate'],
-      }
-    )
-    .refine(
-      (data) => {
-        if (!data.startDate || !data.endDate) return true;
-        return data.endDate > data.startDate;
-      },
-      {
-        message: 'Tanggal berakhir harus lebih lambat dari tanggal mulai.',
-        path: ['endDate'],
-      }
-    )
-    .refine(
-      (data) => {
-        if (!data.startDate || !data.endDate) return true;
-        const minimumEndDate = GetMinimumCampaignEndDate(data.startDate);
-        return !minimumEndDate || data.endDate >= minimumEndDate;
-      },
-      {
-        message: `Periode kampanye minimal ${MIN_CAMPAIGN_DURATION_MONTHS} bulan. Tanggal berakhir paling cepat ${MIN_CAMPAIGN_DURATION_MONTHS} bulan setelah tanggal mulai.`,
-        path: ['endDate'],
-      }
-    )
-    .refine(
-      (data) => {
-        if (!data.endDate) return true;
-        const todayWib = GetJakartaTodayDateString();
-        return data.endDate > todayWib;
-      },
-      {
-        message: 'Tanggal berakhir kampanye harus lebih lambat dari hari ini.',
-        path: ['endDate'],
-      }
-    );
+    .superRefine((data, ctx) => {
+      const minimumEndDate = GetMinimumCampaignEndDate(data.startDate, 'CPM');
+      AddCampaignDateIssues(data, ctx, {
+        allowUnchangedPastStartDate: options?.allowUnchangedPastStartDate,
+        existingStartDate: options?.existingStartDate,
+        minimumEndDate,
+        durationMessage: `Periode kampanye minimal ${MIN_CAMPAIGN_DURATION_MONTHS} bulan. Tanggal berakhir paling cepat ${MIN_CAMPAIGN_DURATION_MONTHS} bulan setelah tanggal mulai.`,
+      });
+    });
 }
 
 /**

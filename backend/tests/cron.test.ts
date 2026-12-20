@@ -4,6 +4,7 @@ import {
   CampaignStatus,
   CronSyncStatus,
   CronTriggerSource,
+  RewardModel,
   Role,
   Status,
   SubmissionStatus,
@@ -12,7 +13,10 @@ import {
   CalculateMinimumRequiredBudget,
   CalculateTargetReward,
   ComputeCampaignFifoAllocations,
+  ComputeCampaignRewardAllocations,
+  ComputeCampaignRewardTargets,
   ComputeCreatorPooledTargets,
+  ResolveSettlementRewardFields,
 } from '../src/features/admin/admin.helper.js';
 import {
   CAMPAIGN_SYNC_DECISION,
@@ -229,6 +233,85 @@ describe('Daily Automated Metrics & Escrow Calculation Cron Engine', () => {
     });
   });
 
+  describe('1b. Reward Allocation by Reward Model', () => {
+    const perVideoCampaign = {
+      rewardModel: RewardModel.PER_VIDEO,
+      budget: new Prisma.Decimal(300_000),
+      ratePerVideo: new Prisma.Decimal(100_000),
+      cpm: null,
+      minViews: null,
+      maxViews: null,
+    };
+
+    it('pays the fixed price per approved video whatever its views', () => {
+      const submissions = [
+        { id: 'a', creatorId: 'c-1', verifiedViews: 0 },
+        { id: 'b', creatorId: 'c-2', verifiedViews: 250_000 },
+      ];
+
+      const targets = ComputeCampaignRewardTargets(perVideoCampaign, submissions);
+
+      expect(targets.get('a')).toBe(100_000);
+      expect(targets.get('b')).toBe(100_000);
+    });
+
+    it('keeps approved per-video earnings and refunds the unused slots', () => {
+      const submissions = [
+        { id: 'a', creatorId: 'c-1', verifiedViews: 120, currentEarnings: 100_000 },
+        { id: 'b', creatorId: 'c-2', verifiedViews: 0, currentEarnings: 100_000 },
+      ];
+
+      const result = ComputeCampaignRewardAllocations(perVideoCampaign, submissions);
+
+      expect(result.allocations.map((item) => item.allocatedEarnings)).toEqual([100_000, 100_000]);
+      expect(result.totalAllocated).toBe(200_000);
+      expect(result.remainingRefund).toBe(100_000);
+      expect(result.totalAllocated + result.remainingRefund).toBe(300_000);
+    });
+
+    it('fills an approved per-video row that lost its payout while escrow remains', () => {
+      const submissions = [{ id: 'a', creatorId: 'c-1', verifiedViews: 0, currentEarnings: 0 }];
+
+      const result = ComputeCampaignRewardAllocations(perVideoCampaign, submissions);
+
+      expect(result.allocations[0]?.allocatedEarnings).toBe(100_000);
+      expect(result.remainingRefund).toBe(200_000);
+    });
+
+    it('matches the pooled CPM allocation for CPM campaigns', () => {
+      const submissions = [
+        { id: 'a', creatorId: 'c-1', verifiedViews: 6000, currentEarnings: 0 },
+        { id: 'b', creatorId: 'c-1', verifiedViews: 5000, currentEarnings: 0 },
+      ];
+      const cpmCampaign = {
+        rewardModel: RewardModel.CPM,
+        budget: new Prisma.Decimal(100_000),
+        cpm: new Prisma.Decimal(1000),
+        minViews: 10_000,
+        maxViews: 0,
+        ratePerVideo: null,
+      };
+
+      const unified = ComputeCampaignRewardAllocations(cpmCampaign, submissions);
+      const legacy = ComputeCampaignFifoAllocations(100_000, 10_000, 0, 1000, submissions);
+
+      expect(unified).toEqual(legacy);
+    });
+
+    it('resolves settlement reward fields with slot count for per-video and nulls for CPM', () => {
+      expect(ResolveSettlementRewardFields(perVideoCampaign)).toEqual({
+        rewardModel: RewardModel.PER_VIDEO,
+        ratePerVideo: 100_000,
+        videoSlots: 3,
+      });
+      expect(ResolveSettlementRewardFields({ budget: new Prisma.Decimal(50_000), cpm: new Prisma.Decimal(1000) })).toEqual({
+        rewardModel: RewardModel.CPM,
+        ratePerVideo: null,
+        videoSlots: null,
+      });
+    });
+  });
+
   describe('2. Campaign Sync Eligibility & Lifecycle Freezing', () => {
     it('evaluates active running campaign as eligible for sync', () => {
       const evaluation = EvaluateCampaignSyncEligibility({
@@ -417,7 +500,7 @@ describe('Daily Automated Metrics & Escrow Calculation Cron Engine', () => {
 
     it('blocks non-admin roles on GET /admin/cron/status (403)', async () => {
       const req = CreateMockRequest({
-        account: { sub: 'creator-acc', email: 'creator@klipday.com', role: Role.CREATOR },
+        account: { sub: 'creator-acc', role: Role.CREATOR },
       });
       const { res, statusMock, jsonMock } = CreateMockResponse();
       const next = CreateMockNext();
@@ -435,7 +518,7 @@ describe('Daily Automated Metrics & Escrow Calculation Cron Engine', () => {
       const findManyMock = jest.spyOn(prisma.cronSyncRun, 'findMany').mockResolvedValue([]);
 
       const req = CreateMockRequest({
-        account: { sub: 'admin-acc', email: 'admin@klipday.com', role: Role.ADMIN },
+        account: { sub: 'admin-acc', role: Role.ADMIN },
       });
       const { res, statusMock, jsonMock } = CreateMockResponse();
       const next = CreateMockNext();
@@ -462,7 +545,7 @@ describe('Daily Automated Metrics & Escrow Calculation Cron Engine', () => {
       const findFirstMock = jest.spyOn(prisma.campaign, 'findFirst').mockResolvedValue(null);
 
       const req = CreateMockRequest({
-        account: { sub: 'admin-acc', email: 'admin@klipday.com', role: Role.ADMIN },
+        account: { sub: 'admin-acc', role: Role.ADMIN },
         body: { campaignId: 'c9f0c2e6-7a1b-4f5d-9b8a-3e2c1d0f5e6a' },
       });
       const { res, statusMock, jsonMock } = CreateMockResponse();
@@ -539,7 +622,7 @@ describe('Daily Automated Metrics & Escrow Calculation Cron Engine', () => {
         .mockResolvedValue({ _sum: { earnings: new Prisma.Decimal(100_000) } } as never);
 
       const req = CreateMockRequest({
-        account: { sub: 'creator-acc', email: 'creator@klipday.com', role: Role.CREATOR },
+        account: { sub: 'creator-acc', role: Role.CREATOR },
         params: { id: 'camp-1' },
       });
       const { res, statusMock, jsonMock } = CreateMockResponse();
@@ -674,7 +757,7 @@ describe('Daily Automated Metrics & Escrow Calculation Cron Engine', () => {
         .mockResolvedValue({ _sum: { earnings: new Prisma.Decimal(50_000) } } as never);
 
       const req = CreateMockRequest({
-        account: { sub: 'creator-acc', email: 'creator@klipday.com', role: Role.CREATOR },
+        account: { sub: 'creator-acc', role: Role.CREATOR },
         params: { id: 'camp-1' },
         body: {
           liveVideoUrl: 'https://www.tiktok.com/@creator/video/1234567890123456789',
@@ -812,7 +895,7 @@ describe('Daily Automated Metrics & Escrow Calculation Cron Engine', () => {
         .spyOn(globalThis, 'fetch')
         .mockRejectedValue(new Error('Upstream 503 temporary network outage'));
 
-      const txCampaignUpdateMock = jest.fn<() => Promise<unknown>>().mockResolvedValue({});
+      const txCampaignUpdateMock = jest.fn<(args: unknown) => Promise<unknown>>().mockResolvedValue({});
       const txSubUpdateMock = jest.fn<() => Promise<unknown>>().mockResolvedValue({});
 
       const txMock = {
@@ -884,6 +967,128 @@ describe('Daily Automated Metrics & Escrow Calculation Cron Engine', () => {
           lastMetricsSyncedAt: now,
         },
       });
+
+      fetchSpy.mockRestore();
+      txSpy.mockRestore();
+      reclaimMock.mockRestore();
+      staleRunRecoverMock.mockRestore();
+      createRunMock.mockRestore();
+      updateRunMock.mockRestore();
+      findCampaignsMock.mockRestore();
+    });
+
+    it('keeps per-video payouts at the fixed price when the daily sync recalculates rewards', async () => {
+      const now = new Date('2026-12-03T12:00:00.000Z');
+      const futureEndDate = new Date('2027-01-03T12:00:00.000Z');
+
+      const reclaimMock = jest.spyOn(prisma.cronJobLock, 'updateMany').mockResolvedValue({ count: 1 } as never);
+      const staleRunRecoverMock = jest.spyOn(prisma.cronSyncRun, 'updateMany').mockResolvedValue({ count: 0 } as never);
+      const createRunMock = jest.spyOn(prisma.cronSyncRun, 'create').mockResolvedValue({ id: 'run-pv-1' } as never);
+      const updateRunMock = jest.spyOn(prisma.cronSyncRun, 'update').mockResolvedValue({
+        id: 'run-pv-1',
+        triggerSource: CronTriggerSource.SCHEDULED,
+        triggeredByAccountId: null,
+        targetCampaignId: null,
+        cronStatus: CronSyncStatus.PARTIAL_FAILURE,
+        startedAt: now,
+        finishedAt: now,
+        durationMs: 10,
+        campaignsEvaluated: 1,
+        campaignsSynced: 1,
+        campaignsSkippedFrozen: 0,
+        submissionsScraped: 1,
+        submissionsUpdated: 0,
+        submissionsFailed: 1,
+        totalViewsDelta: 0,
+        totalAllocatedDelta: new Prisma.Decimal(0),
+        errorMessage: null,
+        createdAt: now,
+      } as never);
+
+      const findCampaignsMock = jest.spyOn(prisma.campaign, 'findMany').mockResolvedValue([
+        {
+          id: 'camp-pv-1',
+          title: 'UGC Per Video',
+          cpm: null,
+          minViews: null,
+          maxViews: null,
+          budget: new Prisma.Decimal(300_000),
+          endDate: futureEndDate,
+          lastMetricsSyncedAt: null,
+          finalSnapshotSyncedAt: null,
+          submissions: [
+            {
+              id: 'sub-pv-1',
+              platform: 'TIKTOK',
+              liveVideoUrl: 'https://www.tiktok.com/@creator/video/7400000000000000002',
+              verifiedViews: 120,
+              earnings: new Prisma.Decimal(100_000),
+              syncFailureStreak: 0,
+              lastSyncError: null,
+              socialAccount: {
+                id: 'soc-1',
+                platform: 'TIKTOK',
+                username: 'creator',
+                platformUserId: 'uid-1',
+                status: Status.ACTIVE,
+              },
+            },
+          ],
+        },
+      ] as never);
+
+      const fetchSpy = jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Upstream 503'));
+
+      const txSubUpdateMock = jest.fn<(args: unknown) => Promise<unknown>>().mockResolvedValue({});
+      const txMock = {
+        $queryRaw: jest.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+        campaign: {
+          findFirst: jest.fn<() => Promise<unknown>>().mockResolvedValue({
+            id: 'camp-pv-1',
+            campaignStatus: CampaignStatus.ACTIVE,
+            rewardModel: RewardModel.PER_VIDEO,
+            ratePerVideo: new Prisma.Decimal(100_000),
+            budget: new Prisma.Decimal(300_000),
+            minViews: null,
+            maxViews: null,
+            cpm: null,
+            endDate: futureEndDate,
+            finalSnapshotSyncedAt: null,
+          }),
+          update: jest.fn<() => Promise<unknown>>().mockResolvedValue({}),
+        },
+        submission: {
+          findMany: jest.fn<() => Promise<unknown[]>>().mockResolvedValue([
+            {
+              id: 'sub-pv-1',
+              creatorId: 'creator-1',
+              verifiedViews: 120,
+              earnings: new Prisma.Decimal(100_000),
+              syncFailureStreak: 0,
+              lastSyncError: null,
+            },
+          ]),
+          update: txSubUpdateMock,
+        },
+      };
+      const txSpy = jest
+        .spyOn(prisma, '$transaction')
+        .mockImplementation(async (cb: (tx: never) => Promise<unknown>) => cb(txMock as never));
+
+      const syncResult = await ExecuteCampaignMetricsSync({
+        triggerSource: CronTriggerSource.SCHEDULED,
+        now,
+        scrapeConfigOverride: { maxRetries: 0, interRequestPacingMs: 0 },
+      });
+
+      expect(syncResult.acquiredLock).toBe(true);
+      // The failed scrape still writes the failure streak, so the row update shows the recalculated earnings
+      expect(txSubUpdateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'sub-pv-1' },
+          data: expect.objectContaining({ earnings: 100_000 }),
+        }),
+      );
 
       fetchSpy.mockRestore();
       txSpy.mockRestore();

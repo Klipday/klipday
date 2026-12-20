@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { RenderPlatformLogo } from '@/features/submission/components/SocialPlatformIcons';
 import { cn, SanitizeHttpUrl } from '@/lib/utils';
+import { CampaignFormatFields } from './CampaignFormatFields';
 import { CampaignThumbnailUpload } from './CampaignThumbnailUpload';
 import { CampaignUnsavedChangesDialog } from './CampaignUnsavedChangesDialog';
 import { FieldLengthTracker } from './FieldLengthTracker';
@@ -28,11 +29,11 @@ import {
   CAMPAIGN_TYPE_OPTIONS,
   type CampaignTypeOption,
 } from '../schemas';
-import { GetInitialBasicInfo } from '../utils';
+import { GetInitialBasicInfo, IsCampaignBudgetLocked } from '../utils';
 
 /**
  * Basic info form component for Step 1 of the campaign creation wizard.
- * Captures title, description, category, type, platform, thumbnail URL, and main media URL.
+ * Captures content format, reward model, title, description, category, type, platform, thumbnail URL, and main media URL.
  * Connects directly to the campaign edit mutation and manages its own submission lifecycle.
  *
  * @returns The rendered basic info form element.
@@ -89,6 +90,7 @@ export function CampaignFormStep1() {
 
   const isPending = editMutation.isPending || form.formState.isSubmitting;
   const isSaving = editMutation.isPending || editMutation.isSuccess;
+  const isFormatLocked = IsCampaignBudgetLocked(campaign);
 
   const { isBlocked, ConfirmNavigation, CancelNavigation } = UseUnsavedChangesGuard({
     isDirty: form.formState.isDirty,
@@ -97,6 +99,11 @@ export function CampaignFormStep1() {
 
   return (
     <form noValidate onSubmit={form.handleSubmit(HandleFormSubmit)} className="space-y-6">
+      {/* Content Format & Reward Model */}
+      <div className="border-b border-border/40 pb-6">
+        <CampaignFormatFields control={form.control} disabled={isPending} isLocked={isFormatLocked} />
+      </div>
+
       <FieldGroup>
         {/* Campaign Title */}
         <Controller
