@@ -817,8 +817,7 @@ export async function GetRecentTikTokVideos(req: Request, res: Response, next: N
         lookupIdentifier,
         TIKTOK_RECENT_VIDEOS_DEFAULT_LIMIT,
       );
-    } catch (scraperErr) {
-      console.error(`[GetRecentSocialVideos] Scraper error for ${platform} @${verifiedAccount.username}:`, scraperErr);
+    } catch {
       SendError(res, SOCIAL_ACCOUNT_MESSAGES.RECENT_VIDEOS_FAILED, 400);
       return;
     }

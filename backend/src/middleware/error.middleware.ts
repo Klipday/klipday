@@ -47,8 +47,6 @@ function ExtractSafeMetadata(req: Request): Record<string, unknown> {
  * @param _next - Express next function.
  */
 export const ErrorHandler: ErrorRequestHandler = async (err, req, res, _next) => {
-  console.error(err);
-
   const status = typeof err?.status === 'number' ? err.status : 500;
   const rawMessage = err instanceof Error ? err.message : 'Internal Server Error';
   const clientMessage =
@@ -74,9 +72,8 @@ export const ErrorHandler: ErrorRequestHandler = async (err, req, res, _next) =>
           metadata: safeMetadata as Prisma.InputJsonValue,
         },
       });
-    } catch (dbError) {
+    } catch {
       // Prevent database logging failures from masking the actual server error
-      console.error('Failed to write error log to database:', dbError);
     }
   }
 

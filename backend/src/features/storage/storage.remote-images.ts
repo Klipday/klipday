@@ -51,13 +51,11 @@ async function FetchExternalImageSafely(sourceUrl: string): Promise<FetchedRemot
  *
  * @param sourceUrl - Remote image URL (e.g. a TikTok CDN link that expires).
  * @param buildFilePath - Builds the public file path from the detected file extension.
- * @param logLabel - Label for warning logs.
  * @returns Public file URL, or null when the copy failed.
  */
 async function PersistRemoteImageToPublicStorage(
   sourceUrl: string,
   buildFilePath: (extension: string) => string,
-  logLabel: string,
 ): Promise<string | null> {
   if (IsOwnPublicFileUrl(sourceUrl)) {
     return sourceUrl;
@@ -82,8 +80,7 @@ async function PersistRemoteImageToPublicStorage(
     }
 
     return publicUrl;
-  } catch (error) {
-    console.warn(`[Object Storage] Failed to persist ${logLabel}:`, error);
+  } catch {
     return null;
   }
 }
@@ -108,7 +105,7 @@ export async function PersistSocialAvatarToStorage(
   const buildFilePath = (extension: string): string =>
     `avatars/${creatorId}-${cleanPlatform}-${cleanUsername}.${extension}`;
 
-  const publicUrl = await PersistRemoteImageToPublicStorage(avatarSourceUrl, buildFilePath, 'social avatar');
+  const publicUrl = await PersistRemoteImageToPublicStorage(avatarSourceUrl, buildFilePath);
   return publicUrl;
 }
 
@@ -129,6 +126,6 @@ export async function PersistVideoThumbnailToStorage(
     .trim();
   const buildFilePath = (extension: string): string => `submissions/thumbnails/${cleanIdentifier}.${extension}`;
 
-  const publicUrl = await PersistRemoteImageToPublicStorage(thumbnailSourceUrl, buildFilePath, 'video thumbnail');
+  const publicUrl = await PersistRemoteImageToPublicStorage(thumbnailSourceUrl, buildFilePath);
   return publicUrl;
 }

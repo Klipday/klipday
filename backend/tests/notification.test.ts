@@ -351,7 +351,13 @@ describe('Notification Feature & Dispatcher', () => {
         status: Status.ACTIVE,
       } as never);
 
-      const consoleSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
+      const previousNodeEnv = process.env.NODE_ENV;
+      const previousResendKey = process.env.RESEND_API_KEY;
+      process.env.NODE_ENV = 'development';
+      process.env.RESEND_API_KEY = 're_test_key';
+      const fetchSpy = jest
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue(new Response(JSON.stringify({ id: 'email-1' }), { status: 200 }));
 
       const notificationId = await DispatchNotification({
         recipientAccountId: mockAccountId,
@@ -375,10 +381,13 @@ describe('Notification Feature & Dispatcher', () => {
 
       // Allow background microtask to resolve
       await new Promise((r) => setTimeout(r, 50));
-      expect(consoleSpy).toHaveBeenCalledWith(
-        expect.stringContaining('user@example.com'),
-      );
-      consoleSpy.mockRestore();
+      const requestBody = String(fetchSpy.mock.calls[0]?.[1]?.body);
+      fetchSpy.mockRestore();
+      process.env.NODE_ENV = previousNodeEnv;
+      if (previousResendKey === undefined) delete process.env.RESEND_API_KEY;
+      else process.env.RESEND_API_KEY = previousResendKey;
+
+      expect(requestBody).toContain('user@example.com');
     });
 
     it('safely handles errors without throwing', async () => {

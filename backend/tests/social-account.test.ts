@@ -737,7 +737,6 @@ describe('Social Account Feature Module', () => {
     });
 
     it('returns 400 when ScrapeCreators throws an error retrieving videos', async () => {
-      jest.spyOn(console, 'error').mockImplementation(() => {});
 
       const req = CreateMockRequest({ account: { sub: mockCreator.accountId, role: Role.CREATOR } });
       const { res, statusMock, jsonMock } = CreateMockResponse();

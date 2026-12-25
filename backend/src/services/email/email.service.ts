@@ -1,5 +1,3 @@
-import nodemailer from 'nodemailer';
-import type { Transporter } from 'nodemailer';
 import { Resend } from 'resend';
 import {
   BuildPasswordResetEmailHtml,
@@ -14,39 +12,7 @@ import type {
   VerificationEmailTemplateParams,
 } from './email.types.js';
 
-let cachedSmtpTransporter: Transporter | null = null;
 let cachedResendClient: Resend | null = null;
-
-/**
- * Returns a cached Nodemailer SMTP transporter instance, initializing it lazily from environment variables.
- *
- * @returns Configured SMTP transporter.
- */
-function GetSmtpTransporter(): Transporter {
-  if (cachedSmtpTransporter) {
-    return cachedSmtpTransporter;
-  }
-
-  const host = process.env.SMTP_HOST ?? 'localhost';
-  const port = parseInt(process.env.SMTP_PORT ?? '587', 10);
-  const secure = process.env.SMTP_SECURE === 'true' || port === 465;
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
-
-  const auth = user && pass ? { user, pass } : undefined;
-
-  cachedSmtpTransporter = nodemailer.createTransport({
-    host,
-    port,
-    secure,
-    auth,
-    connectionTimeout: 10_000,
-    greetingTimeout: 10_000,
-    socketTimeout: 15_000,
-  });
-
-  return cachedSmtpTransporter;
-}
 
 /**
  * Returns a cached Resend SDK client instance, initializing it lazily from `RESEND_API_KEY`.
@@ -64,24 +30,14 @@ function GetResendClient(): Resend {
 }
 
 /**
- * Resolves the active email provider based on configuration and environment variables.
+ * Resolves the active email provider based on environment variables.
  * Never falls back to `'console'` when `NODE_ENV === 'production'` to avoid silent delivery failures.
  *
- * @returns One of `'resend'`, `'smtp'`, `'console'`, or `'unconfigured'`.
+ * @returns One of `'resend'`, `'console'`, or `'unconfigured'`.
  */
-function ResolveActiveEmailProvider(): 'resend' | 'smtp' | 'console' | 'unconfigured' {
-  const configuredProvider = process.env.EMAIL_PROVIDER?.trim().toLowerCase();
-
+function ResolveActiveEmailProvider(): 'resend' | 'console' | 'unconfigured' {
   if (process.env.NODE_ENV === 'test') {
     return 'console';
-  }
-
-  if (configuredProvider === 'resend' && process.env.RESEND_API_KEY) {
-    return 'resend';
-  }
-
-  if (configuredProvider === 'smtp' || process.env.SMTP_HOST) {
-    return 'smtp';
   }
 
   if (process.env.RESEND_API_KEY) {
@@ -96,17 +52,17 @@ function ResolveActiveEmailProvider(): 'resend' | 'smtp' | 'console' | 'unconfig
 }
 
 /**
- * Sends a transactional email using the resolved provider (Resend, SMTP, or Console logging).
+ * Sends a transactional email using the resolved provider (Resend, or a no-op stub outside production).
  *
  * @param options - Recipient address, subject line, HTML body, and optional plain-text body.
  * @returns Result object containing success flag and message ID or error details.
  */
 export async function SendEmail(options: SendEmailOptions): Promise<EmailSendResult> {
   const provider = ResolveActiveEmailProvider();
+
   const from = process.env.EMAIL_FROM ?? 'Klipday <no-reply@klipday.com>';
 
   if (provider === 'unconfigured') {
-    console.error('[EmailService] Email provider is not configured in production.');
     return {
       success: false,
       error: 'Email provider is not configured for production.',
@@ -114,64 +70,37 @@ export async function SendEmail(options: SendEmailOptions): Promise<EmailSendRes
   }
 
   if (provider === 'console') {
-    // Zero-config developer fallback: print cleanly to terminal
-    console.log(
-      `[EmailService:console] To: ${options.to} | Subject: "${options.subject}"`,
-    );
     return {
       success: true,
       messageId: `mock-console-${Date.now()}`,
     };
   }
 
-  if (provider === 'resend') {
-    try {
-      const resend = GetResendClient();
-      const response = await resend.emails.send({
-        from,
-        to: [options.to],
-        subject: options.subject,
-        html: options.html,
-        text: options.text,
-      });
-
-      if (response.error) {
-        return {
-          success: false,
-          error: response.error.message,
-        };
-      }
-
-      return {
-        success: true,
-        messageId: response.data?.id,
-      };
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Resend error';
-      return {
-        success: false,
-        error: errorMessage,
-      };
-    }
-  }
-
-  // SMTP provider (Gmail App Password, Brevo SMTP, etc.)
   try {
-    const transporter = GetSmtpTransporter();
-    const info = await transporter.sendMail({
+    const resend = GetResendClient();
+
+    const response = await resend.emails.send({
       from,
-      to: options.to,
+      to: [options.to],
       subject: options.subject,
       html: options.html,
       text: options.text,
     });
 
+    if (response.error) {
+      return {
+        success: false,
+        error: response.error.message,
+      };
+    }
+
     return {
       success: true,
-      messageId: info.messageId,
+      messageId: response.data?.id,
     };
   } catch (err) {
-    const errorMessage = err instanceof Error ? err.message : 'SMTP delivery error';
+    const errorMessage = err instanceof Error ? err.message : 'Resend error';
+
     return {
       success: false,
       error: errorMessage,
@@ -191,7 +120,9 @@ export async function SendVerificationOtpEmail(
   params: VerificationEmailTemplateParams,
 ): Promise<EmailSendResult> {
   const subject = 'Kode Verifikasi Akun Klipday Anda';
+
   const html = BuildVerificationOtpEmailHtml(params);
+
   const text = BuildVerificationOtpEmailText(params);
 
   const result = await SendEmail({

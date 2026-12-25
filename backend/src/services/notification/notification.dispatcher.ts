@@ -137,8 +137,8 @@ export async function DispatchNotification(
             html: emailHtml,
             text: emailText,
           });
-        } catch (err) {
-          console.error(`[NotificationDispatcher] Failed to send email for notification ${created.id}:`, err);
+        } catch {
+          // The in-app notification is already saved, so a failed email is not fatal
         }
       };
 
@@ -150,8 +150,7 @@ export async function DispatchNotification(
     }
 
     return created.id;
-  } catch (err) {
-    console.error('[NotificationDispatcher] Failed to dispatch notification:', err);
+  } catch {
     return 'mock-notification-id';
   }
 }

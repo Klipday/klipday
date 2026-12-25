@@ -124,7 +124,6 @@ export async function UploadObjectStream(
       throw new Error(validationCode);
     }
 
-    console.error(`[Object Storage] Upload failed for ${objectKey}:`, error);
     return false;
   }
 }
@@ -152,8 +151,7 @@ export async function UploadObjectBuffer(objectKey: string, buffer: Uint8Array, 
     });
     await config.client.send(putCommand);
     return true;
-  } catch (error) {
-    console.warn(`[Object Storage] Upload failed for ${objectKey}:`, error);
+  } catch {
     return false;
   }
 }
@@ -172,8 +170,8 @@ export async function DeleteObject(objectKey: string): Promise<void> {
   try {
     const deleteCommand = new DeleteObjectCommand({ Bucket: config.bucket, Key: objectKey });
     await config.client.send(deleteCommand);
-  } catch (error) {
-    console.warn(`[Object Storage] Delete failed for ${objectKey}:`, error);
+  } catch {
+    // A leftover file is harmless, so a failed delete must not fail the request
   }
 }
 

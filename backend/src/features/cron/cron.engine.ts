@@ -151,8 +151,8 @@ async function RecordCronErrorLog(
 
   try {
     await prisma.errorLog.create(errorLogPayload);
-  } catch (logErr) {
-    console.error('[CronScheduler] Failed to persist ErrorLog entry:', logErr);
+  } catch {
+    // A failed error log must not stop the sync
   }
 }
 
@@ -246,8 +246,8 @@ async function RefreshCronJobLock(
     if (typeof prisma.cronJobLock?.updateMany === 'function') {
       await prisma.cronJobLock.updateMany(refreshQuery);
     }
-  } catch (err) {
-    console.warn('[CronScheduler] Non-fatal CronJobLock lease refresh warning:', err);
+  } catch {
+    // A missed refresh is not fatal: the lease stays valid until it expires
   }
 }
 
@@ -280,8 +280,8 @@ async function RecoverStaleRunningCronRuns(now: Date): Promise<void> {
 
   try {
     await prisma.cronSyncRun.updateMany(staleRecoveryQuery);
-  } catch (err) {
-    console.warn('[CronScheduler] Failed to recover stale RUNNING CronSyncRun records:', err);
+  } catch {
+    // Stale run records only affect history, so the sync continues
   }
 }
 
@@ -307,8 +307,8 @@ async function ReleaseCronJobLock(lockKey: string, lockedBy: string): Promise<vo
 
   try {
     await prisma.cronJobLock.updateMany(releaseQuery);
-  } catch (err) {
-    console.error('[CronScheduler] Failed to release CronJobLock:', err);
+  } catch {
+    // An unreleased lock frees itself when its lease expires
   }
 }
 
@@ -918,8 +918,8 @@ export async function ExecuteCampaignMetricsSync(
 
       try {
         await prisma.cronSyncRun.update(failRunQuery);
-      } catch (updateErr) {
-        console.error('[CronScheduler] Failed to mark CronSyncRun as FAILED:', updateErr);
+      } catch {
+        // The original failure is still recorded in the error log below
       }
     }
 
@@ -957,30 +957,15 @@ export function StartAutomatedCronScheduler(): Cron | null {
     name: CRON_JOB_NAME,
     timezone,
     protect: true,
-    catch: (err: unknown) => {
-      console.error('[CronScheduler] Unhandled scheduled execution error:', err);
-    },
+    catch: true,
   };
 
   activeCronJob = new Cron(cronExpression, jobOptions, async () => {
     const syncOptions: ExecuteMetricsSyncOptions = {
       triggerSource: CronTriggerSource.SCHEDULED,
     };
-    const syncResult = await ExecuteCampaignMetricsSync(syncOptions);
-    if (!syncResult.acquiredLock) {
-      console.log('[CronScheduler] Scheduled metrics sync skipped because distributed lock is active.');
-    } else if (syncResult.run) {
-      console.log(
-        `[CronScheduler] Scheduled metrics sync finished (${syncResult.run.cronStatus}, campaigns: ${syncResult.run.campaignsSynced}/${syncResult.run.campaignsEvaluated}, updated: ${syncResult.run.submissionsUpdated}, failed: ${syncResult.run.submissionsFailed})`,
-      );
-    }
+    await ExecuteCampaignMetricsSync(syncOptions);
   });
-
-  const nextScheduled = activeCronJob.nextRun();
-  const nextIso = nextScheduled ? nextScheduled.toISOString() : 'none';
-  console.log(
-    `[CronScheduler] Automated campaign metrics sync scheduled (${cronExpression} ${timezone}, next: ${nextIso})`,
-  );
 
   return activeCronJob;
 }
