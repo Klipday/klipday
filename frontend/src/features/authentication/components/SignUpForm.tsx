@@ -1,17 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { LoaderIcon } from '@solar-icons/react/linear';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
+import { DatePicker } from '@/components/DatePicker';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { GetMaxBirthDateString } from '@/features/creator/utils/creator-profile';
 import { type RegisterInput } from '../api';
 import { UseRegisterMutation } from '../hooks';
 import { INDUSTRY_OPTIONS, signUpSchema, type SignUpFormValues } from '../schemas';
 import { INDUSTRY_LABELS } from '../utils';
 import { PasswordInput } from './PasswordInput';
 import { RoleSlider } from './RoleSlider';
+import { TermsConsentField } from './TermsConsentField';
 
 /**
  * Sign up form with animated role slider (Creator or Brand), role-specific dynamic fields,
@@ -36,11 +39,14 @@ export function SignUpForm() {
       companyName: '',
       phoneNumber: '',
       industry: '',
+      dateOfBirth: '',
+      acceptedTerms: false,
     },
   });
 
   const role = useWatch({ control: form.control, name: 'role' });
   const mutation = UseRegisterMutation();
+  const maxBirthDate = GetMaxBirthDateString();
 
   /**
    * Builds the register payload for the chosen role and submits it to the
@@ -60,12 +66,16 @@ export function SignUpForm() {
             companyName: values.companyName,
             phoneNumber: values.phoneNumber.trim(),
             industry: values.industry,
+            acceptedTerms: values.acceptedTerms,
           }
         : {
             role,
             email,
             password,
             fullName: values.fullName,
+            phoneNumber: values.phoneNumber.trim(),
+            dateOfBirth: values.dateOfBirth,
+            acceptedTerms: values.acceptedTerms,
           };
 
     mutation.mutate(payload);
@@ -151,24 +161,49 @@ export function SignUpForm() {
         />
 
         {role === 'CREATOR' ? (
-          <Controller
-            name="fullName"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={field.name}>Nama lengkap</FieldLabel>
-                <Input
-                  {...field}
-                  id={field.name}
-                  placeholder="Contoh: Budi Santoso"
-                  aria-invalid={fieldState.invalid}
-                  autoComplete="name"
-                  disabled={mutation.isPending}
-                />
-                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-              </Field>
-            )}
-          />
+          <>
+            <Controller
+              name="fullName"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Nama lengkap</FieldLabel>
+                  <Input
+                    {...field}
+                    id={field.name}
+                    placeholder="Contoh: Budi Santoso"
+                    aria-invalid={fieldState.invalid}
+                    autoComplete="name"
+                    disabled={mutation.isPending}
+                  />
+                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                </Field>
+              )}
+            />
+
+            <Controller
+              name="dateOfBirth"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Tanggal lahir</FieldLabel>
+                  <DatePicker
+                    id={field.name}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    maxDate={maxBirthDate}
+                    captionLayout="dropdown"
+                    placeholder="Pilih tanggal lahir"
+                    invalid={fieldState.invalid}
+                    disabled={mutation.isPending}
+                  />
+                  <FieldDescription>Usia minimal 18 tahun. Tidak ditampilkan kepada brand.</FieldDescription>
+                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                </Field>
+              )}
+            />
+          </>
         ) : (
           <>
             <Controller
@@ -185,27 +220,6 @@ export function SignUpForm() {
                     autoComplete="organization"
                     disabled={mutation.isPending}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                </Field>
-              )}
-            />
-
-            <Controller
-              name="phoneNumber"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor={field.name}>Nomor telepon</FieldLabel>
-                  <Input
-                    {...field}
-                    id={field.name}
-                    type="tel"
-                    placeholder="Contoh: 628123456789"
-                    aria-invalid={fieldState.invalid}
-                    autoComplete="tel"
-                    disabled={mutation.isPending}
-                  />
-                  <FieldDescription>Gunakan nomor aktif diawali 62 (contoh: 628123456789).</FieldDescription>
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
               )}
@@ -240,6 +254,42 @@ export function SignUpForm() {
           </>
         )}
 
+        <Controller
+          name="phoneNumber"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor={field.name}>{role === 'CREATOR' ? 'Nomor WhatsApp' : 'Nomor telepon'}</FieldLabel>
+              <Input
+                {...field}
+                id={field.name}
+                type="tel"
+                placeholder="Contoh: 628123456789"
+                aria-invalid={fieldState.invalid}
+                autoComplete="tel"
+                disabled={mutation.isPending}
+              />
+              <FieldDescription>Gunakan nomor aktif diawali 62 (contoh: 628123456789).</FieldDescription>
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+
+        <Controller
+          name="acceptedTerms"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <TermsConsentField
+              id={field.name}
+              checked={field.value}
+              onCheckedChange={field.onChange}
+              onBlur={field.onBlur}
+              errorMessage={fieldState.error?.message}
+              disabled={mutation.isPending}
+            />
+          )}
+        />
+
         {mutation.isError && <FieldError>{mutation.error.message}</FieldError>}
 
         <Button type="submit" disabled={mutation.isPending} className="w-full">
@@ -252,18 +302,6 @@ export function SignUpForm() {
             'Daftar'
           )}
         </Button>
-
-        <p className="text-center text-[11px] text-muted-foreground leading-relaxed">
-          Dengan mendaftar, Anda menyetujui{' '}
-          <Link to="/syarat-ketentuan" className="underline underline-offset-2 hover:text-foreground">
-            Syarat & Ketentuan
-          </Link>{' '}
-          dan{' '}
-          <Link to="/kebijakan-privasi" className="underline underline-offset-2 hover:text-foreground">
-            Kebijakan Privasi
-          </Link>{' '}
-          Klipday.
-        </p>
       </FieldGroup>
     </form>
   );

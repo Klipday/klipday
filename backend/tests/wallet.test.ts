@@ -35,7 +35,6 @@ import {
   GenerateWithdrawalReferenceCode,
   ProvisionAccountWallet,
 } from '../src/features/wallet/wallet.helper.js';
-import { BuildInitialWalletCreateData } from '../src/features/authentication/auth.helper.js';
 
 import { prisma } from '../src/utils/prisma.js';
 import {
@@ -1661,43 +1660,6 @@ describe('Brand Wallet Feature Module', () => {
       await expect(
         ProvisionAccountWallet(mockAccountId, Role.BRAND),
       ).rejects.toThrow(p2002Error);
-    });
-  });
-
-  // ===========================================================================
-  // 18. BuildInitialWalletCreateData Helper (Pure Relational Payload Builder)
-  // ===========================================================================
-  describe('BuildInitialWalletCreateData Helper', () => {
-    it('returns initial active wallet creation payload with 0 balance for Role.BRAND', () => {
-      const result = BuildInitialWalletCreateData(Role.BRAND);
-      expect(result).toBeDefined();
-      expect(result).toEqual({
-        create: {
-          balance: new Prisma.Decimal(0),
-          status: Status.ACTIVE,
-        },
-      });
-    });
-
-    it('returns initial active wallet creation payload with 0 balance for Role.CREATOR', () => {
-      const result = BuildInitialWalletCreateData(Role.CREATOR);
-      expect(result).toBeDefined();
-      expect(result).toEqual({
-        create: {
-          balance: new Prisma.Decimal(0),
-          status: Status.ACTIVE,
-        },
-      });
-    });
-
-    it('returns null for non-financial Role.ADMIN', () => {
-      const result = BuildInitialWalletCreateData(Role.ADMIN);
-      expect(result).toBeNull();
-    });
-
-    it('returns null for invalid or undefined roles', () => {
-      expect(BuildInitialWalletCreateData(undefined as unknown as Role)).toBeNull();
-      expect(BuildInitialWalletCreateData('INVALID_ROLE' as Role)).toBeNull();
     });
   });
 });

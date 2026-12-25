@@ -55,6 +55,7 @@ export async function CleanDatabase(): Promise<void> {
     deletedBrands,
     deletedCreators,
     deletedAdmins,
+    deletedLegalAcceptances,
     deletedAccounts,
   ] = await prisma.$transaction([
     prisma.notification.deleteMany({}),
@@ -78,6 +79,7 @@ export async function CleanDatabase(): Promise<void> {
     prisma.brand.deleteMany({}),
     prisma.creator.deleteMany({}),
     prisma.admin.deleteMany({}),
+    prisma.legalAcceptance.deleteMany({}),
     prisma.account.deleteMany({}),
   ]);
 
@@ -103,6 +105,7 @@ export async function CleanDatabase(): Promise<void> {
   console.log(`  - Brands: ${deletedBrands.count}`);
   console.log(`  - Creators: ${deletedCreators.count}`);
   console.log(`  - Admins: ${deletedAdmins.count}`);
+  console.log(`  - Legal acceptances: ${deletedLegalAcceptances.count}`);
   console.log(`  - Accounts: ${deletedAccounts.count}`);
 }
 

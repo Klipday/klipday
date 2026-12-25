@@ -5,6 +5,7 @@ import { Role, Status } from '../../generated/prisma/enums.js';
 import { ExtractSessionToken, VerifySessionToken } from '../../middleware/auth.middleware.js';
 import { SendError, SendSuccess } from '../../utils/api-response.js';
 import { prisma } from '../../utils/prisma.js';
+import { ParseBirthDate } from '../creator/creator.age.js';
 import {
   AUTH_COOKIE_NAME,
   AUTH_ERROR_CODES,
@@ -16,6 +17,7 @@ import {
 } from './auth.constants.js';
 import {
   BuildInitialWalletCreateData,
+  BuildLegalAcceptanceCreateData,
   CreateAndSendPasswordResetToken,
   CreateAndSendVerificationOtp,
   EmailDeliveryError,
@@ -59,9 +61,11 @@ export async function RegisterAccount(
 
     const existingAccountQuery = {
       where: { email: input.email, status: Status.ACTIVE },
+      select: {
+        id: true,
+      },
     };
 
-    // findFirst instead of findUnique so the filter also excludes soft-deleted accounts
     const existingAccount = await prisma.account.findFirst(existingAccountQuery);
 
     if (existingAccount) {
@@ -71,7 +75,6 @@ export async function RegisterAccount(
 
     const passwordHash = await bcrypt.hash(input.password, AUTH_SALT_ROUNDS);
 
-    // Nested create keeps account + profile + wallet in a single atomic write
     const profileData =
       input.role === Role.BRAND
         ? {
@@ -87,11 +90,15 @@ export async function RegisterAccount(
             creator: {
               create: {
                 fullName: input.fullName,
+                phoneNumber: input.phoneNumber,
+                dateOfBirth: ParseBirthDate(input.dateOfBirth),
               },
             },
           };
 
-    const walletData = BuildInitialWalletCreateData(input.role);
+    const walletData = BuildInitialWalletCreateData();
+
+    const legalAcceptanceData = BuildLegalAcceptanceCreateData(req.ip, req.headers['user-agent']);
 
     const createPayload = {
       data: {
@@ -100,7 +107,8 @@ export async function RegisterAccount(
         role: input.role,
         isEmailVerified: false,
         ...profileData,
-        ...(walletData ? { wallet: walletData } : {}),
+        wallet: walletData,
+        legalAcceptances: legalAcceptanceData,
       },
       select: {
         id: true,
@@ -113,18 +121,22 @@ export async function RegisterAccount(
 
     const account = await prisma.account.create(createPayload);
 
-    // Dispatch 6-digit OTP verification email immediately upon registration
+    let isOTPSent = true;
+
     try {
       await CreateAndSendVerificationOtp(account.id, account.email);
-    } catch (emailErr) {
-      // Do not abort account creation if email delivery hits external issue;
-      // user can use "Kirim Ulang Kode" on the verification screen
-      console.error('Failed to send initial verification email:', emailErr);
+    } catch {
+      isOTPSent = false;
     }
 
-    SendSuccess(res, account, AUTH_MESSAGES.REGISTER_SUCCESS, 201);
+    const message = isOTPSent
+      ? AUTH_MESSAGES.REGISTER_SUCCESS
+      : AUTH_MESSAGES.REGISTER_SUCCESS_OTP_NOT_SENT;
+
+    const registeredAccount = { ...account, isOTPSent };
+
+    SendSuccess(res, registeredAccount, message, 201);
   } catch (err) {
-    // Unique index on email still exists for soft-deleted accounts; map P2002 to 409
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
       SendError(res, AUTH_MESSAGES.EMAIL_ALREADY_EXISTS, 409);
       return;
@@ -378,7 +390,6 @@ export async function ResendVerificationEmail(
       await CreateAndSendVerificationOtp(account.id, account.email);
     } catch (emailErr) {
       if (emailErr instanceof EmailDeliveryError) {
-        console.error('Failed to resend verification email:', emailErr.message);
         SendError(res, AUTH_MESSAGES.EMAIL_DELIVERY_FAILED, 503, {
           code: AUTH_ERROR_CODES.EMAIL_DELIVERY_FAILED,
         });
@@ -434,8 +445,8 @@ export async function ForgotPassword(
       if (!isCoolingDown) {
         try {
           await CreateAndSendPasswordResetToken(account.id, account.email);
-        } catch (emailErr) {
-          console.error('Failed to dispatch password reset email:', emailErr);
+        } catch {
+          // A failed email must not change the generic response, or it would reveal that the account exists
         }
       }
     }

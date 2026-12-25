@@ -77,7 +77,7 @@ Two-column modal dialog embedded directly in the campaign detail page:
 
 ### Creator Profile & KYC Payout Accounts
 Dedicated profile and account management center for creators (clippers) featuring:
-- **Personal Details & 18+ Verification**: Full legal name, date of birth (enforces 18+ eligibility threshold under UU PDP 27/2022 while remaining strictly private), Indonesian domicile city selector, short bio, and WhatsApp contact.
+- **Personal Details & 18+ Verification**: Full legal name, date of birth (enforces 18+ eligibility threshold under UU PDP 27/2022 while remaining strictly private), Indonesian domicile city selector, short bio, and WhatsApp contact. Date of birth and WhatsApp number are mandatory at signup and cannot be cleared.
 - **Content Niche Selection**: Chip-based category selector allowing clippers to pick 1–3 content specialties for tailored campaign recommendations.
 - **Connected Social Accounts**: Overview of linked TikTok accounts with bio-challenge reconnect action, plus locked previews for future platforms (Instagram, YouTube).
 - **KYC Payout Destinations**: Management of bank accounts and e-wallets (DANA, GoPay, OVO) with transfer proof upload and primary account designation for automated earnings withdrawals.

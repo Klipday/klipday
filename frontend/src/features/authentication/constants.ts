@@ -2,6 +2,8 @@
  * Domain constants, limits, and validation messages for the authentication feature module.
  */
 
+import { CREATOR_LIMITS } from '@/features/creator/constants';
+
 export const MIN_PASSWORD_LENGTH = 8;
 export const OTP_CODE_LENGTH = 6;
 export const RESEND_COOLDOWN_SECONDS = 60;
@@ -44,6 +46,9 @@ export const AUTH_VALIDATION_MESSAGES = {
   COMPANY_NAME_REQUIRED: 'Nama perusahaan wajib diisi.',
   PHONE_REQUIRED: 'Nomor telepon wajib diisi.',
   PHONE_INVALID: 'Nomor telepon harus diawali dengan 62 (contoh: 628123456789).',
+  DATE_OF_BIRTH_REQUIRED: 'Tanggal lahir wajib diisi.',
+  MIN_AGE_REQUIRED: `Usia minimal untuk mendaftar adalah ${CREATOR_LIMITS.MIN_AGE} tahun.`,
+  TERMS_ACCEPTANCE_REQUIRED: 'Anda wajib menyetujui Syarat & Ketentuan dan Kebijakan Privasi.',
   INDUSTRY_REQUIRED: 'Industri wajib dipilih.',
   INDUSTRY_INVALID: 'Pilih industri yang valid dari daftar.',
   OTP_REQUIRED: 'Kode verifikasi wajib diisi.',

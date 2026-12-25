@@ -85,6 +85,7 @@ export const validBrandRegisterPayload = {
   companyName: 'PT Klipday Brand',
   phoneNumber: '6281234567890',
   industry: Industry.TECHNOLOGY,
+  acceptedTerms: true,
 };
 
 export const validCreatorRegisterPayload = {
@@ -92,6 +93,9 @@ export const validCreatorRegisterPayload = {
   email: 'newcreator@example.com',
   password: 'Password123!',
   fullName: 'Siti Creator',
+  phoneNumber: '6281298765432',
+  dateOfBirth: '2000-05-15',
+  acceptedTerms: true,
 };
 
 export const validLoginPayload = {

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Industry, Role } from '../../generated/prisma/enums.js';
+import { birthDateField } from '../creator/creator.schemas.js';
 import {
   AUTH_MESSAGES,
   INDONESIAN_PHONE_REGEX,
@@ -7,22 +8,18 @@ import {
   SIX_DIGIT_OTP_REGEX,
 } from './auth.constants.js';
 
-// Register-only strength rules; login uses min(1) so old or weaker passwords
-// can still be checked against their stored hash.
+const emailField = z
+  .string({ error: AUTH_MESSAGES.EMAIL_REQUIRED })
+  .trim()
+  .toLowerCase()
+  .pipe(z.email({ error: AUTH_MESSAGES.EMAIL_INVALID }));
+
 const passwordField = z
   .string({ error: AUTH_MESSAGES.PASSWORD_REQUIRED })
   .min(MIN_PASSWORD_LENGTH, AUTH_MESSAGES.PASSWORD_MIN_LENGTH)
   .regex(/[A-Z]/, AUTH_MESSAGES.PASSWORD_UPPERCASE)
   .regex(/[0-9]/, AUTH_MESSAGES.PASSWORD_NUMBER)
   .regex(/[^A-Za-z0-9]/, AUTH_MESSAGES.PASSWORD_SYMBOL);
-
-// Trim and lowercase run before the email format check, otherwise an email
-// with surrounding whitespace would be rejected instead of normalized.
-const emailField = z
-  .string({ error: AUTH_MESSAGES.EMAIL_REQUIRED })
-  .trim()
-  .toLowerCase()
-  .pipe(z.email({ error: AUTH_MESSAGES.EMAIL_INVALID }));
 
 const phoneNumberField = z
   .string({ error: AUTH_MESSAGES.PHONE_REQUIRED })
@@ -33,6 +30,8 @@ const phoneNumberField = z
   })
   .transform((val) => val.replace(/[\s-]/g, ''));
 
+const acceptedTermsField = z.literal(true, { error: AUTH_MESSAGES.TERMS_ACCEPTANCE_REQUIRED });
+
 const registerBrandSchema = z.object({
   role: z.literal(Role.BRAND),
   email: emailField,
@@ -40,6 +39,7 @@ const registerBrandSchema = z.object({
   companyName: z.string({ error: AUTH_MESSAGES.COMPANY_NAME_REQUIRED }).trim().min(1, AUTH_MESSAGES.COMPANY_NAME_REQUIRED),
   phoneNumber: phoneNumberField,
   industry: z.enum(Industry, { error: AUTH_MESSAGES.INDUSTRY_INVALID }),
+  acceptedTerms: acceptedTermsField,
 });
 
 const registerCreatorSchema = z.object({
@@ -47,6 +47,9 @@ const registerCreatorSchema = z.object({
   email: emailField,
   password: passwordField,
   fullName: z.string({ error: AUTH_MESSAGES.FULL_NAME_REQUIRED }).trim().min(1, AUTH_MESSAGES.FULL_NAME_REQUIRED),
+  phoneNumber: phoneNumberField,
+  dateOfBirth: birthDateField,
+  acceptedTerms: acceptedTermsField,
 });
 
 export const registerSchema = z.discriminatedUnion('role', [registerBrandSchema, registerCreatorSchema]);

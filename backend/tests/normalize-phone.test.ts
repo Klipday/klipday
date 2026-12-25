@@ -71,6 +71,7 @@ describe('Strict Phone Validation (starts with 628)', () => {
       password: 'Password123!',
       companyName: 'Acme Corp',
       industry: Industry.TECHNOLOGY,
+      acceptedTerms: true,
     };
 
     const blockedNumbers = ['08998732627', '081234567890', '+628998732627', '8998732627'];
@@ -90,7 +91,7 @@ describe('Strict Phone Validation (starts with 628)', () => {
     }
   });
 
-  it('verifies UpdateCreatorProfileSchema strictly blocks 08... and accepts 628... / null / empty', () => {
+  it('verifies UpdateCreatorProfileSchema strictly blocks 08... and accepts 628..., never clearing it', () => {
     const blockedNumbers = ['08998732627', '081234567890', '+628998732627', '8998732627'];
     for (const phone of blockedNumbers) {
       const result = UpdateCreatorProfileSchema.safeParse({ phoneNumber: phone });
@@ -102,8 +103,8 @@ describe('Strict Phone Validation (starts with 628)', () => {
     }
 
     expect(UpdateCreatorProfileSchema.safeParse({ phoneNumber: '628998732627' }).success).toBe(true);
-    expect(UpdateCreatorProfileSchema.safeParse({ phoneNumber: null }).success).toBe(true);
-    expect(UpdateCreatorProfileSchema.safeParse({ phoneNumber: '' }).success).toBe(true);
+    expect(UpdateCreatorProfileSchema.safeParse({ phoneNumber: null }).success).toBe(false);
+    expect(UpdateCreatorProfileSchema.safeParse({ phoneNumber: '' }).success).toBe(false);
     expect(UpdateCreatorProfileSchema.safeParse({}).success).toBe(true);
   });
 });

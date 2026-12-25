@@ -30,12 +30,13 @@ declare module 'express-serve-static-core' {
  */
 export function ExtractSessionToken(req: Request): string | undefined {
   const cookies = req.cookies as Record<string, unknown> | undefined;
+
   const cookieToken =
     typeof cookies?.[AUTH_COOKIE_NAME] === 'string'
       ? cookies[AUTH_COOKIE_NAME]
       : undefined;
 
-  const authHeader = req.headers.authorization;
+  const authHeader = req.headers?.authorization;
   const bearerToken = authHeader?.startsWith('Bearer ')
     ? authHeader.slice(7).trim()
     : undefined;
@@ -54,7 +55,9 @@ export function ExtractSessionToken(req: Request): string | undefined {
 export function VerifySessionToken(token: string, jwtSecret: string): AuthPayload | null {
   try {
     const verifyOptions = { algorithms: [AUTH_JWT_ALGORITHM] };
+
     const payload = jwt.verify(token, jwtSecret, verifyOptions) as AuthPayload;
+
     return payload;
   } catch {
     return null;
@@ -105,7 +108,9 @@ export async function RequireAuth(
       where: { id: payload.sub, status: Status.ACTIVE },
       select: { role: true, sessionVersion: true },
     };
+
     const sessionAccount = await prisma.account.findFirst(sessionAccountQuery);
+    
     const tokenSessionVersion = payload.sv ?? 0;
 
     if (!sessionAccount || sessionAccount.sessionVersion !== tokenSessionVersion) {

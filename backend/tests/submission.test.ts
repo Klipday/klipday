@@ -69,6 +69,7 @@ describe('Submission Feature Module', () => {
     id: 'creator-uuid-1',
     accountId: 'acc-creator-1',
     fullName: 'Budi Santoso',
+    dateOfBirth: new Date('2000-05-15'),
     status: Status.ACTIVE,
   };
 
@@ -456,6 +457,28 @@ describe('Submission Feature Module', () => {
     // 3.1 JoinCampaign
     // -------------------------------------------------------------------------
     describe('JoinCampaign Handler', () => {
+      it.each([
+        ['has no birth date', null, 400, SUBMISSION_MESSAGES.DATE_OF_BIRTH_REQUIRED],
+        ['is under 18', new Date('2015-01-01'), 403, SUBMISSION_MESSAGES.MIN_AGE_REQUIRED],
+      ])('refuses a creator who %s', async (_label, dateOfBirth, expectedStatus, expectedMessage) => {
+        const req = CreateMockRequest({
+          account: { sub: mockCreator.accountId, role: Role.CREATOR },
+          params: { id: mockActiveCampaign.id },
+        });
+        const { res, statusMock, jsonMock } = CreateMockResponse();
+        const next = CreateMockNext();
+
+        jest.spyOn(prisma.campaign, 'findFirst').mockResolvedValue(mockActiveCampaign as never);
+        jest.spyOn(prisma.creator, 'findFirst').mockResolvedValue({ ...mockCreator, dateOfBirth } as never);
+        const createSpy = jest.spyOn(prisma.submission, 'create');
+
+        await JoinCampaign(req, res, next);
+
+        expect(statusMock).toHaveBeenCalledWith(expectedStatus);
+        expect(createSpy).not.toHaveBeenCalled();
+        expect(jsonMock).toHaveBeenCalledWith({ status: 'error', data: null, message: expectedMessage });
+      });
+
       it('creates placeholder submission with JOINED status for creator (200 Happy Path)', async () => {
         const req = CreateMockRequest({
           account: { sub: mockCreator.accountId, role: Role.CREATOR },

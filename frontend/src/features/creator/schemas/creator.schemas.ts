@@ -68,10 +68,7 @@ export function ValidateAgeAtLeast18(dateStr?: string | null): boolean {
  * @param phoneStr - Raw phone string.
  * @returns True if valid Indonesian phone starting with 62.
  */
-function ValidateIndonesianPhoneNumber(phoneStr?: string | null): boolean {
-  if (!phoneStr) {
-    return true; // Optional field
-  }
+function ValidateIndonesianPhoneNumber(phoneStr: string): boolean {
   const cleanPhone = phoneStr.replace(/[\s-]/g, '');
   return INDONESIAN_PHONE_REGEX.test(cleanPhone);
 }
@@ -138,11 +135,10 @@ export const CreatorProfileFormSchema = z.object({
   phoneNumber: z
     .string()
     .trim()
+    .min(1, 'Nomor WhatsApp wajib diisi')
     .refine(ValidateIndonesianPhoneNumber, {
       message: CREATOR_UI_MESSAGES.INVALID_PHONE_NUMBER,
-    })
-    .nullable()
-    .optional(),
+    }),
   location: z.string().trim().optional(),
   bio: z
     .string()

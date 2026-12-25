@@ -19,6 +19,7 @@ import {
 } from '../storage/storage.helper.js';
 import { ResolvePerVideoCapacity } from '../campaign/campaign.helper.js';
 import { SLOT_RESERVING_SUBMISSION_STATUSES } from '../submission/submission.constants.js';
+import { ParseBirthDate } from './creator.age.js';
 import { ResolveCreatorEstimatedEarnings, ResolveFixedVideoRate } from './creator.helper.js';
 import {
   ALLOWED_AVATAR_MIME_TYPES,
@@ -191,23 +192,10 @@ export async function UpdateCreatorProfile(
       updateData.fullName = payload.fullName.trim();
     }
     if (payload.dateOfBirth !== undefined) {
-      if (!payload.dateOfBirth) {
-        updateData.dateOfBirth = null;
-      } else {
-        const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(payload.dateOfBirth);
-        if (match) {
-          updateData.dateOfBirth = new Date(
-            Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])),
-          );
-        } else {
-          updateData.dateOfBirth = new Date(payload.dateOfBirth);
-        }
-      }
+      updateData.dateOfBirth = ParseBirthDate(payload.dateOfBirth);
     }
     if (payload.phoneNumber !== undefined) {
-      updateData.phoneNumber = payload.phoneNumber
-        ? payload.phoneNumber.replace(/[\s-]/g, '').trim()
-        : null;
+      updateData.phoneNumber = payload.phoneNumber.replace(/[\s-]/g, '');
     }
     if (payload.location !== undefined) {
       updateData.location = payload.location ? payload.location.trim() : null;

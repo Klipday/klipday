@@ -606,7 +606,7 @@ describe('Daily Automated Metrics & Escrow Calculation Cron Engine', () => {
           { earnings: new Prisma.Decimal(100_000) }, // 100% budget allocated
         ],
       };
-      const creatorMock = { id: 'creator-1', accountId: 'creator-acc' };
+      const creatorMock = { id: 'creator-1', accountId: 'creator-acc', dateOfBirth: new Date('2000-05-15') };
 
       const findCampaignMock = jest
         .spyOn(prisma.campaign, 'findFirst')
@@ -655,7 +655,7 @@ describe('Daily Automated Metrics & Escrow Calculation Cron Engine', () => {
         .mockResolvedValue(campaignMock as never);
       const findCreatorMock = jest
         .spyOn(prisma.creator, 'findFirst')
-        .mockResolvedValue({ id: 'creator-1', accountId: 'creator-acc' } as never);
+        .mockResolvedValue({ id: 'creator-1', accountId: 'creator-acc', dateOfBirth: new Date('2000-05-15') } as never);
       const findExistingSubmissionMock = jest
         .spyOn(prisma.submission, 'findFirst')
         .mockResolvedValue(null);
@@ -701,7 +701,7 @@ describe('Daily Automated Metrics & Escrow Calculation Cron Engine', () => {
         .mockResolvedValue(campaignMock as never);
       const findCreatorMock = jest
         .spyOn(prisma.creator, 'findFirst')
-        .mockResolvedValue({ id: 'creator-1', accountId: 'creator-acc' } as never);
+        .mockResolvedValue({ id: 'creator-1', accountId: 'creator-acc', dateOfBirth: new Date('2000-05-15') } as never);
       const findExistingSubmissionMock = jest
         .spyOn(prisma.submission, 'findFirst')
         .mockResolvedValue(null);

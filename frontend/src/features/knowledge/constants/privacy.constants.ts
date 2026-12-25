@@ -3,7 +3,7 @@ import type { LegalDocumentSection } from '../types';
 /**
  * Last revision date for the Privacy Policy.
  */
-export const PRIVACY_LAST_UPDATED = '7 Desember 2026';
+export const PRIVACY_LAST_UPDATED = '25 Desember 2026';
 
 /**
  * Official privacy and data protection contact email.
@@ -54,7 +54,7 @@ export const PRIVACY_SECTIONS: readonly LegalDocumentSection[] = [
       {
         id: 'privacy-2-2',
         title: '2.2 Data Profil Clipper',
-        content: 'Data yang diisi Clipper di halaman profil:',
+        content: 'Data yang diisi Clipper saat mendaftar dan di halaman profil:',
         bulletPoints: [
           'Nama lengkap, foto profil, nomor WhatsApp berawalan 62, lokasi, bio, dan kategori konten.',
           'Tanggal lahir, yang hanya dipakai untuk memastikan usia minimal 18 tahun.',
@@ -92,7 +92,7 @@ export const PRIVACY_SECTIONS: readonly LegalDocumentSection[] = [
         id: 'privacy-2-6',
         title: '2.6 Data Teknis',
         content:
-          'Alamat IP diproses untuk membatasi percobaan masuk dan permintaan yang berlebihan. Klipday tidak memasang alat analitik atau pelacak iklan pihak ketiga di situsnya.',
+          'Alamat IP diproses untuk membatasi percobaan masuk dan permintaan yang berlebihan. Saat pengguna menyetujui Syarat & Ketentuan dan Kebijakan Privasi, Klipday menyimpan versi dokumen, waktu persetujuan, alamat IP, serta jenis browser dan perangkat sebagai bukti persetujuan. Klipday tidak memasang alat analitik atau pelacak iklan pihak ketiga di situsnya.',
       },
     ],
   },

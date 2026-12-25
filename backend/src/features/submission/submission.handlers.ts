@@ -4,6 +4,7 @@ import { CampaignStatus, Platform, RewardModel, Role, Status, SubmissionStatus }
 import { prisma } from '../../utils/prisma.js';
 import { SendError, SendSuccess } from '../../utils/api-response.js';
 import { CalculateTargetReward } from '../admin/admin.helper.js';
+import { IsAtLeastMinimumAge } from '../creator/creator.age.js';
 import { ResolvePerVideoCapacity } from '../campaign/campaign.helper.js';
 import type { PerVideoCapacity } from '../campaign/campaign.types.js';
 import {
@@ -455,6 +456,16 @@ export async function JoinCampaign(req: Request, res: Response, next: NextFuncti
 
     if (!creator) {
       SendError(res, SUBMISSION_MESSAGES.CREATOR_NOT_FOUND, 404);
+      return;
+    }
+
+    if (!creator.dateOfBirth) {
+      SendError(res, SUBMISSION_MESSAGES.DATE_OF_BIRTH_REQUIRED, 400);
+      return;
+    }
+
+    if (!IsAtLeastMinimumAge(creator.dateOfBirth)) {
+      SendError(res, SUBMISSION_MESSAGES.MIN_AGE_REQUIRED, 403);
       return;
     }
 

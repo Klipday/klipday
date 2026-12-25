@@ -5,6 +5,7 @@ import {
   CREATOR_MESSAGES,
   INDONESIAN_PHONE_REGEX,
 } from './creator.constants.js';
+import { IsAtLeastMinimumAge, ParseBirthDate } from './creator.age.js';
 
 /**
  * Validates Indonesian phone number formats starting with 62 (e.g. 628998732627).
@@ -17,6 +18,35 @@ function ValidateIndonesianPhoneNumber(phoneStr: string): boolean {
   return INDONESIAN_PHONE_REGEX.test(cleanPhone);
 }
 
+/**
+ * Required birth date (YYYY-MM-DD) that must belong to someone of at least the minimum age.
+ * Shared by registration and the profile form, so the 18+ rule is written once.
+ */
+export const birthDateField = z
+  .string({ error: CREATOR_MESSAGES.DATE_OF_BIRTH_REQUIRED })
+  .trim()
+  .min(1, CREATOR_MESSAGES.DATE_OF_BIRTH_REQUIRED)
+  .superRefine((value, ctx) => {
+    if (!value) {
+      return;
+    }
+
+    const birthDate = ParseBirthDate(value);
+    if (!birthDate) {
+      ctx.addIssue({ code: 'custom', message: CREATOR_MESSAGES.INVALID_DATE_OF_BIRTH });
+      return;
+    }
+
+    if (birthDate.getTime() > Date.now()) {
+      ctx.addIssue({ code: 'custom', message: CREATOR_MESSAGES.FUTURE_DATE_NOT_ALLOWED });
+      return;
+    }
+
+    if (!IsAtLeastMinimumAge(birthDate)) {
+      ctx.addIssue({ code: 'custom', message: CREATOR_MESSAGES.MIN_AGE_REQUIRED });
+    }
+  });
+
 export const UpdateCreatorProfileSchema = z.object({
   fullName: z
     .string()
@@ -24,70 +54,14 @@ export const UpdateCreatorProfileSchema = z.object({
     .min(1, CREATOR_MESSAGES.FULL_NAME_REQUIRED)
     .max(CREATOR_LIMITS.MAX_FULL_NAME_LENGTH, CREATOR_MESSAGES.FULL_NAME_TOO_LONG)
     .optional(),
-  dateOfBirth: z
-    .string()
-    .trim()
-    .superRefine((val, ctx) => {
-      if (!val) {
-        return;
-      }
-      const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(val);
-      if (!match) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: CREATOR_MESSAGES.INVALID_DATE_OF_BIRTH,
-        });
-        return;
-      }
-      const birthYear = Number(match[1]);
-      const birthMonth = Number(match[2]) - 1;
-      const birthDay = Number(match[3]);
-      const birthTimestamp = Date.UTC(birthYear, birthMonth, birthDay);
-
-      if (Number.isNaN(birthTimestamp)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: CREATOR_MESSAGES.INVALID_DATE_OF_BIRTH,
-        });
-        return;
-      }
-
-      const now = new Date();
-      const currentYear = now.getUTCFullYear();
-      const currentMonth = now.getUTCMonth();
-      const currentDay = now.getUTCDate();
-      const currentTimestamp = Date.UTC(currentYear, currentMonth, currentDay);
-
-      if (birthTimestamp > currentTimestamp) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: CREATOR_MESSAGES.FUTURE_DATE_NOT_ALLOWED,
-        });
-        return;
-      }
-
-      const minAgeTimestamp = Date.UTC(
-        currentYear - CREATOR_LIMITS.MIN_AGE,
-        currentMonth,
-        currentDay,
-      );
-
-      if (birthTimestamp > minAgeTimestamp) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: CREATOR_MESSAGES.MIN_AGE_REQUIRED,
-        });
-      }
-    })
-    .nullable()
-    .optional(),
+  dateOfBirth: birthDateField.optional(),
   phoneNumber: z
-    .string()
+    .string({ error: CREATOR_MESSAGES.PHONE_NUMBER_REQUIRED })
     .trim()
-    .refine((val) => !val || ValidateIndonesianPhoneNumber(val), {
+    .min(1, CREATOR_MESSAGES.PHONE_NUMBER_REQUIRED)
+    .refine(ValidateIndonesianPhoneNumber, {
       message: CREATOR_MESSAGES.INVALID_PHONE_NUMBER,
     })
-    .nullable()
     .optional(),
   location: z
     .string()

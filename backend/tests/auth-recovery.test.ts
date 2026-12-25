@@ -395,15 +395,9 @@ describe('Auth Recovery & Verification Module', () => {
     it('cleans up OTP record and returns 503 when email delivery fails in production', async () => {
       const prevEnv = process.env.NODE_ENV;
       const prevResend = process.env.RESEND_API_KEY;
-      const prevSmtp = process.env.SMTP_HOST;
-      const prevProvider = process.env.EMAIL_PROVIDER;
 
       process.env.NODE_ENV = 'production';
       delete process.env.RESEND_API_KEY;
-      delete process.env.SMTP_HOST;
-      delete process.env.EMAIL_PROVIDER;
-
-      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
       try {
         const req = CreateMockRequest({
@@ -441,11 +435,8 @@ describe('Auth Recovery & Verification Module', () => {
           message: AUTH_MESSAGES.EMAIL_DELIVERY_FAILED,
         });
       } finally {
-        consoleErrorSpy.mockRestore();
         process.env.NODE_ENV = prevEnv;
         if (prevResend !== undefined) process.env.RESEND_API_KEY = prevResend;
-        if (prevSmtp !== undefined) process.env.SMTP_HOST = prevSmtp;
-        if (prevProvider !== undefined) process.env.EMAIL_PROVIDER = prevProvider;
       }
     });
   });

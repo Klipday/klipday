@@ -6,6 +6,7 @@ import {
   type Industry,
 } from '../constants';
 import { passwordField } from './recovery-schemas';
+import { acceptedTermsField, AddDateOfBirthIssue, AddPhoneNumberIssue } from './registration-fields';
 
 export {
   AUTH_VALIDATION_MESSAGES,
@@ -27,6 +28,8 @@ const signUpBaseSchema = z.object({
   companyName: z.string().trim(),
   phoneNumber: z.string().trim(),
   industry: z.string().trim(),
+  dateOfBirth: z.string().trim(),
+  acceptedTerms: acceptedTermsField,
 });
 
 export const signUpSchema = signUpBaseSchema.superRefine((values, ctx) => {
@@ -44,6 +47,8 @@ export const signUpSchema = signUpBaseSchema.superRefine((values, ctx) => {
     });
   }
 
+  AddPhoneNumberIssue(values.phoneNumber, ctx);
+
   // check field based on role
   if (values.role === 'CREATOR') {
     if (!values.fullName) {
@@ -53,26 +58,14 @@ export const signUpSchema = signUpBaseSchema.superRefine((values, ctx) => {
         message: AUTH_VALIDATION_MESSAGES.FULL_NAME_REQUIRED,
       });
     }
+
+    AddDateOfBirthIssue(values.dateOfBirth, ctx);
   } else if (values.role === 'BRAND') {
     if (!values.companyName) {
       ctx.addIssue({
         code: 'custom',
         path: ['companyName'],
         message: AUTH_VALIDATION_MESSAGES.COMPANY_NAME_REQUIRED,
-      });
-    }
-
-    if (!values.phoneNumber) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['phoneNumber'],
-        message: AUTH_VALIDATION_MESSAGES.PHONE_REQUIRED,
-      });
-    } else if (!INDONESIAN_PHONE_REGEX.test(values.phoneNumber.replace(/[\s-]/g, ''))) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['phoneNumber'],
-        message: AUTH_VALIDATION_MESSAGES.PHONE_INVALID,
       });
     }
 

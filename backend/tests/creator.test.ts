@@ -394,37 +394,26 @@ describe('Creator Profile and Payout Accounts Feature Module', () => {
       }
     });
 
-    it('should accept null or empty string phone number (optional) with 200', async () => {
-      const clearValues = [null, ''];
+    it.each([
+      ['phoneNumber', CREATOR_MESSAGES.PHONE_NUMBER_REQUIRED],
+      ['dateOfBirth', CREATOR_MESSAGES.DATE_OF_BIRTH_REQUIRED],
+    ])('should refuse to clear a mandatory %s with 400', async (field, expectedMessage) => {
+      const updateSpy = jest.spyOn(prisma.creator, 'update');
+      jest.spyOn(prisma.creator, 'findFirst').mockResolvedValue(mockCreator as never);
 
-      for (const clearVal of clearValues) {
+      for (const clearedValue of [null, '']) {
         const req = CreateMockRequest({
           account: { sub: mockAccountId, role: Role.CREATOR },
-          body: {
-            phoneNumber: clearVal,
-          },
+          body: { [field]: clearedValue },
         });
         const { res, statusMock, jsonMock } = CreateMockResponse();
-        const next = CreateMockNext();
 
-        jest.spyOn(prisma.creator, 'findFirst').mockResolvedValue(mockCreator as any);
-        jest.spyOn(prisma.creator, 'update').mockResolvedValue({
-          ...mockCreator,
-          phoneNumber: null,
-        } as any);
+        await UpdateCreatorProfile(req, res, CreateMockNext());
 
-        await UpdateCreatorProfile(req, res, next);
-
-        expect(statusMock).toHaveBeenCalledWith(200);
-        expect(jsonMock).toHaveBeenCalledWith(
-          expect.objectContaining({
-            status: 'success',
-            data: expect.objectContaining({
-              phoneNumber: null,
-            }),
-          }),
-        );
+        expect(statusMock).toHaveBeenCalledWith(400);
+        expect(jsonMock).toHaveBeenCalledWith(expect.objectContaining({ message: expectedMessage }));
       }
+      expect(updateSpy).not.toHaveBeenCalled();
     });
 
     it('should successfully update creator profile and return 200', async () => {

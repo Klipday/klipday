@@ -33,6 +33,8 @@ export const CREATOR_MESSAGES = {
   INVALID_PAYLOAD: 'Data profil yang dikirimkan tidak valid.',
   FULL_NAME_REQUIRED: 'Nama lengkap wajib diisi.',
   FULL_NAME_TOO_LONG: `Nama lengkap maksimal ${CREATOR_LIMITS.MAX_FULL_NAME_LENGTH} karakter.`,
+  DATE_OF_BIRTH_REQUIRED: 'Tanggal lahir wajib diisi.',
+  PHONE_NUMBER_REQUIRED: 'Nomor telepon wajib diisi.',
   INVALID_DATE_OF_BIRTH: 'Format tanggal lahir tidak valid.',
   MIN_AGE_REQUIRED: `Usia kreator harus minimal ${CREATOR_LIMITS.MIN_AGE} tahun.`,
   FUTURE_DATE_NOT_ALLOWED: 'Tanggal lahir tidak boleh berada di masa depan.',

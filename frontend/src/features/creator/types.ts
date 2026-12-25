@@ -50,8 +50,8 @@ export interface CreatorProfile {
 
 export interface UpdateCreatorProfilePayload {
   fullName?: string;
-  dateOfBirth?: string | null;
-  phoneNumber?: string | null;
+  dateOfBirth?: string;
+  phoneNumber?: string;
   location?: string | null;
   bio?: string | null;
   contentCategories?: CreatorCategory[];

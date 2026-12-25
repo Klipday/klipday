@@ -214,6 +214,13 @@ enum NotificationCategory {
   @@map("notification_category")
 }
 
+enum LegalDocument {
+  TERMS
+  PRIVACY
+
+  @@map("legal_document")
+}
+
 model Account {
   // id is the primary key for the account, and is generated as a UUID.
   id String @id @default(uuid())
@@ -249,8 +256,44 @@ model Account {
   verificationCodes   EmailVerificationCode[]
   passwordResetTokens PasswordResetToken[]
   notifications       Notification[]
+  legalAcceptances    LegalAcceptance[]
 
   @@map("accounts")
+}
+
+// Proof of which version of each legal document an account agreed to. A new document version adds
+// a new row; rows are never hard-deleted, only marked DELETED through status.
+model LegalAcceptance {
+  id String @id @default(uuid())
+
+  // relation to the account that agreed
+  account   Account @relation(fields: [accountId], references: [id])
+  accountId String  @map("account_id")
+
+  // document is which text was agreed to (TERMS or PRIVACY); the two change on different dates.
+  document LegalDocument
+
+  // version is the revision date of the document text (YYYY-MM-DD) shown when the account agreed.
+  version String
+
+  // acceptedAt is stamped by the server, never taken from the client.
+  acceptedAt DateTime @default(now()) @map("accepted_at")
+
+  // ipAddress is where the agreement was sent from, kept as supporting proof.
+  ipAddress String? @map("ip_address")
+
+  // userAgent is the browser and device the agreement was sent from, stored as received.
+  userAgent String? @map("user_agent")
+
+  // status is used for soft delete; a DELETED row no longer counts as agreement.
+  status Status @default(ACTIVE)
+
+  // createdAt and updatedAt are used to track when the row was created and last updated.
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([accountId, document, version])
+  @@map("legal_acceptances")
 }
 
 model Brand {

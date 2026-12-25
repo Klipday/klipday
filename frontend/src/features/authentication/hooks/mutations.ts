@@ -33,7 +33,8 @@ export type ResetPasswordMutationOptions = Omit<UseMutationOptions<void, Error, 
 
 /**
  * Custom TanStack Query mutation hook for registering a new Creator or Brand account.
- * Automatically displays a success toast and redirects to the verification screen upon success.
+ * Redirects to the verification screen upon success, and warns the user when the account
+ * was created but the verification code could not be sent.
  *
  * @param options - Optional mutation options to override or extend behavior.
  * @returns The TanStack Query mutation object for registering accounts.
@@ -46,9 +47,14 @@ export function UseRegisterMutation(options?: RegisterMutationOptions): UseMutat
     ...mutationOptions,
     mutationFn: RegisterAccount,
     onSuccess: (data, variables, onMutateResult, context) => {
-      toast.success('Pendaftaran berhasil! Silakan masukkan kode verifikasi email Anda.');
+      if (data.isOTPSent) {
+        toast.success('Pendaftaran berhasil! Silakan masukkan kode verifikasi email Anda.');
+      } else {
+        toast.warning('Akun berhasil dibuat, tapi kode verifikasi gagal terkirim. Silakan klik kirim ulang.');
+      }
+
       const targetUrl = `/verify-email?email=${encodeURIComponent(variables.email)}`;
-      navigate(targetUrl, { state: { otpJustSent: true } satisfies AuthLocationState });
+      navigate(targetUrl, { state: { otpJustSent: data.isOTPSent } satisfies AuthLocationState });
 
       onSuccess?.(data, variables, onMutateResult, context);
     },

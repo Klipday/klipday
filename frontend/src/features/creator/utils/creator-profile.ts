@@ -73,8 +73,8 @@ export function BuildUpdateCreatorPayload(
 ): UpdateCreatorProfilePayload {
   return {
     fullName: values.fullName.trim(),
-    dateOfBirth: values.dateOfBirth ? values.dateOfBirth.trim() : null,
-    phoneNumber: values.phoneNumber ? values.phoneNumber.trim() : null,
+    dateOfBirth: values.dateOfBirth.trim(),
+    phoneNumber: values.phoneNumber.trim(),
     location: values.location ? values.location.trim() : null,
     bio: values.bio ? values.bio.trim() : null,
     contentCategories: values.contentCategories,

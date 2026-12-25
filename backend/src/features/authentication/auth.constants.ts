@@ -1,4 +1,5 @@
 import type { CookieOptions } from 'express';
+import { LegalDocument } from '../../generated/prisma/enums.js';
 
 export const AUTH_SALT_ROUNDS = 10;
 export const AUTH_TOKEN_EXPIRES_IN = '1d';
@@ -11,6 +12,15 @@ export const EMAIL_VERIFICATION_CODE_LENGTH = 6;
 export const EMAIL_VERIFICATION_EXPIRY_MS = 15 * 60 * 1000; // 15 minutes
 export const PASSWORD_RESET_EXPIRY_MS = 60 * 60 * 1000; // 1 hour
 export const RESEND_COOLDOWN_MS = 60 * 1000; // 60 seconds
+
+/**
+ * Current revision date (YYYY-MM-DD) of each legal document, stored with every acceptance.
+ * Must match TERMS_LAST_UPDATED and PRIVACY_LAST_UPDATED in the frontend knowledge feature.
+ */
+export const LEGAL_DOCUMENT_VERSIONS: Record<LegalDocument, string> = {
+  [LegalDocument.TERMS]: '2026-12-20',
+  [LegalDocument.PRIVACY]: '2026-12-25',
+};
 
 /**
  * Regex for validating Indonesian mobile phone numbers starting with 62.
@@ -127,7 +137,9 @@ export const AUTH_ERROR_CODES = {
 
 export const AUTH_MESSAGES = {
   // Success messages
-  REGISTER_SUCCESS: 'Account registered successfully.',
+  REGISTER_SUCCESS: 'Pendaftaran berhasil. Silakan masukkan kode verifikasi yang dikirim ke email Anda.',
+  REGISTER_SUCCESS_OTP_NOT_SENT:
+    'Akun berhasil dibuat, tapi kode verifikasi gagal terkirim. Silakan kirim ulang kode.',
   LOGIN_SUCCESS: 'Login successful.',
   LOGOUT_SUCCESS: 'Logout successful.',
   ACCOUNT_LOADED: 'Account loaded successfully.',
@@ -168,9 +180,10 @@ export const AUTH_MESSAGES = {
   PASSWORD_SYMBOL: 'Password must contain at least one symbol.',
   EMAIL_REQUIRED: 'Email is required.',
   EMAIL_INVALID: 'Invalid email address.',
-  PHONE_REQUIRED: 'Phone number is required for brand accounts.',
+  PHONE_REQUIRED: 'Nomor telepon wajib diisi.',
   PHONE_INVALID: 'Nomor telepon harus diawali dengan 62 (contoh: 628123456789).',
   COMPANY_NAME_REQUIRED: 'Company name is required for brand accounts.',
   INDUSTRY_INVALID: 'Selected industry is invalid.',
   FULL_NAME_REQUIRED: 'Full name is required for creator accounts.',
+  TERMS_ACCEPTANCE_REQUIRED: 'Anda wajib menyetujui Syarat & Ketentuan dan Kebijakan Privasi.',
 } as const;

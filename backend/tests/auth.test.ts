@@ -14,6 +14,7 @@ import {
   GetAuthClearCookieOptions,
   GetAuthCookieOptions,
   IsCookieSecure,
+  LEGAL_DOCUMENT_VERSIONS,
   ResolveCookieSameSite,
 } from '../src/features/authentication/auth.constants.js';
 import {
@@ -28,9 +29,11 @@ import {
 } from '../src/features/authentication/auth.validators.js';
 import {
   BuildInitialWalletCreateData,
+  BuildLegalAcceptanceCreateData,
 } from '../src/features/authentication/auth.helper.js';
+import { CREATOR_MESSAGES } from '../src/features/creator/creator.constants.js';
 import { Prisma } from '../src/generated/prisma/client.js';
-import { Industry, Role, Status } from '../src/generated/prisma/enums.js';
+import { Industry, LegalDocument, Role, Status } from '../src/generated/prisma/enums.js';
 import { RequireAuth } from '../src/middleware/auth.middleware.js';
 import { VerifyCsrfOrigin } from '../src/middleware/csrf.middleware.js';
 import { prisma } from '../src/utils/prisma.js';
@@ -138,6 +141,7 @@ describe('Authentication Feature Module', () => {
           companyName: '  PT Klipday Digital  ',
           phoneNumber: '62812-3456-7890',
           industry: Industry.TECHNOLOGY,
+          acceptedTerms: true,
         });
 
         expect(typeof result).toBe('object');
@@ -158,6 +162,9 @@ describe('Authentication Feature Module', () => {
           email: 'creator@example.com',
           password: 'Password123!',
           fullName: '  Budi Santoso  ',
+          phoneNumber: '6281234567890',
+          dateOfBirth: '2000-05-15',
+          acceptedTerms: true,
         });
 
         expect(typeof result).toBe('object');
@@ -270,7 +277,80 @@ describe('Authentication Feature Module', () => {
   // Tier 1 & 3: Handler Unit Tests
   // ===========================================================================
   describe('Handler Unit Tests', () => {
+
+    describe('Creator age and legal consent on register', () => {
+      it.each([
+        ['phone number', { phoneNumber: undefined }, AUTH_MESSAGES.PHONE_REQUIRED],
+        ['birth date', { dateOfBirth: undefined }, CREATOR_MESSAGES.DATE_OF_BIRTH_REQUIRED],
+        ['real calendar day', { dateOfBirth: '2000-02-31' }, CREATOR_MESSAGES.INVALID_DATE_OF_BIRTH],
+        ['consent', { acceptedTerms: undefined }, AUTH_MESSAGES.TERMS_ACCEPTANCE_REQUIRED],
+        ['ticked consent', { acceptedTerms: false }, AUTH_MESSAGES.TERMS_ACCEPTANCE_REQUIRED],
+      ])('rejects a creator without a %s', (_label, override, expectedMessage) => {
+        const result = ValidateRegisterBody({ ...validCreatorRegisterPayload, ...override });
+        expect(result).toBe(expectedMessage);
+      });
+
+      it('rejects a brand that did not accept the legal documents', () => {
+        const result = ValidateRegisterBody({ ...validBrandRegisterPayload, acceptedTerms: false });
+        expect(result).toBe(AUTH_MESSAGES.TERMS_ACCEPTANCE_REQUIRED);
+      });
+
+      it('accepts someone turning 18 today in WIB and rejects someone one day younger', () => {
+        // 2026-12-24 17:30 UTC is already 25 December in Jakarta
+        const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 11, 24, 17, 30));
+
+        const turnsEighteenToday = ValidateRegisterBody({
+          ...validCreatorRegisterPayload,
+          dateOfBirth: '2008-12-25',
+        });
+        const oneDayYounger = ValidateRegisterBody({
+          ...validCreatorRegisterPayload,
+          dateOfBirth: '2008-12-26',
+        });
+        nowSpy.mockRestore();
+
+        expect(typeof turnsEighteenToday).toBe('object');
+        expect(oneDayYounger).toBe(CREATOR_MESSAGES.MIN_AGE_REQUIRED);
+      });
+    });
+
+    describe('BuildLegalAcceptanceCreateData', () => {
+      it('records both documents with the IP and user agent as received', () => {
+        const result = BuildLegalAcceptanceCreateData('1.1.1.1', 'Mozilla/5.0 Test');
+        const evidence = { ipAddress: '1.1.1.1', userAgent: 'Mozilla/5.0 Test' };
+
+        expect(result).toEqual({
+          create: [
+            { document: LegalDocument.TERMS, version: LEGAL_DOCUMENT_VERSIONS.TERMS, ...evidence },
+            { document: LegalDocument.PRIVACY, version: LEGAL_DOCUMENT_VERSIONS.PRIVACY, ...evidence },
+          ],
+        });
+      });
+    });
+
     describe('RegisterAccount', () => {
+      it('still returns 201 with a resend message when the OTP cannot be sent', async () => {
+        const req = CreateMockRequest({ body: validCreatorRegisterPayload });
+        const { res, statusMock, jsonMock } = CreateMockResponse();
+        const next = CreateMockNext();
+        const createdAccount = { id: 'acc-no-otp', email: validCreatorRegisterPayload.email };
+
+        jest.spyOn(prisma.account, 'findFirst').mockResolvedValue(null);
+        jest.spyOn(bcrypt, 'hash').mockResolvedValue('mock-hashed-password' as never);
+        jest.spyOn(prisma.account, 'create').mockResolvedValue(createdAccount as never);
+        jest.spyOn(prisma.emailVerificationCode, 'create').mockRejectedValue(new Error('send failed'));
+
+        await RegisterAccount(req, res, next);
+
+        expect(statusMock).toHaveBeenCalledWith(201);
+        expect(jsonMock).toHaveBeenCalledWith({
+          status: 'success',
+          data: { ...createdAccount, isOTPSent: false },
+          message: AUTH_MESSAGES.REGISTER_SUCCESS_OTP_NOT_SENT,
+        });
+        expect(next).not.toHaveBeenCalled();
+      });
+
       it('creates a brand account and returns 201 Created', async () => {
         const req = CreateMockRequest({ body: validBrandRegisterPayload });
         const { res, statusMock, jsonMock } = CreateMockResponse();
@@ -324,7 +404,7 @@ describe('Authentication Feature Module', () => {
         expect(statusMock).toHaveBeenCalledWith(201);
         expect(jsonMock).toHaveBeenCalledWith({
           status: 'success',
-          data: createdAccount,
+          data: { ...createdAccount, isOTPSent: true },
           message: AUTH_MESSAGES.REGISTER_SUCCESS,
         });
         expect(next).not.toHaveBeenCalled();
@@ -362,7 +442,17 @@ describe('Authentication Feature Module', () => {
               creator: {
                 create: {
                   fullName: validCreatorRegisterPayload.fullName,
+                  phoneNumber: validCreatorRegisterPayload.phoneNumber,
+                  dateOfBirth: new Date('2000-05-15'),
                 },
+              },
+              legalAcceptances: {
+                create: Object.values(LegalDocument).map((document) => ({
+                  document,
+                  version: LEGAL_DOCUMENT_VERSIONS[document],
+                  ipAddress: undefined,
+                  userAgent: undefined,
+                })),
               },
               wallet: {
                 create: {
@@ -377,7 +467,7 @@ describe('Authentication Feature Module', () => {
         expect(statusMock).toHaveBeenCalledWith(201);
         expect(jsonMock).toHaveBeenCalledWith({
           status: 'success',
-          data: createdAccount,
+          data: { ...createdAccount, isOTPSent: true },
           message: AUTH_MESSAGES.REGISTER_SUCCESS,
         });
       });
@@ -965,38 +1055,11 @@ describe('Authentication Feature Module', () => {
     });
 
     describe('Authentication Helpers & Wallet Provisioning', () => {
-      it('BuildInitialWalletCreateData builds active 0-balance wallet for Role.BRAND', () => {
-        const result = BuildInitialWalletCreateData(Role.BRAND);
-        expect(result).toBeDefined();
+      it('BuildInitialWalletCreateData builds an active wallet with a zero balance', () => {
+        const result = BuildInitialWalletCreateData();
         expect(result).toEqual({
-          create: {
-            balance: new Prisma.Decimal(0),
-            status: Status.ACTIVE,
-          },
+          create: { balance: new Prisma.Decimal(0), status: Status.ACTIVE },
         });
-      });
-
-      it('BuildInitialWalletCreateData builds active 0-balance wallet for Role.CREATOR', () => {
-        const result = BuildInitialWalletCreateData(Role.CREATOR);
-        expect(result).toBeDefined();
-        expect(result).toEqual({
-          create: {
-            balance: new Prisma.Decimal(0),
-            status: Status.ACTIVE,
-          },
-        });
-      });
-
-      it('BuildInitialWalletCreateData returns null for non-financial Role.ADMIN', () => {
-        const result = BuildInitialWalletCreateData(Role.ADMIN);
-        expect(result).toBeNull();
-      });
-
-      it('BuildInitialWalletCreateData returns null for undefined or invalid roles', () => {
-        const undefinedResult = BuildInitialWalletCreateData(undefined as unknown as Role);
-        const invalidResult = BuildInitialWalletCreateData('UNKNOWN' as Role);
-        expect(undefinedResult).toBeNull();
-        expect(invalidResult).toBeNull();
       });
 
       it('RegisterAccount builds an atomic payload and creates Account, Profile, and Wallet in a single DB query', async () => {
@@ -1039,6 +1102,14 @@ describe('Authentication Feature Module', () => {
                 status: Status.ACTIVE,
               },
             },
+            legalAcceptances: {
+              create: Object.values(LegalDocument).map((document) => ({
+                document,
+                version: LEGAL_DOCUMENT_VERSIONS[document],
+                ipAddress: undefined,
+                userAgent: undefined,
+              })),
+            },
           },
           select: { id: true, email: true, role: true, isEmailVerified: true, createdAt: true },
         });
@@ -1048,7 +1119,7 @@ describe('Authentication Feature Module', () => {
         expect(statusMock).toHaveBeenCalledWith(201);
         expect(jsonMock).toHaveBeenCalledWith({
           status: 'success',
-          data: createdAccount,
+          data: { ...createdAccount, isOTPSent: true },
           message: AUTH_MESSAGES.REGISTER_SUCCESS,
         });
         expect(next).not.toHaveBeenCalled();

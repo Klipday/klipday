@@ -14,7 +14,7 @@ export const PLATFORM_RULES_SECTIONS: readonly AccordionGroupSection[] = [
         id: 'rule-1-1',
         title: '1.1 Usia Minimal 18 Tahun',
         content:
-          'Pengguna Klipday wajib berusia minimal 18 tahun. Clipper mengisi tanggal lahir di profil, dan tanggal lahir itu hanya dipakai untuk memeriksa batas usia serta tidak ditampilkan kepada Brand.',
+          'Pengguna Klipday wajib berusia minimal 18 tahun. Clipper mengisi tanggal lahir saat mendaftar, dan tanggal lahir itu hanya dipakai untuk memeriksa batas usia serta tidak ditampilkan kepada Brand.',
       },
       {
         id: 'rule-1-2',

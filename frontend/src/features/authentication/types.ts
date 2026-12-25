@@ -7,6 +7,7 @@ export interface BrandRegisterInput {
   companyName: string;
   phoneNumber: string;
   industry: string;
+  acceptedTerms: boolean;
 }
 
 export interface CreatorRegisterInput {
@@ -14,6 +15,9 @@ export interface CreatorRegisterInput {
   email: string;
   password: string;
   fullName: string;
+  phoneNumber: string;
+  dateOfBirth: string;
+  acceptedTerms: boolean;
 }
 
 export type RegisterInput = BrandRegisterInput | CreatorRegisterInput;
@@ -34,6 +38,7 @@ export interface RegisteredAccount {
   email: string;
   role: string;
   createdAt: string;
+  isOTPSent: boolean;
 }
 
 export interface LoggedInAccount {
@@ -71,6 +76,15 @@ export interface CurrentAccountProfile {
   brand?: BrandProfile | null;
   creator?: CreatorProfile | null;
   admin?: AdminProfile | null;
+}
+
+export interface TermsConsentFieldProps {
+  id: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  onBlur: () => void;
+  errorMessage?: string;
+  disabled: boolean;
 }
 
 export interface RoleSliderProps {

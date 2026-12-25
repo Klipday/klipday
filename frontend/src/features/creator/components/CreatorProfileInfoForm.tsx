@@ -228,7 +228,7 @@ export function CreatorProfileInfoForm({ profile }: CreatorProfileInfoFormProps)
           {/* WhatsApp Number */}
           <div className="space-y-1.5">
             <Label htmlFor="phoneNumber" className="text-xs font-medium">
-              Nomor WhatsApp
+              Nomor WhatsApp <span className="text-destructive">*</span>
             </Label>
             <Input
               id="phoneNumber"

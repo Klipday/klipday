@@ -1,4 +1,5 @@
 import { Platform, SubmissionStatus } from '../../generated/prisma/enums.js';
+import { CREATOR_LIMITS } from '../creator/creator.constants.js';
 
 export const DEFAULT_PAGE = 1;
 export const DEFAULT_LIMIT = 10;
@@ -123,6 +124,8 @@ export const SUBMISSION_MESSAGES = {
     'Semua slot video di kampanye ini sudah terisi, jadi sudah tidak menerima video baru.',
   BUDGET_BELOW_MINIMUM: 'Campaign budget is below the minimum required payout.',
   CREATOR_NOT_FOUND: 'Creator profile not found.',
+  DATE_OF_BIRTH_REQUIRED: 'Lengkapi tanggal lahir di halaman Profil dulu sebelum bergabung dengan kampanye.',
+  MIN_AGE_REQUIRED: `Kampanye hanya bisa diikuti kreator berusia minimal ${CREATOR_LIMITS.MIN_AGE} tahun.`,
   SUBMISSION_NOT_FOUND: 'Campaign submission record not found.',
   NOT_JOINED: 'You have not joined this campaign.',
 
