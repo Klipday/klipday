@@ -11,10 +11,10 @@ import {
   AUTH_ERROR_CODES,
   AUTH_MESSAGES,
   AUTH_SALT_ROUNDS,
-  GetAuthClearCookieOptions,
-  GetAuthCookieOptions,
+  EMAIL_VERIFICATION_MAX_ATTEMPTS,
   RESEND_COOLDOWN_MS,
 } from './auth.constants.js';
+import { GetAuthClearCookieOptions, GetAuthCookieOptions } from './auth.cookie.js';
 import {
   BuildInitialWalletCreateData,
   BuildLegalAcceptanceCreateData,
@@ -23,12 +23,9 @@ import {
   EmailDeliveryError,
   HashTokenOrCode,
   SignSessionToken,
+  VerifyPasswordInConstantTime,
 } from './auth.helper.js';
-import type {
-  BrandProfileDto,
-  CreatorProfileDto,
-  CurrentAccountProfile,
-} from './auth.types.js';
+import type { BrandProfileDto, CreatorProfileDto, CurrentAccountProfile } from './auth.types.js';
 import {
   ValidateForgotPasswordBody,
   ValidateLoginBody,
@@ -38,19 +35,7 @@ import {
   ValidateVerifyEmailBody,
 } from './auth.validators.js';
 
-/**
- * Handles `POST /auth/register`: validates request payload, hashes password,
- * creates account with `isEmailVerified: false`, and automatically dispatches a 6-digit verification OTP.
- *
- * @param req - Express request with the register body.
- * @param res - Express response object.
- * @param next - Express next function to forward unhandled errors.
- */
-export async function RegisterAccount(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
+export async function RegisterAccount(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const input = ValidateRegisterBody(req.body);
 
@@ -129,9 +114,7 @@ export async function RegisterAccount(
       isOTPSent = false;
     }
 
-    const message = isOTPSent
-      ? AUTH_MESSAGES.REGISTER_SUCCESS
-      : AUTH_MESSAGES.REGISTER_SUCCESS_OTP_NOT_SENT;
+    const message = isOTPSent ? AUTH_MESSAGES.REGISTER_SUCCESS : AUTH_MESSAGES.REGISTER_SUCCESS_OTP_NOT_SENT;
 
     const registeredAccount = { ...account, isOTPSent };
 
@@ -146,19 +129,7 @@ export async function RegisterAccount(
   }
 }
 
-/**
- * Handles `POST /auth/login`: validates credentials, verifies bcrypt hash,
- * enforces strict email verification gate, and issues a JWT token inside an httpOnly cookie.
- *
- * @param req - Express request with the login body.
- * @param res - Express response object.
- * @param next - Express next function to forward unhandled errors.
- */
-export async function LoginAccount(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
+export async function LoginAccount(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const input = ValidateLoginBody(req.body);
 
@@ -181,29 +152,18 @@ export async function LoginAccount(
 
     const account = await prisma.account.findFirst(findAccountQuery);
 
-    if (!account) {
+    const passwordMatches = await VerifyPasswordInConstantTime(input.password, account?.passwordHash);
+
+    if (!account || !passwordMatches) {
       SendError(res, AUTH_MESSAGES.INVALID_CREDENTIALS, 401);
       return;
     }
 
-    const passwordMatches = await bcrypt.compare(input.password, account.passwordHash);
-
-    if (!passwordMatches) {
-      SendError(res, AUTH_MESSAGES.INVALID_CREDENTIALS, 401);
-      return;
-    }
-
-    // STRICT VERIFICATION GATE: Unverified accounts are strictly blocked from logging in
     if (!account.isEmailVerified) {
-      SendError(
-        res,
-        AUTH_MESSAGES.EMAIL_VERIFICATION_REQUIRED,
-        403,
-        {
-          code: AUTH_ERROR_CODES.EMAIL_NOT_VERIFIED,
-          email: account.email,
-        },
-      );
+      SendError(res, AUTH_MESSAGES.EMAIL_VERIFICATION_REQUIRED, 403, {
+        code: AUTH_ERROR_CODES.EMAIL_NOT_VERIFIED,
+        email: account.email,
+      });
       return;
     }
 
@@ -217,6 +177,7 @@ export async function LoginAccount(
     const token = SignSessionToken(account, jwtSecret);
 
     const cookieOptions = GetAuthCookieOptions();
+
     res.cookie(AUTH_COOKIE_NAME, token, cookieOptions);
 
     const loginResponseData = {
@@ -231,19 +192,7 @@ export async function LoginAccount(
   }
 }
 
-/**
- * Handles `POST /auth/verify-email`: validates the 6-digit OTP code, marks `isEmailVerified: true`,
- * and automatically logs the user in by issuing an active session cookie.
- *
- * @param req - Express request with `{ email, code }`.
- * @param res - Express response object.
- * @param next - Express next function to forward unhandled errors.
- */
-export async function VerifyEmail(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
+export async function VerifyEmail(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const input = ValidateVerifyEmailBody(req.body);
 
@@ -277,8 +226,21 @@ export async function VerifyEmail(
     const codeHash = HashTokenOrCode(input.code);
     const now = new Date();
 
-    // Atomic interactive transaction prevents concurrent OTP replay races
     const consumed = await prisma.$transaction(async (tx) => {
+      const claimedAttempt = await tx.emailVerificationCode.updateMany({
+        where: {
+          accountId: account.id,
+          usedAt: null,
+          expiresAt: { gt: now },
+          attemptCount: { lt: EMAIL_VERIFICATION_MAX_ATTEMPTS },
+        },
+        data: { attemptCount: { increment: 1 } },
+      });
+
+      if (claimedAttempt.count === 0) {
+        return false;
+      }
+
       const updateResult = await tx.emailVerificationCode.updateMany({
         where: {
           accountId: account.id,
@@ -306,9 +268,10 @@ export async function VerifyEmail(
       return;
     }
 
-    // Issue session cookie upon successful verification for seamless onboarding
     const token = SignSessionToken(account, jwtSecret);
+
     const cookieOptions = GetAuthCookieOptions();
+
     res.cookie(AUTH_COOKIE_NAME, token, cookieOptions);
 
     const verifiedResponseData = {
@@ -324,19 +287,7 @@ export async function VerifyEmail(
   }
 }
 
-/**
- * Handles `POST /auth/resend-verification`: enforces a 60-second cooldown,
- * generates a fresh 6-digit OTP code, and dispatches the verification email.
- *
- * @param req - Express request with `{ email }`.
- * @param res - Express response object.
- * @param next - Express next function to forward unhandled errors.
- */
-export async function ResendVerificationEmail(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
+export async function ResendVerificationEmail(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const input = ValidateResendVerificationBody(req.body);
 
@@ -350,19 +301,16 @@ export async function ResendVerificationEmail(
       select: { id: true, email: true, isEmailVerified: true },
     });
 
-    // Account enumeration defense: Return success even if email not found
     if (!account) {
       SendSuccess(res, null, AUTH_MESSAGES.CODE_RESENT_SUCCESS);
       return;
     }
 
-    // Account enumeration defense: Return success even if already verified
     if (account.isEmailVerified) {
       SendSuccess(res, null, AUTH_MESSAGES.CODE_RESENT_SUCCESS);
       return;
     }
 
-    // Cooldown check: Find latest created verification code
     const latestCode = await prisma.emailVerificationCode.findFirst({
       where: { accountId: account.id },
       orderBy: { createdAt: 'desc' },
@@ -371,17 +319,13 @@ export async function ResendVerificationEmail(
 
     if (latestCode) {
       const elapsedMs = Date.now() - latestCode.createdAt.getTime();
+
       if (elapsedMs < RESEND_COOLDOWN_MS) {
         const remainingSeconds = Math.ceil((RESEND_COOLDOWN_MS - elapsedMs) / 1000);
-        SendError(
-          res,
-          AUTH_MESSAGES.RESEND_COOLDOWN_ACTIVE,
-          429,
-          {
-            code: AUTH_ERROR_CODES.RESEND_COOLDOWN_ACTIVE,
-            remainingSeconds,
-          },
-        );
+        SendError(res, AUTH_MESSAGES.RESEND_COOLDOWN_ACTIVE, 429, {
+          code: AUTH_ERROR_CODES.RESEND_COOLDOWN_ACTIVE,
+          remainingSeconds,
+        });
         return;
       }
     }
@@ -393,6 +337,7 @@ export async function ResendVerificationEmail(
         SendError(res, AUTH_MESSAGES.EMAIL_DELIVERY_FAILED, 503, {
           code: AUTH_ERROR_CODES.EMAIL_DELIVERY_FAILED,
         });
+
         return;
       }
 
@@ -405,19 +350,7 @@ export async function ResendVerificationEmail(
   }
 }
 
-/**
- * Handles `POST /auth/forgot-password`: generates a single-use 1-hour reset token
- * and sends the password reset email with account enumeration defense and cooldown protection.
- *
- * @param req - Express request with `{ email }`.
- * @param res - Express response object.
- * @param next - Express next function to forward unhandled errors.
- */
-export async function ForgotPassword(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
+export async function ForgotPassword(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const input = ValidateForgotPasswordBody(req.body);
 
@@ -438,39 +371,22 @@ export async function ForgotPassword(
         select: { createdAt: true },
       });
 
-      const isCoolingDown =
-        latestToken !== null &&
-        Date.now() - latestToken.createdAt.getTime() < RESEND_COOLDOWN_MS;
+      const isCoolingDown = latestToken !== null && Date.now() - latestToken.createdAt.getTime() < RESEND_COOLDOWN_MS;
 
       if (!isCoolingDown) {
         try {
           await CreateAndSendPasswordResetToken(account.id, account.email);
-        } catch {
-          // A failed email must not change the generic response, or it would reveal that the account exists
-        }
+        } catch {}
       }
     }
 
-    // Always return generic success to protect against account enumeration attacks
     SendSuccess(res, null, AUTH_MESSAGES.FORGOT_PASSWORD_GENERIC_SUCCESS);
   } catch (err) {
     next(err);
   }
 }
 
-/**
- * Handles `POST /auth/reset-password`: validates secret token, hashes new password with bcrypt,
- * updates the account, and invalidates the token in an atomic transaction.
- *
- * @param req - Express request with `{ token, password }`.
- * @param res - Express response object.
- * @param next - Express next function to forward unhandled errors.
- */
-export async function ResetPassword(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
+export async function ResetPassword(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const input = ValidateResetPasswordBody(req.body);
 
@@ -502,7 +418,6 @@ export async function ResetPassword(
 
     const newPasswordHash = await bcrypt.hash(input.password, AUTH_SALT_ROUNDS);
 
-    // Atomic interactive transaction prevents concurrent reset token replay
     const consumed = await prisma.$transaction(async (tx) => {
       const updateResult = await tx.passwordResetToken.updateMany({
         where: {
@@ -519,7 +434,6 @@ export async function ResetPassword(
 
       await tx.account.update({
         where: { id: tokenRecord.accountId },
-        // Bumping the session version revokes every session issued before the reset.
         data: { passwordHash: newPasswordHash, sessionVersion: { increment: 1 } },
       });
 
@@ -537,54 +451,34 @@ export async function ResetPassword(
   }
 }
 
-/**
- * Handles `POST /auth/logout`: revokes the presented session server-side by incrementing the
- * account's session version (this ends every session of the account), then clears the cookie.
- *
- * @param req - Express request object carrying the session cookie or Bearer token.
- * @param res - Express response object.
- * @param next - Express next function to forward unhandled errors.
- */
-export async function LogoutAccount(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
+export async function LogoutAccount(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const token = ExtractSessionToken(req);
+
     const jwtSecret = process.env.JWT_SECRET;
+
     const payload = token && jwtSecret ? VerifySessionToken(token, jwtSecret) : null;
 
     if (payload) {
-      // Matching on the token's own version stops an already revoked token from bumping it again.
       const revokeSessionQuery = {
         where: { id: payload.sub, sessionVersion: payload.sv ?? 0 },
         data: { sessionVersion: { increment: 1 } },
       };
+
       await prisma.account.updateMany(revokeSessionQuery);
     }
 
     const clearOptions = GetAuthClearCookieOptions();
+
     res.clearCookie(AUTH_COOKIE_NAME, clearOptions);
+
     SendSuccess(res, null, AUTH_MESSAGES.LOGOUT_SUCCESS);
   } catch (err) {
     next(err);
   }
 }
 
-/**
- * Handles `GET /auth/me`: retrieves the authenticated user's profile details
- * based on their active session token.
- *
- * @param req - Express request with `req.account` populated by `RequireAuth`.
- * @param res - Express response object.
- * @param next - Express next function to forward unhandled errors.
- */
-export async function GetCurrentAccount(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
+export async function GetCurrentAccount(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const accountPayload = req.account;
 

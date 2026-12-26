@@ -1,9 +1,10 @@
 import { afterAll, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { CreateApp } from '../src/app.js';
 import { Role } from '../src/generated/prisma/enums.js';
-import { ACCOUNT_RATE_LIMITS, RATE_LIMIT_MESSAGES } from '../src/rate-limiter/rate-limiter.constants.js';
+import { ACCOUNT_RATE_LIMITS, LOGIN_EMAIL_RATE_LIMIT, RATE_LIMIT_MESSAGES } from '../src/rate-limiter/rate-limiter.constants.js';
 import { prisma } from '../src/utils/prisma.js';
 
 const TEST_JWT_SECRET = 'test-secret-key-12345';
@@ -84,5 +85,67 @@ describe('Per-account rate limiters on costly routes', () => {
 
     expect(statuses.slice(0, ACCOUNT_RATE_LIMITS.UPLOAD_MAX_REQUESTS)).not.toContain(429);
     expect(statuses[ACCOUNT_RATE_LIMITS.UPLOAD_MAX_REQUESTS]).toBe(429);
+  });
+});
+
+describe('Failed login limiter per email', () => {
+  beforeEach(() => {
+    process.env.JWT_SECRET = TEST_JWT_SECRET;
+    process.env.NODE_ENV = 'test';
+    jest.restoreAllMocks();
+  });
+
+  /**
+   * Sends a login request from a given client address.
+   *
+   * @param app - Express app.
+   * @param email - Submitted email.
+   * @param ip - Client address seen by the server.
+   * @returns HTTP status.
+   */
+  async function SendLogin(app: ReturnType<typeof CreateApp>, email: string, ip: string): Promise<number> {
+    const response = await request(app)
+      .post('/auth/login')
+      .set('X-Forwarded-For', ip)
+      .send({ email, password: 'Rahasia123!' });
+    return response.status;
+  }
+
+  it('blocks one email across many IPs without blocking other emails', async () => {
+    jest.spyOn(prisma.account, 'findFirst').mockResolvedValue(null as never);
+    const app = CreateApp();
+    const statuses: number[] = [];
+
+    for (let i = 0; i < LOGIN_EMAIL_RATE_LIMIT.MAX_FAILED_ATTEMPTS; i++) {
+      const status = await SendLogin(app, 'korban@klipday.com', `10.0.0.${i + 1}`);
+      statuses.push(status);
+    }
+    const blockedStatus = await SendLogin(app, ' KORBAN@klipday.com ', '10.0.1.1');
+    const otherEmailStatus = await SendLogin(app, 'lain@klipday.com', '10.0.1.2');
+
+    expect(new Set(statuses)).toEqual(new Set([401]));
+    expect(blockedStatus).toBe(429);
+    expect(otherEmailStatus).toBe(401);
+  });
+
+  it('does not count successful logins', async () => {
+    jest.spyOn(bcrypt, 'compare').mockResolvedValue(true as never);
+    jest.spyOn(prisma.account, 'findFirst').mockResolvedValue({
+      id: 'acc-1',
+      email: 'rajin@klipday.com',
+      passwordHash: 'hash',
+      role: Role.CREATOR,
+      isEmailVerified: true,
+      sessionVersion: 0,
+    } as never);
+    const app = CreateApp();
+    const statuses: number[] = [];
+
+    for (let i = 0; i <= LOGIN_EMAIL_RATE_LIMIT.MAX_FAILED_ATTEMPTS; i++) {
+      const status = await SendLogin(app, 'rajin@klipday.com', `10.0.2.${i + 1}`);
+      statuses.push(status);
+    }
+
+    expect(new Set(statuses)).toEqual(new Set([200]));
   });
 });

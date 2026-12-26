@@ -16,12 +16,6 @@ import type {
   VerifyEmailInput,
 } from './auth.types.js';
 
-/**
- * Validates the register request body against the role-based register schema.
- *
- * @param body - Raw request body (`req.body`).
- * @returns The first validation error message when invalid, otherwise the parsed input.
- */
 export function ValidateRegisterBody(body: unknown): RegisterInput | string {
   const result = registerSchema.safeParse(body);
 
@@ -39,12 +33,6 @@ export function ValidateRegisterBody(body: unknown): RegisterInput | string {
   return result.data;
 }
 
-/**
- * Validates the login request body against the login schema.
- *
- * @param body - Raw request body (`req.body`).
- * @returns The first validation error message when invalid, otherwise the parsed input.
- */
 export function ValidateLoginBody(body: unknown): LoginInput | string {
   const result = loginSchema.safeParse(body);
 
@@ -62,12 +50,6 @@ export function ValidateLoginBody(body: unknown): LoginInput | string {
   return result.data;
 }
 
-/**
- * Validates the verify-email request body.
- *
- * @param body - Raw request body (`req.body`).
- * @returns The first validation error message when invalid, otherwise the parsed input.
- */
 export function ValidateVerifyEmailBody(body: unknown): VerifyEmailInput | string {
   const result = verifyEmailSchema.safeParse(body);
 
@@ -80,12 +62,6 @@ export function ValidateVerifyEmailBody(body: unknown): VerifyEmailInput | strin
   return result.data;
 }
 
-/**
- * Validates the resend-verification request body.
- *
- * @param body - Raw request body (`req.body`).
- * @returns The first validation error message when invalid, otherwise the parsed input.
- */
 export function ValidateResendVerificationBody(body: unknown): ResendVerificationInput | string {
   const result = resendVerificationSchema.safeParse(body);
 
@@ -98,12 +74,6 @@ export function ValidateResendVerificationBody(body: unknown): ResendVerificatio
   return result.data;
 }
 
-/**
- * Validates the forgot-password request body.
- *
- * @param body - Raw request body (`req.body`).
- * @returns The first validation error message when invalid, otherwise the parsed input.
- */
 export function ValidateForgotPasswordBody(body: unknown): ForgotPasswordInput | string {
   const result = forgotPasswordSchema.safeParse(body);
 
@@ -116,12 +86,6 @@ export function ValidateForgotPasswordBody(body: unknown): ForgotPasswordInput |
   return result.data;
 }
 
-/**
- * Validates the reset-password request body.
- *
- * @param body - Raw request body (`req.body`).
- * @returns The first validation error message when invalid, otherwise the parsed input.
- */
 export function ValidateResetPasswordBody(body: unknown): ResetPasswordInput | string {
   const result = resetPasswordSchema.safeParse(body);
 

@@ -17,7 +17,6 @@ export type {
   VerifyEmailInput,
 };
 
-/** Fields needed to sign a session token bound to the account's session version. */
 export interface SessionTokenAccount {
   id: string;
   role: Role;

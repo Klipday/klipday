@@ -1093,13 +1093,15 @@ model CronSyncRun {
 }
 
 model EmailVerificationCode {
-  id        String    @id @default(uuid())
-  codeHash  String    @map("code_hash")
-  accountId String    @map("account_id")
-  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  expiresAt DateTime  @map("expires_at")
-  usedAt    DateTime? @map("used_at")
-  createdAt DateTime  @default(now()) @map("created_at")
+  id           String    @id @default(uuid())
+  codeHash     String    @map("code_hash")
+  accountId    String    @map("account_id")
+  account      Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  // Guesses made against this code; it stops working after EMAIL_VERIFICATION_MAX_ATTEMPTS.
+  attemptCount Int       @default(0) @map("attempt_count")
+  expiresAt    DateTime  @map("expires_at")
+  usedAt       DateTime? @map("used_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
 
   @@index([accountId])
   @@index([expiresAt])

@@ -4,19 +4,19 @@ import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { CreateApp } from '../src/app.js';
 import {
-  AUTH_CLEAR_COOKIE_OPTIONS,
   AUTH_COOKIE_NAME,
-  AUTH_COOKIE_OPTIONS,
   AUTH_ERROR_CODES,
   AUTH_MESSAGES,
   AUTH_SALT_ROUNDS,
   AUTH_TOKEN_EXPIRES_IN,
+  LEGAL_DOCUMENT_VERSIONS,
+} from '../src/features/authentication/auth.constants.js';
+import {
   GetAuthClearCookieOptions,
   GetAuthCookieOptions,
   IsCookieSecure,
-  LEGAL_DOCUMENT_VERSIONS,
   ResolveCookieSameSite,
-} from '../src/features/authentication/auth.constants.js';
+} from '../src/features/authentication/auth.cookie.js';
 import {
   GetCurrentAccount,
   LoginAccount,
@@ -574,7 +574,7 @@ describe('Authentication Feature Module', () => {
         expect(cookieMock).toHaveBeenCalledWith(
           AUTH_COOKIE_NAME,
           'mocked-signed-jwt',
-          AUTH_COOKIE_OPTIONS,
+          GetAuthCookieOptions(),
         );
         expect(statusMock).toHaveBeenCalledWith(200);
         expect(jsonMock).toHaveBeenCalledWith({
@@ -609,9 +609,14 @@ describe('Authentication Feature Module', () => {
         const next = CreateMockNext();
 
         jest.spyOn(prisma.account, 'findFirst').mockResolvedValue(null);
+        const compareSpy = jest.spyOn(bcrypt, 'compare').mockResolvedValue(true as never);
 
         await LoginAccount(req, res, next);
 
+        // An unknown email must cost the same bcrypt work as a wrong password, and never log in
+        const comparedHash = compareSpy.mock.calls[0]?.[1] as string;
+        expect(compareSpy).toHaveBeenCalledTimes(1);
+        expect(bcrypt.getRounds(comparedHash)).toBe(AUTH_SALT_ROUNDS);
         expect(statusMock).toHaveBeenCalledWith(401);
         expect(jsonMock).toHaveBeenCalledWith({
           status: 'error',
@@ -687,7 +692,7 @@ describe('Authentication Feature Module', () => {
 
         expect(clearCookieMock).toHaveBeenCalledWith(
           AUTH_COOKIE_NAME,
-          AUTH_CLEAR_COOKIE_OPTIONS,
+          GetAuthClearCookieOptions(),
         );
         expect(statusMock).toHaveBeenCalledWith(200);
         expect(jsonMock).toHaveBeenCalledWith({
@@ -719,7 +724,7 @@ describe('Authentication Feature Module', () => {
         });
         expect(clearCookieMock).toHaveBeenCalledWith(
           AUTH_COOKIE_NAME,
-          AUTH_CLEAR_COOKIE_OPTIONS,
+          GetAuthClearCookieOptions(),
         );
         expect(statusMock).toHaveBeenCalledWith(200);
       });

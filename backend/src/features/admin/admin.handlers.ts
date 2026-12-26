@@ -30,7 +30,8 @@ import {
   NotifyWithdrawalApproved,
   NotifyWithdrawalRejected,
 } from '../../services/notification/notification.dispatcher.js';
-import { AUTH_COOKIE_NAME, GetAuthCookieOptions } from '../authentication/auth.constants.js';
+import { AUTH_COOKIE_NAME } from '../authentication/auth.constants.js';
+import { GetAuthCookieOptions } from '../authentication/auth.cookie.js';
 import { SignSessionToken } from '../authentication/auth.helper.js';
 import { CAMPAIGN_DETAIL_SELECT } from '../campaign/campaign.constants.js';
 import {

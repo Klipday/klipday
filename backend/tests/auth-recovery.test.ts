@@ -5,6 +5,7 @@ import {
   AUTH_COOKIE_NAME,
   AUTH_ERROR_CODES,
   AUTH_MESSAGES,
+  EMAIL_VERIFICATION_MAX_ATTEMPTS,
 } from '../src/features/authentication/auth.constants.js';
 import {
   ForgotPassword,
@@ -213,6 +214,15 @@ describe('Auth Recovery & Verification Module', () => {
         },
         data: { usedAt: expect.any(Date) },
       });
+      expect(updateManyMock).toHaveBeenNthCalledWith(1, {
+        where: {
+          accountId: 'acc-1',
+          usedAt: null,
+          expiresAt: { gt: expect.any(Date) },
+          attemptCount: { lt: EMAIL_VERIFICATION_MAX_ATTEMPTS },
+        },
+        data: { attemptCount: { increment: 1 } },
+      });
       expect(accountUpdateMock).toHaveBeenCalledWith({
         where: { id: 'acc-1' },
         data: { isEmailVerified: true },
@@ -268,6 +278,8 @@ describe('Auth Recovery & Verification Module', () => {
 
       await VerifyEmail(req, res, next);
 
+      // With no attempt left the code is never compared, even if it is correct
+      expect(updateManyMock).toHaveBeenCalledTimes(1);
       expect(accountUpdateMock).not.toHaveBeenCalled();
       expect(statusMock).toHaveBeenCalledWith(400);
       expect(jsonMock).toHaveBeenCalledWith({
