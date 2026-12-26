@@ -16,6 +16,7 @@ import {
   type SocialUserProfile,
   type SocialVideoItem,
 } from '../../services/scrape-creators.js';
+import { RecordScraperError } from '../../services/error-log/index.js';
 import {
   SOCIAL_ACCOUNT_MESSAGES,
   SOCIAL_PLATFORM_DISPLAY_NAMES,
@@ -469,7 +470,8 @@ export async function VerifyTikTokBio(req: Request, res: Response, next: NextFun
     let liveProfile: SocialUserProfile;
     try {
       liveProfile = await FetchPlatformUserProfile(platform, cleanUsername);
-    } catch {
+    } catch (err) {
+      void RecordScraperError(err, req, 400);
       SendError(res, SOCIAL_ACCOUNT_MESSAGES.PROFILE_ACCESS_FAILED(cleanUsername, platformName), 400);
       return;
     }
@@ -817,7 +819,8 @@ export async function GetRecentTikTokVideos(req: Request, res: Response, next: N
         lookupIdentifier,
         TIKTOK_RECENT_VIDEOS_DEFAULT_LIMIT,
       );
-    } catch {
+    } catch (err) {
+      void RecordScraperError(err, req, 400);
       SendError(res, SOCIAL_ACCOUNT_MESSAGES.RECENT_VIDEOS_FAILED, 400);
       return;
     }
@@ -905,7 +908,8 @@ export async function ValidateTikTokVideoUrl(req: Request, res: Response, next: 
     let videoDetails: SocialVideoItem;
     try {
       videoDetails = await FetchPlatformVideoDetails(platform, rawVideoUrl);
-    } catch {
+    } catch (err) {
+      void RecordScraperError(err, req, 400);
       SendError(res, SOCIAL_ACCOUNT_MESSAGES.VIDEO_VERIFY_FAILED, 400);
       return;
     }

@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import { Cron } from 'croner';
-import type { Prisma } from '../../generated/prisma/client.js';
 import {
   CampaignStatus,
   CronSyncStatus,
@@ -9,6 +8,7 @@ import {
   Status,
   SubmissionStatus,
 } from '../../generated/prisma/enums.js';
+import { RecordError } from '../../services/error-log/index.js';
 import {
   GetInstagramVideoDetails,
   GetTikTokVideoDetails,
@@ -125,35 +125,26 @@ function IsAutomatedCronEnabled(): boolean {
 }
 
 /**
- * Persists an internal background cron failure to the Prisma `ErrorLog` table without throwing.
+ * Records a background cron failure in the error log without throwing.
  *
- * @param message - Error summary message.
+ * @param messagePrefix - What the cron was doing when it failed.
  * @param err - Caught exception object.
- * @param metadata - Contextual telemetry payload.
- * @returns Promise resolving when error logging finishes or safely swallows DB logging errors.
+ * @param payload - Run details that help trace the failure.
+ * @returns Promise resolving once the failure is recorded.
  */
-async function RecordCronErrorLog(
-  message: string,
+async function RecordCronError(
+  messagePrefix: string,
   err: unknown,
-  metadata: Record<string, unknown>,
+  payload: Record<string, unknown>,
 ): Promise<void> {
-  const stackTrace = err instanceof Error ? (err.stack ?? null) : null;
-  const errorLogPayload = {
-    data: {
-      statusCode: 500,
-      message,
-      stackTrace,
-      endpoint: `CRON ${METRICS_SYNC_LOCK_KEY}`,
-      accountId: null,
-      metadata: metadata as Prisma.InputJsonValue,
-    },
+  const errorContext = {
+    handlerName: 'ExecuteCampaignMetricsSync',
+    endpoint: `CRON ${METRICS_SYNC_LOCK_KEY}`,
+    messagePrefix,
+    payload,
   };
 
-  try {
-    await prisma.errorLog.create(errorLogPayload);
-  } catch {
-    // A failed error log must not stop the sync
-  }
+  await RecordError(err, errorContext);
 }
 
 /**
@@ -849,8 +840,8 @@ export async function ExecuteCampaignMetricsSync(
           campaignErr instanceof Error ? campaignErr.message : 'Unknown campaign commit error';
         campaignErrors.push(`Campaign ${plan.campaignId}: ${rawErrMsg}`);
 
-        await RecordCronErrorLog(
-          `Cron campaign commit failed (${plan.campaignId}): ${rawErrMsg}`,
+        await RecordCronError(
+          `Cron campaign commit failed (${plan.campaignId})`,
           campaignErr,
           {
             runId,
@@ -923,7 +914,7 @@ export async function ExecuteCampaignMetricsSync(
       }
     }
 
-    await RecordCronErrorLog(`Fatal cron sync failure: ${fatalMessage}`, fatalErr, {
+    await RecordCronError('Fatal cron sync failure', fatalErr, {
       runId,
       triggerSource: options.triggerSource,
       targetCampaignId: options.campaignId ?? null,

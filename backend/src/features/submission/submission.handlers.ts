@@ -13,6 +13,7 @@ import {
   GetYouTubeShortDetails,
   type SocialVideoItem,
 } from '../../services/scrape-creators.js';
+import { RecordScraperError } from '../../services/error-log/index.js';
 import { IsOwnPublicFileUrl } from '../storage/storage.helper.js';
 import { PersistVideoThumbnailToStorage } from '../storage/storage.remote-images.js';
 import {
@@ -1148,7 +1149,8 @@ export async function FinalSubmitVideo(req: Request, res: Response, next: NextFu
     let verifiedVideoDetails: SocialVideoItem;
     try {
       verifiedVideoDetails = await FetchVerifiedPlatformVideo(targetPlatform, validation.data.liveVideoUrl);
-    } catch {
+    } catch (err) {
+      void RecordScraperError(err, req, 400);
       SendError(res, SUBMISSION_MESSAGES.VIDEO_VERIFY_FAILED, 400);
       return;
     }

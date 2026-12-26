@@ -753,14 +753,23 @@ model SocialVerificationCode {
 }
 
 model ErrorLog {
-  id           String  @id @default(uuid())
-  functionName String? @map("function_name")
-  statusCode   Int?    @map("status_code")
-  message      String  @db.Text
-  stackTrace   String? @map("stack_trace") @db.Text
+  id String @id @default(uuid())
 
-  // Context & Attribution
-  endpoint  String?
+  // Where it failed: the route handler, the exact function, and the calls between them
+  handlerName    String?  @map("handler_name")
+  functionName   String?  @map("function_name")
+  callChain      String[] @default([]) @map("call_chain")
+  sourceLocation String?  @map("source_location")
+  endpoint       String?
+
+  // What failed. statusCode is the HTTP status sent to the client, null outside a request.
+  errorCode  String? @map("error_code")
+  statusCode Int?    @map("status_code")
+  message    String  @db.Text
+  stackTrace String? @map("stack_trace") @db.Text
+
+  // Who triggered it and with what data (sensitive fields are redacted before saving).
+  // accountId has no relation on purpose, so saving a log can never fail on a foreign key.
   accountId String? @map("account_id")
   metadata  Json?
 
@@ -771,7 +780,9 @@ model ErrorLog {
   createdAt DateTime @default(now()) @map("created_at")
 
   @@index([createdAt(sort: Desc)])
-  @@index([statusCode])
+  @@index([handlerName, createdAt(sort: Desc)])
+  @@index([functionName, createdAt(sort: Desc)])
+  @@index([accountId, createdAt(sort: Desc)])
   @@map("error_logs")
 }
 

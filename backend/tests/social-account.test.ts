@@ -23,6 +23,7 @@ jest.unstable_mockModule('../src/services/scrape-creators.js', () => ({
   GetYouTubeChannelProfile: mockGetYouTubeChannelProfile,
   GetYouTubeChannelShorts: mockGetYouTubeChannelShorts,
   GetYouTubeShortDetails: mockGetYouTubeShortDetails,
+  ScrapeCreatorsApiError: class ScrapeCreatorsApiError extends Error {},
   SCRAPECREATORS_BASE_URL: 'https://api.scrapecreators.com',
 }));
 

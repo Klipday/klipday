@@ -1,8 +1,11 @@
+import { RegisterCrashListener } from './services/error-log/index.js';
 import { CreateApp } from './app.js';
 import {
   StartAutomatedCronScheduler,
   StopAutomatedCronScheduler,
 } from './features/cron/cron.engine.js';
+
+RegisterCrashListener();
 
 const port = Number(process.env.PORT ?? 3000);
 

@@ -6,6 +6,7 @@ import {
   Status,
 } from '../../generated/prisma/enums.js';
 import { prisma } from '../../utils/prisma.js';
+import { RecordError } from '../error-log/index.js';
 import { SendEmail } from '../email/email.service.js';
 import {
   BuildNotificationEmailHtml,
@@ -69,6 +70,10 @@ export async function DispatchNotification(
   options: DispatchNotificationOptions,
 ): Promise<string> {
   const category = options.category ?? ResolveDefaultCategory(options.type);
+  const errorContext = {
+    handlerName: 'DispatchNotification',
+    payload: { type: options.type, recipientAccountId: options.recipientAccountId },
+  };
 
   if (process.env.NODE_ENV === 'test' && !IsPrismaMocked(prisma.notification?.create)) {
     return 'mock-notification-id';
@@ -131,14 +136,19 @@ export async function DispatchNotification(
             noteLabel: options.emailNoteLabel,
           });
 
-          await SendEmail({
+          const emailResult = await SendEmail({
             to: account.email,
             subject: options.emailSubject ?? options.title,
             html: emailHtml,
             text: emailText,
           });
-        } catch {
+
+          if (!emailResult.success) {
+            throw new Error(emailResult.error ?? 'Notification email was not sent');
+          }
+        } catch (err) {
           // The in-app notification is already saved, so a failed email is not fatal
+          void RecordError(err, errorContext);
         }
       };
 
@@ -150,7 +160,8 @@ export async function DispatchNotification(
     }
 
     return created.id;
-  } catch {
+  } catch (err) {
+    void RecordError(err, errorContext);
     return 'mock-notification-id';
   }
 }
